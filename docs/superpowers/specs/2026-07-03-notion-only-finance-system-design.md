@@ -1,179 +1,151 @@
-# Libertad OS Notion-Only Design
+# Libertad OS — sistema financiero nativo en Notion
 
-## Decision
+## Decisión
 
-Notion is the temporary source of truth for Libertad OS. The existing Next.js and Supabase application remains untouched and is not synchronized during this stage. The Notion workspace must operate independently while preserving a clean future migration path to Supabase.
+Notion pasa a ser la única interfaz y fuente de verdad operativa de Libertad OS. La app Next.js y Supabase se usan una sola vez como fuente de migración y dejan de participar en la operación diaria.
 
-## Goals
+El sistema se resuelve prioritariamente con bases, relaciones, fórmulas, rollups, plantillas y vistas nativas de Notion. No habrá una sincronización periódica ni una dependencia permanente de la app.
 
-- Run the personal finance system directly in Notion without an external backend.
-- Preserve the distinction between captured notes, detected previews, confirmed records, assumptions, and simulations.
-- Require explicit human confirmation before detected financial data affects real metrics.
-- Reproduce the useful concepts and workflows of Libertad OS with native Notion databases, relations, formulas, rollups, buttons, views, and Notion AI assistance.
-- Keep stable identifiers and complete source data so records can be migrated to Supabase later.
+## Objetivos
 
-## Non-goals
+- Migrar a Notion el estado financiero vigente de la app sin perder ni duplicar datos.
+- Registrar manualmente cada hecho financiero en `Movimientos`.
+- Tratar cada movimiento creado por el usuario como real y confirmado desde el alta.
+- Recalcular inmediatamente Dashboard, Revisión, Margen, Configuración y Roadmap.
+- Conservar como manuales únicamente los supuestos y valores que requieren decisión o valuación humana.
+- Mantener la lógica financiera actual de Libertad OS.
 
-- Synchronizing Notion with the existing application.
-- Recreating the exact custom interface or parser behavior of the Next.js app.
-- Automatically confirming financial movements.
-- Automatically mirroring deletions.
-- Providing multi-user row-level security equivalent to Supabase RLS.
+## Alcance de la migración
 
-## Source-of-truth rules
+La migración toma de Supabase, cuando existan:
 
-Notion owns all records during this stage. Each financial object has one canonical database row.
+- configuración y snapshot base;
+- movimientos confirmados;
+- gastos fijos;
+- activos y deudas;
+- inversiones y cartera objetivo;
+- revisiones y datos del roadmap que tengan equivalente en Notion.
 
-- A note is a capture object, not a transaction.
-- A detected movement is a review object, not real financial data.
-- A movement becomes real only when `Estado = Confirmado`, `Intención = Real`, and `Ignorado = false`.
-- Notion AI may suggest fields but may not set confirmation state.
-- Dashboard metrics use filtered relations, formulas, and rollups over confirmed records only.
-- Simulations and decisions never update confirmed totals.
-- Original note text and the processed detection snapshot are always preserved.
+La migración es conservadora:
 
-## Core data model
+- no borra registros existentes de Notion;
+- no sobrescribe datos únicos sin una equivalencia comprobable;
+- deduplica por identificador estable y, si falta, por tipo, fecha, importe, moneda y texto;
+- guarda trazabilidad del origen;
+- produce una conciliación antes de declarar a Notion como fuente definitiva.
 
-### Notas
-
-Stores title, current text, original text, folder, currency, analysis status, parser version, detected-data JSON, reconfirmation state, and related detected movements.
+## Modelo operativo
 
 ### Movimientos
 
-Stores detected and confirmed financial items. It preserves type, amount, currency, conversion rate, date, category, intent, confidence, recurrence, impulse, ignored state, original text, processed JSON, debt certainty, anti-error signals, checklist, and confirmation date.
+`Movimientos` es la entrada cotidiana. Los campos visibles para carga son:
 
-The canonical real-data filter is:
+- movimiento;
+- fecha;
+- tipo;
+- categoría;
+- importe original;
+- moneda;
+- cotización, cuando corresponda;
+- recurrente;
+- impulso;
+- datos de deuda necesarios cuando el tipo sea deuda.
+
+Un alta manual equivale a:
 
 ```text
 Estado = Confirmado
-AND Intención = Real
-AND Ignorado = false
+Intención = Real
+Ignorado = false
 ```
+
+No se requiere botón de confirmación. Los estados de detección permanecen solo para datos históricos migrados que necesiten trazabilidad; no forman parte del flujo cotidiano nuevo.
+
+Cada movimiento se enlaza con la fila canónica de Configuración y con el período correspondiente. Las vistas de alta deben completar esas relaciones sin exigir trabajo adicional al usuario.
 
 ### Configuración
 
-Stores editable assumptions such as desired monthly spend, confirmed monthly income, monthly contribution, expected return, exchange rate, and base snapshot dates. Assumptions remain visibly separate from confirmed movements.
+Continúan siendo supuestos manuales:
 
-### Activos, Inversiones, Deudas, Gastos fijos y Negocios
+- fecha base;
+- patrimonio base;
+- capital invertido base;
+- sueldo mensual;
+- gasto mensual deseado base;
+- aporte mensual;
+- retorno anual esperado;
+- regla 70/20/10;
+- cotización UYU/USD cuando el usuario decida actualizarla.
 
-These databases hold the current balance-sheet and operating objects. Relations and stable identifiers prevent double counting. Investment current value distinguishes snapshot value from confirmed movement impact.
+Los resultados derivados no son editables ni se duplican como texto estático.
 
-### Política personal
+### Bases complementarias
 
-Stores the complete editable investment policy, including automation, index-first rules, 70/20/10, weekly review, market-movement rules, Bitcoin, gold, individual stocks, real estate, and change friction.
+`Activos`, `Deudas`, `Inversiones`, `Gastos fijos`, `Meses`, `Revisiones` y `Roadmap` conservan objetos que no pueden representarse correctamente como un movimiento aislado. Sus valores derivados se conectan a la fila canónica de Configuración o a los períodos mediante relaciones y rollups.
 
-### Bot Opera24hs y Resultados del bot
+La valuación actual de activos, deuda pendiente y posiciones de inversión sigue siendo manual cuando depende de información externa. Los totales, impactos, distancias y porcentajes son automáticos.
 
-The bot is a dedicated investment object. Monthly contributions, monthly results, pending capital, reinvestments, and operational capital remain separate. Only confirmed monthly result rows feed real progress.
+## Lógica financiera
 
-### Meses y Revisiones
+- Gasto anual = gasto mensual deseado efectivo × 12.
+- Número de libertad = gasto mensual deseado efectivo × 12 × 25.
+- Progreso = patrimonio neto efectivo / número de libertad.
+- Ingresos y ahorros confirmados aumentan el patrimonio efectivo.
+- Gastos y deudas confirmados reducen el patrimonio efectivo.
+- Inversiones confirmadas aumentan capital invertido y patrimonio efectivo sin doble conteo.
+- Un gasto recurrente aumenta el gasto mensual deseado efectivo desde su fecha.
+- Un gasto puntual solo afecta el número de libertad mediante su impacto mensual anualizado cuando se muestra `Impacto libertad`.
+- Vivienda, transporte y comida mantienen agregados visibles.
+- Los movimientos en UYU usan la cotización introducida por el usuario y conservan importe, moneda y tasa originales.
 
-`Meses` aggregates confirmed activity and stores the monthly review, margin analysis, and lifestyle-inflation comparison. `Revisiones` stores weekly execution state and completed checklist items.
+## Portada y navegación
 
-### Roadmap
+Se elimina el bloque de `snapshot manual` como fuente aparente de verdad. La portada muestra vistas compactas de registros canónicos:
 
-Stores the seven current milestones. Real values are derived from confirmed capital, assets, and property counts when native relations permit it. Manual values must be visibly labeled and carry a reconciliation date.
+- patrimonio actual;
+- capital invertido actual;
+- margen mensual;
+- progreso hacia libertad;
+- movimientos recientes;
+- advertencias de datos incompletos;
+- próximo hito del roadmap.
 
-## Workflows
+Los valores se presentan desde propiedades calculadas de las bases, no como texto escrito a mano. La entrada cotidiana queda accesible desde una vista simple de `Movimientos` con solo los campos necesarios.
 
-### Capture and confirmation
+## Actualización inmediata
 
-1. The user creates or edits a note.
-2. Notion AI suggests one or more detected movement rows.
-3. Each detected row starts unconfirmed.
-4. The user reviews amount, currency, date, intent, confidence, recurrence, debt details, and anti-error signals.
-5. The user confirms or ignores each eligible row explicitly.
-6. Only confirmed real rows appear in real-data views and rollups.
-7. Editing a previously processed note marks it for reconfirmation instead of silently changing confirmed data.
+Las fórmulas y rollups se actualizan al guardar. La arquitectura no depende de trabajos programados.
 
-### Monthly operation
+La relación con Configuración se completa desde la plantilla de alta. La relación con el período se resuelve desde la vista mensual de captura. Los movimientos retroactivos se crean desde el período correspondiente para conservar la asignación correcta sin procesos externos.
 
-1. Confirm or ignore pending detections.
-2. Reconcile fixed expenses, debts, assets, investments, and bot results.
-3. Review monthly income, expenses, savings, investment, debt, margin, and emotional-purchase signals.
-4. Record one primary action and next-month focus.
-5. Reconcile roadmap values and mark the date.
+## Errores y seguridad de datos
 
-## Financial calculations
+- Si falta fecha, moneda o cotización necesaria, el movimiento queda visible como incompleto y no simula un valor USD cero.
+- La migración no elimina datos de ninguna fuente.
+- Los movimientos duplicados se marcan para conciliación; no se borran automáticamente.
+- Las simulaciones y decisiones no afectan resultados reales.
+- Editar o eliminar un movimiento recalcula todos los resultados relacionados inmediatamente.
+- La fecha base evita contar dos veces saldos históricos y movimientos migrados.
 
-- Annual spend = desired monthly spend × 12.
-- Freedom number = desired monthly spend × 12 × 25.
-- Freedom progress uses invested or productive capital divided by the freedom number.
-- Confirmed income and savings increase effective net worth.
-- Confirmed expenses and debts decrease effective net worth.
-- Confirmed investments increase effective invested capital and effective net worth without being counted twice.
-- Recurring confirmed expenses affect desired monthly spend.
-- One-off expenses affect the freedom number only through their annualized monthly impact when explicitly represented.
-- Housing, transport, and food remain visible as critical categories.
+## Verificación
 
-Where Notion formulas cannot safely reproduce application logic, the field is labeled as manual or reconciled rather than presented as automatic.
+La implementación se valida con:
 
-## Dashboard design
+1. conciliación de conteos y totales entre Supabase y Notion;
+2. un movimiento de prueba por tipo;
+3. un movimiento UYU con cotización manual;
+4. un gasto recurrente y su impacto en el número de libertad;
+5. edición y eliminación controlada de movimientos de prueba;
+6. revisión de patrimonio, capital invertido, margen, progreso y roadmap;
+7. confirmación de que los datos preexistentes permanecen disponibles.
 
-The home page is an operational index, not an editable ledger. It contains linked views for:
+## Criterios de aceptación
 
-- pending confirmations;
-- recent confirmed activity;
-- current position;
-- monthly margin;
-- next roadmap milestone;
-- weekly review;
-- reconciliation warnings.
-
-No KPI is written as unqualified static text. A manual snapshot must say `snapshot manual` and show its reconciliation date.
-
-## Safety and failure handling
-
-- No database automation confirms records.
-- No button deletes source notes or confirmed movements.
-- Formula and relation failures produce visible missing-data states instead of zero-like certainty.
-- Currency conversion stores the original amount, currency, rate, date, and USD equivalent.
-- Duplicate prevention uses stable IDs and source relations.
-- Historical confirmed records are preserved when notes are edited.
-
-## Future Supabase readiness
-
-Every migratable database will include:
-
-- a stable `ID app` or equivalent key;
-- creation and update timestamps where available;
-- original source text;
-- processed JSON snapshots for interpretations;
-- explicit status and intent values;
-- relation keys that can become foreign keys;
-- a schema version or parser version where relevant.
-
-The future migration will import Notion records into private, RLS-protected Supabase tables. Supabase will then become authoritative; Notion can later become a projection. That migration is a separate project and will not be anticipated with premature synchronization code.
-
-## Implementation phases
-
-### Phase 1 — Integrity and canonical views
-
-Audit formulas, remove or label static KPI snapshots, establish canonical confirmed-data filters, and expose missing-data warnings.
-
-### Phase 2 — Capture and review
-
-Finish the note-to-detection workflow, confirmation buttons, ignored-state handling, reconfirmation behavior, and parser snapshot preservation.
-
-### Phase 3 — Financial model
-
-Connect configuration, assets, investments, debts, fixed expenses, businesses, policy, and bot history through relations and rollups while preventing double counting.
-
-### Phase 4 — Reviews and roadmap
-
-Complete monthly review, margin, lifestyle-inflation, weekly execution, and roadmap reconciliation views.
-
-### Phase 5 — Migration readiness and verification
-
-Add stable migration keys, verify all formulas and views with test records, document manual operations, and produce a final parity report.
-
-## Acceptance criteria
-
-- A newly detected note cannot change real metrics before explicit confirmation.
-- Ignored, intended, thought-about, and negated movements never enter confirmed totals.
-- Original note text and detected JSON remain available after review.
-- Dashboard metrics trace back to canonical confirmed rows or clearly labeled manual snapshots.
-- Bot contributions and results remain separate.
-- Roadmap real progress and simulations remain visibly distinct.
-- Each migratable record has a stable future Supabase key.
-- No existing user data is deleted or overwritten during implementation.
+- El usuario opera únicamente desde Notion.
+- Un movimiento nuevo cuenta inmediatamente como confirmado.
+- Los indicadores cambian al guardar, sin sincronización periódica.
+- La lógica coincide con la app vigente.
+- Solo los supuestos, la cotización y las valuaciones externas requieren edición manual.
+- La portada no contiene KPI estáticos o snapshots manuales.
+- Los datos migrados están conciliados y no duplicados.
+- Ningún dato existente se elimina durante la implementación.
