@@ -10,6 +10,7 @@ import {
 } from "@/lib/finance";
 import { currencyFormatter, percentFormatter } from "./formatting";
 import { inputClass, inputShellClass } from "./form-styles";
+import { PortfolioAllocationComparison } from "./portfolio-allocation-comparison";
 import { FireRow, MetricCard } from "./shared-components";
 
 export function SectionPlaceholder({
@@ -141,6 +142,8 @@ export function TargetPortfolioPanel({
           tone="blue"
         />
       </div>
+
+      <PortfolioAllocationComparison analysis={analysis} />
 
       <BotOpera24hsPanel
         analysis={botAnalysis}
