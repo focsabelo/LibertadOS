@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* El historial del bot suma un grafico mensual con barras de resultado positivo o negativo y una linea de capital operativo, manteniendo la tabla editable como fuente de detalle.
 * Margen muestra como el ingreso operativo se distribuye entre gastos fijos, variables, deuda y margen libre, y hace visible el deficit cuando los egresos superan el ingreso.
 * Inversiones compara visualmente la asignacion actual con la objetivo, conserva clases sin capital y hace explicitos los porcentajes sin asignar o excedidos.
 * La navegacion elimina las secciones dedicadas Decisiones y Deuda; las alertas de deuda ahora llevan a Margen sin alterar calculos ni datos confirmados.

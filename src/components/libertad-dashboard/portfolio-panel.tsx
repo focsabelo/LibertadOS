@@ -9,6 +9,7 @@ import {
   type TargetPortfolioSettings,
 } from "@/lib/finance";
 import { currencyFormatter, percentFormatter } from "./formatting";
+import { BotPerformanceChart } from "./bot-performance-chart";
 import { inputClass, inputShellClass } from "./form-styles";
 import { PortfolioAllocationComparison } from "./portfolio-allocation-comparison";
 import { FireRow, MetricCard } from "./shared-components";
@@ -410,6 +411,8 @@ function BotOpera24hsPanel({
           )}%`}
         />
       </div>
+
+      <BotPerformanceChart analysis={analysis} />
 
       <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.42fr)]">
         <div className="overflow-hidden rounded-md border border-stone-200 bg-white">
