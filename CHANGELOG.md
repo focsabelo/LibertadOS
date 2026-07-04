@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Inversiones compara visualmente la asignacion actual con la objetivo, conserva clases sin capital y hace explicitos los porcentajes sin asignar o excedidos.
 * La navegacion elimina las secciones dedicadas Decisiones y Deuda; las alertas de deuda ahora llevan a Margen sin alterar calculos ni datos confirmados.
 * Dashboard prioriza patrimonio actual, capital de inversiones y margen, muestra los ultimos movimientos confirmados como Actividad real y lleva el objetivo completo a la seccion avanzada Libertad.
 * Roadmap muestra las proximas 7 etapas a 15 anos: Bot 10K, Bot 50K, primera casa Section 8, 3 propiedades, 5 propiedades, US$500K de patrimonio y US$1M + cash flow, con barras, estados bloqueado/en progreso/habilitado/completado, condiciones, riesgos y regla de lectura.
