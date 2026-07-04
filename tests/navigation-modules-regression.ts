@@ -21,6 +21,7 @@ const dashboardSource = readFileSync(
   "src/components/libertad-dashboard.tsx",
   "utf8",
 );
+const normalizedDashboardSource = dashboardSource.replace(/\r\n/g, "\n");
 const dashboardView =
   dashboardSource
     .split('activeSection === "dashboard"')[1]
@@ -38,6 +39,29 @@ assert(
 assert(
   !moduleIds.includes("macro") && !moduleLabels.includes("Macro"),
   "application navigation should not expose Macro",
+);
+
+assert(
+  !moduleIds.includes("decisiones") && !moduleLabels.includes("Decisiones"),
+  "application navigation should not expose Decisions",
+);
+
+assert(
+  !moduleIds.includes("deuda") && !moduleLabels.includes("Deuda"),
+  "application navigation should not expose Debt",
+);
+
+assert(
+  !dashboardSource.includes("DecisionModePanel") &&
+    !dashboardSource.includes("DebtLoadPanel"),
+  "dashboard should not render removed Decisions or Debt sections",
+);
+
+assert(
+  normalizedDashboardSource.includes(
+    'const primaryActionSection: AppSection = needsDebtAttention\n    ? "margen"',
+  ),
+  "debt attention should open Margin after removing the Debt section",
 );
 
 assert(

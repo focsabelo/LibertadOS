@@ -11,11 +11,9 @@ import {
   SyncStatusPill,
 } from "@/components/libertad-dashboard/auth-panel";
 import {
-  DebtLoadPanel,
   FinancialMarginPanel,
   LifestyleInflationPanel,
 } from "@/components/libertad-dashboard/financial-health-panels";
-import { DecisionModePanel } from "@/components/libertad-dashboard/decision-mode-panel";
 import { FireLeversPanel } from "@/components/libertad-dashboard/fire-levers-panel";
 import { FixedMonthlyExpensesPanel } from "@/components/libertad-dashboard/fixed-monthly-expenses-panel";
 import { IncomeIncreasePanel } from "@/components/libertad-dashboard/income-increase-panel";
@@ -1308,7 +1306,7 @@ export function LibertadDashboard() {
                       ? "Capturar y confirmar el primer movimiento"
                       : "Mantener captura semanal";
   const weeklyAction = needsDebtAttention
-    ? "Abrir deuda y revisar la presion mensual."
+    ? "Abrir margen y revisar la presion mensual de deuda."
     : needsMarginAttention
       ? "Abrir margen y revisar gastos fijos o deuda."
       : needsIncomeIncreaseAttention
@@ -1321,7 +1319,7 @@ export function LibertadDashboard() {
               ? "Abrir inversiones y corregir objetivos hasta 100%."
               : weeklyExecution.recommendation;
   const primaryActionSection: AppSection = needsDebtAttention
-    ? "deuda"
+    ? "margen"
     : needsMarginAttention
       ? "margen"
       : needsIncomeIncreaseAttention
@@ -1735,10 +1733,6 @@ export function LibertadDashboard() {
             </section>
           ) : null}
 
-          {activeSection === "deuda" ? (
-            <DebtLoadPanel analysis={confirmedDebtLoad} />
-          ) : null}
-
           {activeSection === "palancas" ? (
             <section className="grid gap-5">
               <section className="libertad-surface rounded-lg p-5 sm:p-6">
@@ -2010,13 +2004,6 @@ export function LibertadDashboard() {
                 onToggle={toggleFixedExpense}
               />
             </>
-          ) : null}
-
-          {activeSection === "decisiones" ? (
-            <DecisionModePanel
-              context={effectiveInputs}
-              portfolio={targetPortfolio}
-            />
           ) : null}
 
           {activeSection === "roadmap" ? (

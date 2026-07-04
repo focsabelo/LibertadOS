@@ -57,13 +57,11 @@ export const baseFinancialInputKeys = [
 export type AppSection =
   | "dashboard"
   | "notas"
-  | "decisiones"
   | "politica"
   | "revision"
   | "margen"
   | "cartera"
   | "negocios"
-  | "deuda"
   | "roadmap"
   | "palancas"
   | "configuracion";
@@ -108,11 +106,6 @@ export const secondaryModules: {
   description: string;
 }[] = [
   {
-    id: "decisiones",
-    label: "Decisiones",
-    description: "Filtro anti-error",
-  },
-  {
     id: "politica",
     label: "Politica",
     description: "Reglas del plan",
@@ -126,11 +119,6 @@ export const secondaryModules: {
     id: "negocios",
     label: "Negocios propios",
     description: "Activos operativos",
-  },
-  {
-    id: "deuda",
-    label: "Deuda",
-    description: "Carga confirmada",
   },
   {
     id: "palancas",
