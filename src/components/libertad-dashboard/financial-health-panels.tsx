@@ -4,6 +4,7 @@ import {
   analyzeLifestyleInflation,
 } from "@/lib/finance";
 import { currencyFormatter, percentFormatter } from "./formatting";
+import { FinancialMarginAllocationChart } from "./financial-margin-allocation-chart";
 import { FireRow, MetricCard } from "./shared-components";
 
 export function FinancialMarginPanel({
@@ -67,6 +68,8 @@ export function FinancialMarginPanel({
           tone={analysis.savingRate >= 10 ? "green" : "amber"}
         />
       </div>
+
+      <FinancialMarginAllocationChart analysis={analysis} />
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.45fr)]">
         <div className="libertad-soft-panel rounded-md p-4">
