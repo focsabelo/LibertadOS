@@ -1750,7 +1750,9 @@ export function LibertadDashboard() {
 
               <MonthlyReviewPanel
                 analysis={monthlyReview}
+                confirmedMonthlyIncome={inputs.estimatedMonthlyIncome}
                 onOpenNotes={() => selectSection("notas")}
+                transactions={confirmedTransactions}
               />
               <LifestyleInflationPanel analysis={lifestyleInflation} />
             </section>

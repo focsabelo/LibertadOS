@@ -9,14 +9,26 @@ import {
   MetricCard,
 } from "@/components/libertad-dashboard/shared-components";
 import { MonthlyReviewWaterfall } from "@/components/libertad-dashboard/monthly-review-waterfall";
-import type { MonthlyReviewAnalysis, MonthlyReviewStatus } from "@/lib/finance";
+import { MonthlyReviewTrend } from "@/components/libertad-dashboard/monthly-review-trend";
+import type {
+  MonthlyReviewAnalysis,
+  MonthlyReviewStatus,
+  MonthlyReviewTransaction,
+} from "@/lib/finance";
 
 type Props = {
   analysis: MonthlyReviewAnalysis;
+  transactions: MonthlyReviewTransaction[];
+  confirmedMonthlyIncome: number;
   onOpenNotes: () => void;
 };
 
-export function MonthlyReviewPanel({ analysis, onOpenNotes }: Props) {
+export function MonthlyReviewPanel({
+  analysis,
+  transactions,
+  confirmedMonthlyIncome,
+  onOpenNotes,
+}: Props) {
   const status = monthlyReviewStatusCopy(analysis.status);
 
   return (
@@ -69,6 +81,14 @@ export function MonthlyReviewPanel({ analysis, onOpenNotes }: Props) {
 
         {analysis.hasConfirmedData ? (
           <MonthlyReviewWaterfall analysis={analysis} />
+        ) : null}
+
+        {analysis.hasConfirmedData ? (
+          <MonthlyReviewTrend
+            confirmedMonthlyIncome={confirmedMonthlyIncome}
+            currentMonthKey={analysis.monthKey}
+            transactions={transactions}
+          />
         ) : null}
 
         {!analysis.hasConfirmedData ? (
