@@ -21,6 +21,10 @@ const dashboardSource = readFileSync(
   "src/components/libertad-dashboard.tsx",
   "utf8",
 );
+const monthlyReviewSource = readFileSync(
+  "src/components/libertad-dashboard/monthly-review-panel.tsx",
+  "utf8",
+);
 const dashboardView =
   dashboardSource
     .split('activeSection === "dashboard"')[1]
@@ -103,4 +107,9 @@ assert(
   libertadView.includes("Numero de libertad financiera") &&
     libertadView.includes("FireLeversPanel"),
   "Libertad should contain the detailed target and its levers",
+);
+
+assert(
+  !monthlyReviewSource.includes("Senales del mes"),
+  "monthly review should not render the removed monthly signals section",
 );

@@ -148,25 +148,6 @@ export function MonthlyReviewPanel({
         </section>
       </div>
 
-      <section className="libertad-surface rounded-lg p-5 sm:p-6">
-        <h3 className="text-xl font-semibold text-stone-950">
-          Senales del mes
-        </h3>
-        <ul className="mt-4 grid gap-2 lg:grid-cols-2">
-          {analysis.signals.map((signal) => (
-            <li
-              key={signal}
-              className="grid grid-cols-[8px_minmax(0,1fr)] gap-2 rounded-md border border-stone-200 bg-white p-3 text-sm leading-6 text-stone-700"
-            >
-              <span
-                aria-hidden="true"
-                className="mt-2.5 h-2 w-2 rounded-full bg-stone-500"
-              />
-              <span>{signal}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
     </section>
   );
 }

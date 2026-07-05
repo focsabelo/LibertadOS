@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Revision elimina la seccion Senales del mes para mantener el cierre mensual mas directo.
 * Revision incorpora una evolucion de hasta seis meses con ingresos, egresos y resultado calculados solo desde movimientos confirmados; el sueldo base se aplica unicamente al mes actual.
 * Dashboard elimina el panel de Proximos pasos y deja Patrimonio actual como bloque principal de ancho completo.
 * Configuracion muestra los gastos fijos activos agrupados por categoria en USD y avisa cuando una moneda no puede convertirse sin inventar equivalencias.
