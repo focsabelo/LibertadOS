@@ -1,6 +1,7 @@
 import { currencyFormatter, percentFormatter } from "./formatting";
 import { inputClass } from "./form-styles";
 import { MetricCard } from "./shared-components";
+import { OwnedBusinessResultsChart } from "./owned-business-results-chart";
 import type {
   OwnedBusiness,
   OwnedBusinessesSummary,
@@ -108,6 +109,8 @@ export function OwnedBusinessesPanel({
           />
         </div>
       </section>
+
+      <OwnedBusinessResultsChart businesses={businesses} />
 
       <section className="libertad-surface rounded-lg p-5 sm:p-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
