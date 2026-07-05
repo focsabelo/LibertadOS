@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Dashboard elimina el panel de Proximos pasos y deja Patrimonio actual como bloque principal de ancho completo.
 * Configuracion muestra los gastos fijos activos agrupados por categoria en USD y avisa cuando una moneda no puede convertirse sin inventar equivalencias.
 * Revision mensual suma un grafico puente desde ingreso hacia gastos, deuda y resultado, manteniendo la inversion como dato separado para no descontarla dos veces.
 * Palancas incorpora un donut de gasto mensual que mantiene visibles vivienda, transporte y comida y agrupa el resto sin alterar el numero de libertad.

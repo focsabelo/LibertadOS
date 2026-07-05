@@ -21,7 +21,6 @@ const dashboardSource = readFileSync(
   "src/components/libertad-dashboard.tsx",
   "utf8",
 );
-const normalizedDashboardSource = dashboardSource.replace(/\r\n/g, "\n");
 const dashboardView =
   dashboardSource
     .split('activeSection === "dashboard"')[1]
@@ -55,13 +54,6 @@ assert(
   !dashboardSource.includes("DecisionModePanel") &&
     !dashboardSource.includes("DebtLoadPanel"),
   "dashboard should not render removed Decisions or Debt sections",
-);
-
-assert(
-  normalizedDashboardSource.includes(
-    'const primaryActionSection: AppSection = needsDebtAttention\n    ? "margen"',
-  ),
-  "debt attention should open Margin after removing the Debt section",
 );
 
 assert(
@@ -102,8 +94,9 @@ assert(
 assert(
   dashboardView.includes("Patrimonio actual") &&
     dashboardView.includes("Ver plan de libertad") &&
-    !dashboardView.includes("Numero de libertad financiera"),
-  "dashboard should prioritize current wealth and link compactly to Libertad",
+    !dashboardView.includes("Numero de libertad financiera") &&
+    !dashboardView.includes("Proximos pasos"),
+  "dashboard should prioritize current wealth without a next-steps sidebar",
 );
 
 assert(

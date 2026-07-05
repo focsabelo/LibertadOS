@@ -32,10 +32,7 @@ import {
 } from "@/components/libertad-dashboard/form-styles";
 import { TargetPortfolioPanel } from "@/components/libertad-dashboard/portfolio-panel";
 import { WealthAssetsPanel } from "@/components/libertad-dashboard/wealth-assets-panel";
-import {
-  MetricCard,
-  SignalRow,
-} from "@/components/libertad-dashboard/shared-components";
+import { MetricCard } from "@/components/libertad-dashboard/shared-components";
 import {
   baseFinancialInputKeys,
   fields,
@@ -57,7 +54,6 @@ import {
 } from "@/lib/fixed-monthly-expenses";
 import {
   analyzeBotOpera24hs,
-  analyzeConfirmedDebtLoad,
   analyzeFinancialMargin,
   analyzeIncomeIncrease,
   analyzeLifestyleInflation,
@@ -597,14 +593,6 @@ export function LibertadDashboard() {
         monthlyContribution: inputs.monthlyContribution,
       }),
     [incomeIncreaseRule, inputs.monthlyContribution, lifestyleInflation],
-  );
-  const confirmedDebtLoad = useMemo(
-    () =>
-      analyzeConfirmedDebtLoad(
-        confirmedTransactions,
-        inputs.monthlyContribution,
-      ),
-    [confirmedTransactions, inputs.monthlyContribution],
   );
   const financialMargin = useMemo(
     () =>
@@ -1275,67 +1263,6 @@ export function LibertadDashboard() {
     [confirmedTransactions],
   );
 
-  const needsDebtAttention = confirmedDebtLoad.highRiskCount > 0;
-  const needsMarginAttention =
-    financialMargin.state === "fragil" || financialMargin.state === "ajustado";
-  const needsPortfolioAttention = Boolean(targetPortfolio.targetWarning);
-  const needsLifestyleAttention = lifestyleInflation.risk === "alto";
-  const needsIncomeIncreaseAttention =
-    incomeIncreaseAnalysis.hasIncrease &&
-    incomeIncreaseAnalysis.absorbedByExpensesPercent >= 70;
-  const needsMonthlyReviewAttention =
-    monthlyReview.status === "alerta" && confirmedTransactions.length > 0;
-  const needsWeeklyExecution = weeklyExecution.status !== "cumplido";
-  const primaryAttention = needsDebtAttention
-    ? "Revisar deuda confirmada"
-    : needsMarginAttention
-      ? "Revisar margen financiero"
-      : needsIncomeIncreaseAttention
-        ? "Aplicar regla de aumentos"
-          : needsLifestyleAttention
-            ? "Revisar inflacion de estilo de vida"
-            : needsMonthlyReviewAttention
-              ? "Cerrar revision mensual"
-              : needsPortfolioAttention
-                ? "Ajustar objetivos de inversiones"
-                : needsWeeklyExecution
-                  ? "Cerrar revision semanal"
-                  : isGuidedEmptyState
-                    ? "Cargar datos base"
-                    : confirmedTransactions.length === 0
-                      ? "Capturar y confirmar el primer movimiento"
-                      : "Mantener captura semanal";
-  const weeklyAction = needsDebtAttention
-    ? "Abrir margen y revisar la presion mensual de deuda."
-    : needsMarginAttention
-      ? "Abrir margen y revisar gastos fijos o deuda."
-      : needsIncomeIncreaseAttention
-        ? "Abrir politica y separar el dinero nuevo antes de subir gastos."
-        : needsLifestyleAttention
-          ? "Abrir revision y revisar inflacion de vida."
-          : needsMonthlyReviewAttention
-            ? monthlyReview.primaryAction
-            : needsPortfolioAttention
-              ? "Abrir inversiones y corregir objetivos hasta 100%."
-              : weeklyExecution.recommendation;
-  const primaryActionSection: AppSection = needsDebtAttention
-    ? "margen"
-    : needsMarginAttention
-      ? "margen"
-      : needsIncomeIncreaseAttention
-        ? "politica"
-        : needsLifestyleAttention
-          ? "revision"
-          : needsMonthlyReviewAttention
-            ? "revision"
-            : needsPortfolioAttention
-              ? "cartera"
-              : needsWeeklyExecution
-                ? "revision"
-                : isGuidedEmptyState
-                  ? "configuracion"
-                  : "notas";
-
   if (supabaseConfigError) {
     return (
       <AccessState
@@ -1504,7 +1431,7 @@ export function LibertadDashboard() {
                 </section>
               ) : null}
 
-              <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+              <section>
                 <div className="libertad-surface rounded-lg p-5 sm:p-6">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-emerald-800">
@@ -1571,50 +1498,6 @@ export function LibertadDashboard() {
                     </button>
                   </div>
                 </div>
-
-                <aside className="rounded-lg border border-emerald-950 bg-[#11231d] p-5 text-white shadow-sm sm:p-6">
-                  <p className="text-sm font-medium text-stone-300">
-                    Proximos pasos
-                  </p>
-                  <p className="mt-4 text-3xl font-semibold text-balance">
-                    {primaryAttention}
-                  </p>
-                  <p className="mt-4 text-sm leading-6 text-stone-300">
-                    {weeklyAction}
-                  </p>
-                  <div className="mt-5 grid gap-2">
-                    <SignalRow
-                      label="Movimientos confirmados"
-                      value={confirmedTransactions.length.toString()}
-                    />
-                    <SignalRow
-                      label="Margen mensual"
-                      value={
-                        isGuidedEmptyState
-                          ? "Sin movimientos"
-                          : currencyFormatter.format(
-                              financialMargin.availableMonthlyMargin,
-                        )
-                      }
-                    />
-                  </div>
-                  <div className="mt-5 grid gap-2">
-                    <button
-                      className="inline-flex min-h-11 items-center justify-center rounded-md bg-white px-4 text-sm font-semibold text-stone-950 transition-colors hover:bg-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
-                      type="button"
-                      onClick={() => selectSection("notas")}
-                    >
-                      Capturar nota
-                    </button>
-                    <button
-                      className="inline-flex min-h-11 items-center justify-center rounded-md border border-white/20 bg-white/[0.06] px-4 text-sm font-semibold text-white transition-colors hover:border-white/35 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
-                      type="button"
-                      onClick={() => selectSection(primaryActionSection)}
-                    >
-                      Abrir paso sugerido
-                    </button>
-                  </div>
-                </aside>
               </section>
 
               <section className="libertad-surface rounded-lg p-5 sm:p-6">
