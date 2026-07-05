@@ -8,6 +8,7 @@ import {
   FireRow,
   MetricCard,
 } from "@/components/libertad-dashboard/shared-components";
+import { MonthlyReviewWaterfall } from "@/components/libertad-dashboard/monthly-review-waterfall";
 import type { MonthlyReviewAnalysis, MonthlyReviewStatus } from "@/lib/finance";
 
 type Props = {
@@ -65,6 +66,10 @@ export function MonthlyReviewPanel({ analysis, onOpenNotes }: Props) {
             tone={analysis.investmentAmount > 0 ? "green" : "neutral"}
           />
         </div>
+
+        {analysis.hasConfirmedData ? (
+          <MonthlyReviewWaterfall analysis={analysis} />
+        ) : null}
 
         {!analysis.hasConfirmedData ? (
           <div className="mt-5 rounded-md border border-dashed border-stone-300 bg-stone-50 p-4 text-sm leading-6 text-stone-700">
