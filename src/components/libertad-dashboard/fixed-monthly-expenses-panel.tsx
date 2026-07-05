@@ -8,6 +8,7 @@ import {
   type FixedMonthlyExpenseDraft,
 } from "@/lib/fixed-monthly-expenses";
 import { formatCurrencyAmount } from "./formatting";
+import { FixedExpenseCategoryChart } from "./fixed-expense-category-chart";
 import type { SaveStatus } from "./types";
 
 export function FixedMonthlyExpensesPanel({
@@ -88,6 +89,11 @@ export function FixedMonthlyExpensesPanel({
           </p>
         </div>
       </div>
+
+      <FixedExpenseCategoryChart
+        expenses={expenses}
+        uyuPerUsdRate={uyuPerUsdRate}
+      />
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
         <label className="grid gap-2">
