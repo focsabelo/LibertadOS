@@ -1,5 +1,6 @@
 import { buildOwnedBusinessResultsChartModel } from "../src/components/libertad-dashboard/owned-business-results-chart-model";
 import type { OwnedBusiness } from "../src/lib/finance";
+import { readFileSync } from "node:fs";
 
 function assert(condition: boolean, message: string) {
   if (!condition) {
@@ -53,10 +54,24 @@ assert(
   model.totalProfit === 1_200,
   "the chart total should reconcile all business profits and losses",
 );
+assert(
+  model.scaleMax === 5_000,
+  "all separated business charts should share one comparable scale",
+);
 
 const empty = buildOwnedBusinessResultsChartModel([]);
 
 assert(
   empty.hasData === false && empty.points.length === 0 && empty.totalProfit === 0,
   "an empty business list should produce an explicit empty state",
+);
+
+const businessPanelSource = readFileSync(
+  "src/components/libertad-dashboard/owned-businesses-panel.tsx",
+  "utf8",
+);
+
+assert(
+  !businessPanelSource.includes("Horas mes"),
+  "owned-business forms should not render the removed monthly-hours field",
 );

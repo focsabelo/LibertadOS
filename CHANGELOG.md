@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Negocios propios separa visualmente el grafico de cada negocio con una escala comun y retira Horas mes de las fichas sin borrar el dato historico.
 * Negocios propios compara ingresos, costos y ganancia o perdida mensual por negocio con barras horizontales y un resultado total reconciliado.
 * Revision elimina la seccion Senales del mes para mantener el cierre mensual mas directo.
 * Revision incorpora una evolucion de hasta seis meses con ingresos, egresos y resultado calculados solo desde movimientos confirmados; el sueldo base se aplica unicamente al mes actual.

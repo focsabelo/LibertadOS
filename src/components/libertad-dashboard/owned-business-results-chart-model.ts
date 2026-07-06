@@ -10,6 +10,7 @@ export type OwnedBusinessResultsChartPoint = {
 
 export type OwnedBusinessResultsChartModel = {
   hasData: boolean;
+  scaleMax: number;
   totalRevenue: number;
   totalCosts: number;
   totalProfit: number;
@@ -47,9 +48,15 @@ export function buildOwnedBusinessResultsChartModel(
     }),
     { revenue: 0, costs: 0, profit: 0 },
   );
+  const scaleMax = points.reduce(
+    (maximum, point) =>
+      Math.max(maximum, point.revenue, point.costs, Math.abs(point.profit)),
+    0,
+  );
 
   return {
     hasData: points.some((point) => point.revenue > 0 || point.costs > 0),
+    scaleMax: roundToTwo(scaleMax),
     totalRevenue: roundToTwo(totals.revenue),
     totalCosts: roundToTwo(totals.costs),
     totalProfit: roundToTwo(totals.profit),

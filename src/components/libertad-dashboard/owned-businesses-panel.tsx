@@ -273,28 +273,7 @@ function BusinessRow({
         />
       </div>
 
-      <div className="mt-4 grid gap-3 lg:grid-cols-[160px_minmax(0,1fr)_minmax(220px,0.45fr)]">
-        <label className="grid min-w-0 gap-2">
-          <span className="text-xs font-semibold text-stone-600">
-            Horas mes
-          </span>
-          <div className={compactInputShellClass}>
-            <input
-              autoComplete="off"
-              className={inputClass}
-              inputMode="decimal"
-              min="0"
-              name={`business-hours-${business.id}`}
-              step="1"
-              type="number"
-              value={business.monthlyHours === 0 ? "" : business.monthlyHours}
-              onChange={(event) =>
-                onChange(business.id, "monthlyHours", event.target.value)
-              }
-            />
-          </div>
-        </label>
-
+      <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(220px,0.45fr)]">
         <label className="grid min-w-0 gap-2">
           <span className="text-xs font-semibold text-stone-600">Notas</span>
           <textarea

@@ -46,8 +46,6 @@ export function OwnedBusinessResultsChart({
     );
   }
 
-  const chartHeight = Math.max(230, model.points.length * 72 + 48);
-
   return (
     <figure className="libertad-surface rounded-lg p-5 sm:p-6">
       <figcaption>
@@ -60,82 +58,7 @@ export function OwnedBusinessResultsChart({
         </p>
       </figcaption>
 
-      <BarChart
-        accessibilityLayer
-        data={model.points}
-        desc="Comparacion mensual de ingresos, costos y ganancia o perdida para cada negocio propio."
-        layout="vertical"
-        margin={{ bottom: 4, left: 0, right: 18, top: 16 }}
-        responsive
-        role="img"
-        style={{ height: chartHeight, width: "100%" }}
-        title="Resultado mensual por negocio"
-      >
-        <CartesianGrid horizontal={false} stroke="#e7e5e4" strokeDasharray="3 3" />
-        <XAxis
-          axisLine={false}
-          tick={{ fill: "#78716c", fontSize: 11 }}
-          tickFormatter={(value) => compactCurrencyFormatter.format(Number(value))}
-          tickLine={false}
-          type="number"
-        />
-        <YAxis
-          axisLine={false}
-          dataKey="label"
-          tick={{ fill: "#44403c", fontSize: 12, fontWeight: 600 }}
-          tickLine={false}
-          type="category"
-          width={118}
-        />
-        <Tooltip
-          contentStyle={{
-            background: "#ffffff",
-            border: "1px solid #d6d3d1",
-            borderRadius: "0.375rem",
-            boxShadow: "0 8px 24px rgb(27 23 15 / 0.08)",
-            color: "#1c1917",
-            fontSize: "0.75rem",
-          }}
-          cursor={{ fill: "#f5f5f4" }}
-          formatter={(value, name) => [
-            formatSignedCurrency(Number(value), String(name) === "Resultado"),
-            String(name),
-          ]}
-        />
-        <ReferenceLine stroke="#78716c" x={0} />
-        <Bar
-          dataKey="revenue"
-          fill="#047857"
-          isAnimationActive={false}
-          maxBarSize={16}
-          name="Ingresos"
-          radius={3}
-        />
-        <Bar
-          dataKey="costs"
-          fill="#d97706"
-          isAnimationActive={false}
-          maxBarSize={16}
-          name="Costos"
-          radius={3}
-        />
-        <Bar
-          dataKey="profit"
-          isAnimationActive={false}
-          maxBarSize={16}
-          name="Resultado"
-          radius={3}
-        >
-          {model.points.map((point) => (
-            <Cell
-              fill={point.profit >= 0 ? "#0369a1" : "#b91c1c"}
-              key={point.id}
-            />
-          ))}
-        </Bar>
-      </BarChart>
-
-      <ul className="mt-3 grid gap-2 sm:grid-cols-3">
+      <ul className="mt-5 grid gap-2 sm:grid-cols-3">
         <ResultLegend
           label="Ingresos totales"
           tone="bg-emerald-700"
@@ -153,7 +76,111 @@ export function OwnedBusinessResultsChart({
           signed
         />
       </ul>
+
+      <div className="mt-5 grid gap-4">
+        {model.points.map((business) => (
+          <BusinessResultPanel
+            business={business}
+            key={business.id}
+            scaleMax={model.scaleMax}
+          />
+        ))}
+      </div>
     </figure>
+  );
+}
+
+function BusinessResultPanel({
+  business,
+  scaleMax,
+}: {
+  business: {
+    id: string;
+    label: string;
+    revenue: number;
+    costs: number;
+    profit: number;
+  };
+  scaleMax: number;
+}) {
+  const metrics = [
+    { key: "revenue", label: "Ingresos", value: business.revenue, fill: "#047857" },
+    { key: "costs", label: "Costos", value: business.costs, fill: "#d97706" },
+    {
+      key: "profit",
+      label: "Resultado",
+      value: business.profit,
+      fill: business.profit >= 0 ? "#0369a1" : "#b91c1c",
+    },
+  ];
+
+  return (
+    <article
+      className={`rounded-md border border-stone-200 border-l-4 bg-stone-50 p-4 ${
+        business.profit >= 0 ? "border-l-sky-700" : "border-l-red-700"
+      }`}
+    >
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <h4 className="text-base font-semibold text-stone-950">
+          {business.label}
+        </h4>
+        <p
+          className={`libertad-number text-sm font-semibold ${
+            business.profit >= 0 ? "text-sky-800" : "text-red-800"
+          }`}
+        >
+          Resultado {formatSignedCurrency(business.profit, true)} / mes
+        </p>
+      </div>
+
+      <BarChart
+        accessibilityLayer
+        data={metrics}
+        desc={`Ingresos, costos y resultado mensual de ${business.label}.`}
+        layout="vertical"
+        margin={{ bottom: 0, left: 0, right: 12, top: 10 }}
+        responsive
+        role="img"
+        style={{ height: 170, width: "100%" }}
+        title={`Resultado mensual de ${business.label}`}
+      >
+        <CartesianGrid horizontal={false} stroke="#e7e5e4" strokeDasharray="3 3" />
+        <XAxis
+          axisLine={false}
+          domain={[-scaleMax, scaleMax]}
+          tick={{ fill: "#78716c", fontSize: 10 }}
+          tickFormatter={(value) => compactCurrencyFormatter.format(Number(value))}
+          tickLine={false}
+          type="number"
+        />
+        <YAxis
+          axisLine={false}
+          dataKey="label"
+          tick={{ fill: "#57534e", fontSize: 11, fontWeight: 600 }}
+          tickLine={false}
+          type="category"
+          width={76}
+        />
+        <Tooltip
+          contentStyle={{
+            background: "#ffffff",
+            border: "1px solid #d6d3d1",
+            borderRadius: "0.375rem",
+            boxShadow: "0 8px 24px rgb(27 23 15 / 0.08)",
+            color: "#1c1917",
+            fontSize: "0.75rem",
+          }}
+          cursor={{ fill: "#fafaf9" }}
+          formatter={(value) => [formatSignedCurrency(Number(value), true), "Mensual"]}
+        />
+        <ReferenceLine stroke="#78716c" x={0} />
+        <Bar dataKey="value" isAnimationActive={false} maxBarSize={18} radius={3}>
+          {metrics.map((metric) => (
+            <Cell fill={metric.fill} key={metric.key} />
+          ))}
+        </Bar>
+      </BarChart>
+    </article>
   );
 }
 
