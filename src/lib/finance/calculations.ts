@@ -235,6 +235,10 @@ export function analyzeTargetPortfolio(
     transactions,
     botInvestment,
   );
+  const customDerivedAmounts = targetPortfolioCustomDerivedAmounts(
+    transactions,
+    normalizedSettings.customAssets.map((asset) => asset.id),
+  );
   const visibleAssetClasses = PORTFOLIO_ASSET_CLASSES.filter(
     (asset) => !normalizedSettings.hiddenAssetClasses.includes(asset.assetClass),
   );
@@ -264,16 +268,23 @@ export function analyzeTargetPortfolio(
       }),
     };
   });
-  const customCurrentAmounts = normalizedSettings.customAssets.map((asset) => ({
-    assetClass: asset.id,
-    label: asset.label,
-    isCustom: true,
-    targetPercent: asset.targetPercent,
-    snapshotAmount: asset.currentAmount,
-    movementAmount: 0,
-    currentAmount: asset.currentAmount,
-    currentSource: "snapshot" as const,
-  }));
+  const customCurrentAmounts = normalizedSettings.customAssets.map((asset) => {
+    const movementAmount = customDerivedAmounts[asset.id] ?? 0;
+
+    return {
+      assetClass: asset.id,
+      label: asset.label,
+      isCustom: true,
+      targetPercent: asset.targetPercent,
+      snapshotAmount: asset.currentAmount,
+      movementAmount,
+      currentAmount: asset.currentAmount + movementAmount,
+      currentSource: portfolioCurrentSource({
+        snapshotAmount: asset.currentAmount,
+        movementAmount,
+      }),
+    };
+  });
   const currentAmounts = [...fixedCurrentAmounts, ...customCurrentAmounts];
   const totalCurrentAmount = currentAmounts.reduce(
     (total, asset) => total + asset.currentAmount,
@@ -827,6 +838,34 @@ function targetPortfolioDerivedAmounts(
 
     amounts.bot_especulacion +=
       botAnalysis.currentOperationalCapital + botAnalysis.pendingCapital;
+  }
+
+  return amounts;
+}
+
+function targetPortfolioCustomDerivedAmounts(
+  transactions: TargetPortfolioTransaction[],
+  customAssetIds: readonly string[],
+) {
+  const amounts = Object.fromEntries(
+    customAssetIds.map((assetId) => [assetId, 0]),
+  ) as Record<string, number>;
+
+  for (const transaction of transactions) {
+    if (
+      transaction.type !== "inversion" ||
+      transaction.intent !== "real" ||
+      transaction.ignored ||
+      !Number.isFinite(transaction.amount) ||
+      transaction.amount <= 0 ||
+      !transaction.category ||
+      !(transaction.category in amounts)
+    ) {
+      continue;
+    }
+
+    amounts[transaction.category] +=
+      transactionAmountForUsdAnalysis(transaction);
   }
 
   return amounts;

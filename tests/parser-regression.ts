@@ -1285,6 +1285,7 @@ type PortfolioCase = {
   asset?: string;
   missingAsset?: string;
   currentAmount?: number;
+  movementAmount?: number;
   currentSource?: "snapshot" | "movimientos" | "snapshot_movimientos";
   targetPercent?: number;
   status?: "sobrepeso" | "bajo_peso" | "alineado";
@@ -1577,6 +1578,31 @@ const portfolioCases: PortfolioCase[] = [
     currentAmount: 2500,
     currentSource: "snapshot",
     targetPercent: 8,
+    status: "sobrepeso",
+  },
+  {
+    name: "Aporte confirmado alimenta una inversion personalizada",
+    settings: {
+      targets: DEFAULT_TARGET_PORTFOLIO_SETTINGS.targets,
+      manualAmounts: DEFAULT_TARGET_PORTFOLIO_SETTINGS.manualAmounts,
+      customAssets: [
+        {
+          id: "custom-indexado",
+          label: "Fondo indexado",
+          targetPercent: 10,
+          currentAmount: 1000,
+        },
+      ],
+    },
+    transactions: [portfolioTx("custom-indexado", 500)],
+    targetTotalPercent: 110,
+    targetWarning: true,
+    totalCurrentAmount: 1500,
+    asset: "custom-indexado",
+    currentAmount: 1500,
+    movementAmount: 500,
+    currentSource: "snapshot_movimientos",
+    targetPercent: 10,
     status: "sobrepeso",
   },
   {
@@ -3262,6 +3288,15 @@ function runPortfolioCase(expected: PortfolioCase) {
       expected.currentAmount,
       expected.name,
       "asset.currentAmount",
+    );
+  }
+
+  if (asset && expected.movementAmount !== undefined) {
+    assertEqual(
+      asset.movementAmount,
+      expected.movementAmount,
+      expected.name,
+      "asset.movementAmount",
     );
   }
 
