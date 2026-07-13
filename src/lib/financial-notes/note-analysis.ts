@@ -1,4 +1,5 @@
 import { hasAny, normalize } from "./parser-text";
+import { isNoteInvestmentDestination } from "../investment-destinations";
 import type {
   DetectedFinancialItem,
   FinancialFolder,
@@ -44,10 +45,24 @@ export function inferFolderFromAnalysis(
   return "Captura rapida";
 }
 
-export function isConfirmable(item: DetectedFinancialItem) {
+export function isConfirmable(
+  item: DetectedFinancialItem,
+  options: { investmentDestinationIds?: readonly string[] } | number = {},
+) {
+  const investmentDestinationIds =
+    typeof options === "number" ? undefined : options.investmentDestinationIds;
+  const confirmableType =
+    item.type === "gasto" ||
+    isConfirmableExtraIncome(item) ||
+    (item.type === "inversion" &&
+      isNoteInvestmentDestination(
+        item.category,
+        investmentDestinationIds,
+      ));
+
   return (
     item.intent === "real" &&
-    (item.type === "gasto" || isConfirmableExtraIncome(item)) &&
+    confirmableType &&
     item.amount > 0 &&
     !item.ignored
   );

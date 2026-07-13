@@ -241,7 +241,7 @@ const cases: ExpectedCase[] = [
     text: "Inverti 1000 en ETF USA VOO",
     type: "inversion",
     intent: "real",
-    confirmable: false,
+    confirmable: true,
     amount: 1000,
     category: "etf_usa",
     freedomImpact: 0,
@@ -250,7 +250,7 @@ const cases: ExpectedCase[] = [
     text: "Inverti 700 en ETF Europa",
     type: "inversion",
     intent: "real",
-    confirmable: false,
+    confirmable: true,
     amount: 700,
     category: "etf_europa",
     freedomImpact: 0,
@@ -268,7 +268,7 @@ const cases: ExpectedCase[] = [
     text: "Inverti 300 en Bitcoin BTC",
     type: "inversion",
     intent: "real",
-    confirmable: false,
+    confirmable: true,
     amount: 300,
     category: "bitcoin",
     freedomImpact: 0,
@@ -769,6 +769,27 @@ for (const hiddenFolder of [
 for (const testCase of cases) {
   runCase(testCase);
 }
+
+const genericInvestmentWithoutDestination = firstItem("Inverti USD 500");
+assertEqual(
+  isConfirmable(genericInvestmentWithoutDestination),
+  false,
+  "Inversion real sin destino",
+  "confirmable",
+);
+
+const customInvestmentDestination = {
+  ...genericInvestmentWithoutDestination,
+  category: "custom-indexado",
+};
+assertEqual(
+  isConfirmable(customInvestmentDestination, {
+    investmentDestinationIds: ["custom-indexado"],
+  }),
+  true,
+  "Inversion real con destino personalizado disponible",
+  "confirmable",
+);
 
 const manuallyClearedImpulse = recalculateDetectedFinancialItem({
   ...firstItem("Gaste 500 por impulso en ropa"),
