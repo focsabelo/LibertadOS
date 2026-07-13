@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Notas permite confirmar inversiones reales con un destino estandar o personalizado, bloquea aportes sin destino y los atribuye a la revision mensual y a la inversion correspondiente sin duplicar el historial del bot.
 * Vida permite cambiar directamente el area seleccionada desde el editor de estado y vision, con opciones agrupadas por Relaciones, Trabajo y Salud, y alinea los tres controles con proporciones mas equilibradas.
 * Inversiones pliega la operativa detallada del bot sin ocultar sus cifras clave, Vida muestra un unico editor para el area seleccionada y Negocios propios resume cada ficha hasta que el usuario decide editarla.
 * Los iconos de la app, Apple y navegador usan la nueva identidad visual sobre fondo blanco.
