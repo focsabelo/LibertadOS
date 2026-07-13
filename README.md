@@ -538,6 +538,8 @@ Las migraciones estan en `supabase/migrations`:
 - `20260620160000_atomic_financial_note_confirmation.sql`
 - `20260620170000_add_financial_note_currency.sql`
 - `20260621180000_add_confirmed_transaction_usd_conversion.sql`
+- `20260705120000_create_monthly_financial_closures.sql`
+- `20260705130000_add_financial_note_movement_date.sql`
 
 Para ejecutarlas manualmente:
 
@@ -585,15 +587,27 @@ Si menciona `weekly_execution_reviews`, ejecutar:
 supabase/migrations/20260620143000_create_weekly_execution_reviews.sql
 ```
 
+Si menciona `monthly_financial_closures`, ejecutar:
+
+```text
+supabase/migrations/20260705120000_create_monthly_financial_closures.sql
+```
+
+Si menciona `movement_date`, ejecutar:
+
+```text
+supabase/migrations/20260705130000_add_financial_note_movement_date.sql
+```
+
 ### "function does not exist"
 
 Falta una funcion RPC para guardar notas de forma atomica. Ejecutar:
 
 ```text
-supabase/migrations/20260620160000_atomic_financial_note_confirmation.sql
+supabase/migrations/20260705130000_add_financial_note_movement_date.sql
 ```
 
-Esa migracion crea `confirm_financial_note` y `save_financial_note_draft`.
+Esa migracion actualiza `confirm_financial_note` y `save_financial_note_draft`.
 
 ### La Nota Detecta Algo Incorrecto
 

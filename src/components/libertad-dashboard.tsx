@@ -1,25 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { shouldResetPrivateDataForAuthChange } from "@/lib/auth-state";
-import { FinancialNotesModule } from "@/components/financial-notes-module";
 import {
   AccessState,
   AuthPanel,
   saveStatusLabel,
   SyncStatusPill,
 } from "@/components/libertad-dashboard/auth-panel";
-import {
-  FinancialMarginPanel,
-  LifestyleInflationPanel,
-} from "@/components/libertad-dashboard/financial-health-panels";
-import { FireLeversPanel } from "@/components/libertad-dashboard/fire-levers-panel";
-import { FixedMonthlyExpensesPanel } from "@/components/libertad-dashboard/fixed-monthly-expenses-panel";
-import { IncomeIncreasePanel } from "@/components/libertad-dashboard/income-increase-panel";
-import { InvestmentPolicyPanel } from "@/components/libertad-dashboard/investment-policy-panel";
-import { MonthlyReviewPanel } from "@/components/libertad-dashboard/monthly-review-panel";
-import { OwnedBusinessesPanel } from "@/components/libertad-dashboard/owned-businesses-panel";
 import {
   currencyFormatter,
   formatCurrencyAmount,
@@ -30,22 +19,16 @@ import {
   inputClass,
   inputShellClass,
 } from "@/components/libertad-dashboard/form-styles";
-import { TargetPortfolioPanel } from "@/components/libertad-dashboard/portfolio-panel";
-import { WealthAssetsPanel } from "@/components/libertad-dashboard/wealth-assets-panel";
 import { MetricCard } from "@/components/libertad-dashboard/shared-components";
 import {
   baseFinancialInputKeys,
   fields,
-  modules,
   primaryModules,
   secondaryModules,
-  type AppSection,
   type SaveStatus,
 } from "@/components/libertad-dashboard/types";
-import {
-  WeeklyExecutionPanel,
-  WealthRoadmapPanel,
-} from "@/components/libertad-dashboard/weekly-roadmap-panel";
+import { useDashboardAutosave } from "@/components/libertad-dashboard/use-dashboard-autosave";
+import { useDashboardSectionNavigation } from "@/components/libertad-dashboard/use-dashboard-section-navigation";
 import type { ConfirmedFinancialTransaction } from "@/lib/financial-notes";
 import {
   createFixedMonthlyExpenseDraft,
@@ -95,48 +78,44 @@ import {
   getSupabaseConfigError,
 } from "@/lib/supabase-client";
 import {
+  buildMonthlyFinancialClosureDraft,
+  isMonthClosable,
+  previousMonthKey,
+  type MonthlyFinancialClosure,
+} from "@/lib/monthly-financial-closures";
+import {
+  closeMonthlyFinancialClosure,
+  loadMonthlyFinancialClosures,
+  reopenMonthlyFinancialClosure,
+  saveMonthlyFinancialClosureDraft,
+} from "@/lib/monthly-financial-closure-persistence";
+import {
   createFixedMonthlyExpense,
   deleteFixedMonthlyExpense,
   loadConfirmedTransactions,
   loadDashboardData,
   loadFixedMonthlyExpenses,
-  saveBotOpera24hsInvestment,
-  saveDashboardSettings,
-  saveTargetPortfolio,
   saveWeeklyExecutionReview,
   updateFixedMonthlyExpense,
 } from "@/lib/supabase-persistence";
+import { fetchDailyUsdQuote } from "@/lib/daily-usd-quote";
+import {
+  FinancialMarginPanel,
+  FinancialNotesModule,
+  FireLeversPanel,
+  FixedMonthlyExpensesPanel,
+  IncomeIncreasePanel,
+  InvestmentPolicyPanel,
+  LifeWheelPanel,
+  MonthlyFinancialClosurePanel,
+  MonthlyReviewPanel,
+  OwnedBusinessesPanel,
+  TargetPortfolioPanel,
+  WealthAssetsPanel,
+  WealthRoadmapPanel,
+  WeeklyExecutionPanel,
+} from "@/components/libertad-dashboard/lazy-sections";
 
-const UY_DOLAR_API_USD_URL = "https://uy.dolarapi.com/v1/cotizaciones/usd";
-
-type DolarApiUsdResponse = {
-  compra?: number;
-  venta?: number;
-};
-
-async function fetchDashboardUsdRate() {
-  const response = await fetch(UY_DOLAR_API_USD_URL, {
-    cache: "no-store",
-  });
-
-  if (!response.ok) {
-    throw new Error("No se pudo obtener la cotizacion USD/UYU.");
-  }
-
-  const data = (await response.json()) as DolarApiUsdResponse;
-  const venta = Number(data.venta);
-  const compra = Number(data.compra);
-
-  if (Number.isFinite(venta) && venta > 0) {
-    return venta;
-  }
-
-  if (Number.isFinite(compra) && compra > 0) {
-    return compra;
-  }
-
-  throw new Error("La cotizacion USD/UYU recibida no es valida.");
-}
 
 function sortFixedMonthlyExpenses(expenses: FixedMonthlyExpense[]) {
   return [...expenses].sort((a, b) => {
@@ -250,6 +229,15 @@ export function LibertadDashboard() {
   const [fixedMonthlyExpenses, setFixedMonthlyExpenses] = useState<
     FixedMonthlyExpense[]
   >([]);
+  const [monthlyClosures, setMonthlyClosures] = useState<
+    MonthlyFinancialClosure[]
+  >([]);
+  const [selectedClosureMonth, setSelectedClosureMonth] = useState(() =>
+    previousMonthKey(),
+  );
+  const [monthlyClosureStatus, setMonthlyClosureStatus] =
+    useState<SaveStatus>("idle");
+  const [monthlyClosureError, setMonthlyClosureError] = useState("");
   const [uyuPerUsdRate, setUyuPerUsdRate] = useState<number | undefined>(
     undefined,
   );
@@ -265,23 +253,23 @@ export function LibertadDashboard() {
   const [dataLoading, setDataLoading] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [loadError, setLoadError] = useState("");
-  const [saveError, setSaveError] = useState("");
-  const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [onboardingSeen, setOnboardingSeen] = useState(false);
-  const [activeSection, setActiveSection] =
-    useState<AppSection>("dashboard");
-  const skipInitialDashboardSaveRef = useRef(true);
-  const skipInitialPortfolioSaveRef = useRef(true);
-  const skipInitialBotSaveRef = useRef(true);
   const currentUserIdRef = useRef<string | null>(null);
   const userId = session?.user.id ?? null;
-
-  const handleTransactionsChange = useCallback(
-    (transactions: ConfirmedFinancialTransaction[]) => {
-      setConfirmedTransactions(transactions);
-    },
-    [],
-  );
+  const { activeSection, selectSection } = useDashboardSectionNavigation();
+  const { saveError, saveStatus, setSaveError, setSaveStatus } =
+    useDashboardAutosave({
+      supabase,
+      userId,
+      hasLoaded,
+      inputs,
+      wealthAssets,
+      ownedBusinesses,
+      roadmapSimulatedContribution,
+      onboardingSeen,
+      portfolioSettings,
+      botOperaInvestment,
+    });
 
   const hasUyuFixedExpense = useMemo(
     () =>
@@ -300,10 +288,10 @@ export function LibertadDashboard() {
 
     let isMounted = true;
 
-    fetchDashboardUsdRate()
-      .then((rate) => {
+    fetchDailyUsdQuote()
+      .then((quote) => {
         if (isMounted) {
-          setUyuPerUsdRate(rate);
+          setUyuPerUsdRate(quote.uyuPerUsd);
         }
       })
       .catch(() => {
@@ -361,6 +349,9 @@ export function LibertadDashboard() {
       setSaveStatus("idle");
       setSaveError("");
       setFixedMonthlyExpenses([]);
+      setMonthlyClosures([]);
+      setMonthlyClosureStatus("idle");
+      setMonthlyClosureError("");
       setWeeklyExecutionReviews([]);
       setWealthAssets([]);
       setOwnedBusinesses([]);
@@ -368,16 +359,13 @@ export function LibertadDashboard() {
       setEditingFixedExpenseId("");
       setFixedExpenseStatus("idle");
       setFixedExpenseError("");
-      skipInitialDashboardSaveRef.current = true;
-      skipInitialPortfolioSaveRef.current = true;
-      skipInitialBotSaveRef.current = true;
     });
 
     return () => {
       isMounted = false;
       subscription.unsubscribe();
     };
-  }, [supabase]);
+  }, [setSaveError, setSaveStatus, supabase]);
 
   useEffect(() => {
     if (!supabase || !userId) {
@@ -385,6 +373,9 @@ export function LibertadDashboard() {
         setHasLoaded(false);
         setConfirmedTransactions([]);
         setFixedMonthlyExpenses([]);
+        setMonthlyClosures([]);
+        setMonthlyClosureStatus("idle");
+        setMonthlyClosureError("");
         setWeeklyExecutionReviews([]);
         setWealthAssets([]);
         setOwnedBusinesses([]);
@@ -423,9 +414,6 @@ export function LibertadDashboard() {
         setConfirmedTransactions(transactions);
         setFixedMonthlyExpenses(fixedExpenses);
         setOnboardingSeen(dashboardData.onboardingSeen);
-        skipInitialDashboardSaveRef.current = true;
-        skipInitialPortfolioSaveRef.current = true;
-        skipInitialBotSaveRef.current = true;
         setHasLoaded(true);
       })
       .catch((error: Error) => {
@@ -439,134 +427,30 @@ export function LibertadDashboard() {
         }
       });
 
+    queueMicrotask(() => {
+      if (isMounted) {
+        setMonthlyClosureStatus("saving");
+        setMonthlyClosureError("");
+      }
+    });
+    loadMonthlyFinancialClosures(supabase, userId)
+      .then((closures) => {
+        if (isMounted) {
+          setMonthlyClosures(closures);
+          setMonthlyClosureStatus("saved");
+        }
+      })
+      .catch((error: Error) => {
+        if (isMounted) {
+          setMonthlyClosureStatus("error");
+          setMonthlyClosureError(error.message);
+        }
+      });
+
     return () => {
       isMounted = false;
     };
   }, [supabase, userId]);
-
-  useEffect(() => {
-    function syncSectionFromHash() {
-      const hashSection = window.location.hash.slice(1);
-      const normalizedSection =
-        hashSection === "semana"
-          ? "revision"
-          : hashSection === "aumentos"
-            ? "politica"
-            : hashSection === "estilo"
-              ? "revision"
-              : hashSection;
-      if (
-        hashSection === "semana" ||
-        hashSection === "aumentos" ||
-        hashSection === "estilo"
-      ) {
-        window.history.replaceState(null, "", `#${normalizedSection}`);
-      }
-      const matchingSection = modules.find(
-        (module) => module.id === normalizedSection,
-      );
-
-      if (matchingSection) {
-        setActiveSection(matchingSection.id);
-      }
-    }
-
-    window.addEventListener("hashchange", syncSectionFromHash);
-    window.addEventListener("popstate", syncSectionFromHash);
-    queueMicrotask(syncSectionFromHash);
-
-    return () => {
-      window.removeEventListener("hashchange", syncSectionFromHash);
-      window.removeEventListener("popstate", syncSectionFromHash);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!hasLoaded || !supabase || !userId) {
-      return;
-    }
-
-    if (skipInitialDashboardSaveRef.current) {
-      skipInitialDashboardSaveRef.current = false;
-      return;
-    }
-
-    const timeout = window.setTimeout(() => {
-      setSaveStatus("saving");
-      setSaveError("");
-      saveDashboardSettings(supabase, userId, {
-        inputs,
-        wealthAssets,
-        ownedBusinesses,
-        roadmapSimulatedContribution,
-        onboardingSeen,
-      })
-        .then(() => setSaveStatus("saved"))
-        .catch((error: Error) => {
-          setSaveStatus("error");
-          setSaveError(error.message);
-        });
-    }, 450);
-
-    return () => window.clearTimeout(timeout);
-  }, [
-    hasLoaded,
-    inputs,
-    onboardingSeen,
-    ownedBusinesses,
-    roadmapSimulatedContribution,
-    supabase,
-    wealthAssets,
-    userId,
-  ]);
-
-  useEffect(() => {
-    if (!hasLoaded || !supabase || !userId) {
-      return;
-    }
-
-    if (skipInitialPortfolioSaveRef.current) {
-      skipInitialPortfolioSaveRef.current = false;
-      return;
-    }
-
-    const timeout = window.setTimeout(() => {
-      setSaveStatus("saving");
-      setSaveError("");
-      saveTargetPortfolio(supabase, userId, portfolioSettings)
-        .then(() => setSaveStatus("saved"))
-        .catch((error: Error) => {
-          setSaveStatus("error");
-          setSaveError(error.message);
-        });
-    }, 450);
-
-    return () => window.clearTimeout(timeout);
-  }, [hasLoaded, portfolioSettings, supabase, userId]);
-
-  useEffect(() => {
-    if (!hasLoaded || !supabase || !userId) {
-      return;
-    }
-
-    if (skipInitialBotSaveRef.current) {
-      skipInitialBotSaveRef.current = false;
-      return;
-    }
-
-    const timeout = window.setTimeout(() => {
-      setSaveStatus("saving");
-      setSaveError("");
-      saveBotOpera24hsInvestment(supabase, userId, botOperaInvestment)
-        .then(() => setSaveStatus("saved"))
-        .catch((error: Error) => {
-          setSaveStatus("error");
-          setSaveError(error.message);
-        });
-    }, 450);
-
-    return () => window.clearTimeout(timeout);
-  }, [botOperaInvestment, hasLoaded, supabase, userId]);
 
   const transactionSummary = useMemo(
     () =>
@@ -676,6 +560,48 @@ export function LibertadDashboard() {
       monthlyReview,
       targetPortfolio.totalCurrentAmount,
       transactionSummary,
+      wealthAssets,
+    ],
+  );
+
+  const selectedMonthlyClosure = useMemo(
+    () =>
+      monthlyClosures.find(
+        (closure) => closure.monthKey === selectedClosureMonth,
+      ),
+    [monthlyClosures, selectedClosureMonth],
+  );
+  const previousMonthlyClosure = useMemo(
+    () =>
+      monthlyClosures
+        .filter(
+          (closure) =>
+            closure.status === "closed" &&
+            closure.monthKey < selectedClosureMonth,
+        )
+        .sort((left, right) => right.monthKey.localeCompare(left.monthKey))[0],
+    [monthlyClosures, selectedClosureMonth],
+  );
+  const generatedMonthlyClosure = useMemo(
+    () =>
+      buildMonthlyFinancialClosureDraft({
+        monthKey: selectedClosureMonth,
+        transactions: confirmedTransactions,
+        financialInputs: effectiveInputs,
+        wealthAssets,
+        portfolioAssets: targetPortfolio.assets,
+        ownedBusinesses,
+        existingVersion: selectedMonthlyClosure?.version ?? 1,
+        note: selectedMonthlyClosure?.note ?? "",
+      }),
+    [
+      confirmedTransactions,
+      effectiveInputs,
+      ownedBusinesses,
+      selectedClosureMonth,
+      selectedMonthlyClosure?.note,
+      selectedMonthlyClosure?.version,
+      targetPortfolio.assets,
       wealthAssets,
     ],
   );
@@ -1026,7 +952,9 @@ export function LibertadDashboard() {
   }
 
   function addOwnedBusiness() {
-    setOwnedBusinesses((current) => [...current, createOwnedBusiness()]);
+    const business = createOwnedBusiness();
+    setOwnedBusinesses((current) => [...current, business]);
+    return business.id;
   }
 
   function updateOwnedBusiness(
@@ -1237,9 +1165,94 @@ export function LibertadDashboard() {
     }
   }
 
-  function selectSection(section: AppSection) {
-    setActiveSection(section);
-    window.history.pushState(null, "", `#${section}`);
+  function replaceMonthlyClosure(nextClosure: MonthlyFinancialClosure) {
+    setMonthlyClosures((current) =>
+      [
+        nextClosure,
+        ...current.filter(
+          (closure) => closure.monthKey !== nextClosure.monthKey,
+        ),
+      ].sort((left, right) => right.monthKey.localeCompare(left.monthKey)),
+    );
+  }
+
+  async function handleSaveMonthlyClosureDraft(
+    closure: MonthlyFinancialClosure,
+  ) {
+    if (!supabase || !userId) {
+      return;
+    }
+
+    setMonthlyClosureStatus("saving");
+    setMonthlyClosureError("");
+
+    try {
+      const saved = await saveMonthlyFinancialClosureDraft(
+        supabase,
+        userId,
+        closure,
+      );
+      replaceMonthlyClosure(saved);
+      setMonthlyClosureStatus("saved");
+    } catch (error) {
+      setMonthlyClosureStatus("error");
+      setMonthlyClosureError((error as Error).message);
+      throw error;
+    }
+  }
+
+  async function handleCloseMonthlyClosure(
+    closure: MonthlyFinancialClosure,
+  ) {
+    if (!supabase || !userId) {
+      return;
+    }
+
+    if (!isMonthClosable(closure.monthKey)) {
+      setMonthlyClosureStatus("error");
+      setMonthlyClosureError("Solo se pueden cerrar meses terminados.");
+      return;
+    }
+
+    setMonthlyClosureStatus("saving");
+    setMonthlyClosureError("");
+
+    try {
+      const saved = await closeMonthlyFinancialClosure(
+        supabase,
+        userId,
+        closure,
+      );
+      replaceMonthlyClosure(saved);
+      setMonthlyClosureStatus("saved");
+    } catch (error) {
+      setMonthlyClosureStatus("error");
+      setMonthlyClosureError((error as Error).message);
+      throw error;
+    }
+  }
+
+  async function handleReopenMonthlyClosure(monthKey: string) {
+    if (!supabase || !userId) {
+      return;
+    }
+
+    setMonthlyClosureStatus("saving");
+    setMonthlyClosureError("");
+
+    try {
+      const reopened = await reopenMonthlyFinancialClosure(
+        supabase,
+        userId,
+        monthKey,
+      );
+      replaceMonthlyClosure(reopened);
+      setMonthlyClosureStatus("saved");
+    } catch (error) {
+      setMonthlyClosureStatus("error");
+      setMonthlyClosureError((error as Error).message);
+      throw error;
+    }
   }
 
   async function handleSignOut() {
@@ -1306,36 +1319,38 @@ export function LibertadDashboard() {
       <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-4 sm:px-8 sm:py-6 lg:px-10">
         <header className="max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-stone-900 bg-stone-950 px-4 py-3 text-white shadow-sm sm:max-w-none sm:px-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="min-w-0 max-w-3xl">
-              <p className="text-sm font-semibold uppercase tracking-[0.08em] text-emerald-300">
-                Libertad OS
-              </p>
-              <h1 className="mt-1.5 text-2xl font-semibold tracking-normal text-white text-balance sm:text-3xl">
-                Sistema personal de libertad financiera
-              </h1>
-              <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                <SyncStatusPill
-                  label={saveStatusLabel(saveStatus)}
-                  tone={saveStatus === "error" ? "red" : "green"}
-                />
-                {dataLoading ? (
-                  <SyncStatusPill label="Cargando datos" tone="neutral" />
-                ) : null}
-                {loadError || saveError ? (
-                  <span
-                    aria-live="polite"
-                    className="rounded-md border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-950"
+            <div className="flex min-w-0 max-w-3xl items-start gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold uppercase tracking-[0.08em] text-emerald-300">
+                  Libertad OS
+                </p>
+                <h1 className="mt-1.5 text-2xl font-semibold tracking-normal text-white text-balance sm:text-3xl">
+                  Sistema personal de libertad financiera
+                </h1>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <SyncStatusPill
+                    label={saveStatusLabel(saveStatus)}
+                    tone={saveStatus === "error" ? "red" : "green"}
+                  />
+                  {dataLoading ? (
+                    <SyncStatusPill label="Cargando datos" tone="neutral" />
+                  ) : null}
+                  {loadError || saveError ? (
+                    <span
+                      aria-live="polite"
+                      className="rounded-md border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-950"
+                    >
+                      {loadError || saveError}
+                    </span>
+                  ) : null}
+                  <button
+                    className="min-h-8 rounded-md border border-white/15 bg-white/[0.06] px-3 text-xs font-semibold text-stone-200 transition-colors hover:border-white/30 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+                    type="button"
+                    onClick={handleSignOut}
                   >
-                    {loadError || saveError}
-                  </span>
-                ) : null}
-                <button
-                  className="min-h-8 rounded-md border border-white/15 bg-white/[0.06] px-3 text-xs font-semibold text-stone-200 transition-colors hover:border-white/30 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
-                  type="button"
-                  onClick={handleSignOut}
-                >
-                  Salir
-                </button>
+                    Salir
+                  </button>
+                </div>
               </div>
             </div>
             <div className="grid w-full min-w-0 max-w-full gap-2.5 overflow-hidden lg:w-[540px]">
@@ -1564,8 +1579,13 @@ export function LibertadDashboard() {
             <FinancialNotesModule
               supabase={supabase}
               userId={userId}
-              onTransactionsChange={handleTransactionsChange}
+              transactions={confirmedTransactions}
+              onTransactionsChange={setConfirmedTransactions}
             />
+          ) : null}
+
+          {activeSection === "vida" ? (
+            <LifeWheelPanel supabase={supabase} userId={userId} />
           ) : null}
 
           {activeSection === "cartera" ? (
@@ -1722,39 +1742,37 @@ export function LibertadDashboard() {
 
           {activeSection === "revision" ? (
             <section className="grid gap-5">
-              <section className="libertad-surface rounded-lg p-5 sm:p-6">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="max-w-3xl">
-                    <p className="text-sm font-semibold text-emerald-800">
-                      Revision financiera
-                    </p>
-                    <h2 className="mt-1 text-2xl font-semibold text-stone-950 text-balance">
-                      Semana actual y cierre mensual en un solo lugar
-                    </h2>
-                    <p className="mt-2 text-sm leading-6 text-stone-600">
-                      La semana ordena la ejecucion; el mes resume los datos
-                      confirmados antes de decidir el siguiente movimiento.
-                    </p>
-                  </div>
-                  <span className="inline-flex min-h-9 items-center rounded-md border border-stone-200 bg-stone-50 px-3 text-sm font-semibold text-stone-800">
-                    Revision
-                  </span>
-                </div>
-              </section>
-
+              <MonthlyReviewPanel
+                analysis={monthlyReview}
+                confirmedMonthlyIncome={inputs.estimatedMonthlyIncome}
+                transactions={confirmedTransactions}
+              />
+              <MonthlyFinancialClosurePanel
+                key={`${selectedClosureMonth}-${
+                  selectedMonthlyClosure?.updatedAt ??
+                  generatedMonthlyClosure.sourceTransactionCutoff
+                }`}
+                busy={monthlyClosureStatus === "saving"}
+                error={monthlyClosureError}
+                generatedDraft={generatedMonthlyClosure}
+                previousClosure={previousMonthlyClosure}
+                savedClosure={selectedMonthlyClosure}
+                selectedMonthKey={selectedClosureMonth}
+                onClose={handleCloseMonthlyClosure}
+                onMonthChange={(monthKey) => {
+                  if (/^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey)) {
+                    setSelectedClosureMonth(monthKey);
+                    setMonthlyClosureError("");
+                  }
+                }}
+                onReopen={handleReopenMonthlyClosure}
+                onSaveDraft={handleSaveMonthlyClosureDraft}
+              />
               <WeeklyExecutionPanel
                 analysis={weeklyExecution}
                 onOpenNotes={() => selectSection("notas")}
                 onToggleItem={toggleWeeklyExecutionItem}
               />
-
-              <MonthlyReviewPanel
-                analysis={monthlyReview}
-                confirmedMonthlyIncome={inputs.estimatedMonthlyIncome}
-                onOpenNotes={() => selectSection("notas")}
-                transactions={confirmedTransactions}
-              />
-              <LifestyleInflationPanel analysis={lifestyleInflation} />
             </section>
           ) : null}
 

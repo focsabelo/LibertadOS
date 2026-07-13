@@ -20,6 +20,7 @@ import {
   analyzeFinancialNote,
   financialNoteAnalysisDate,
   type ConfirmedFinancialTransaction,
+  type DetectedFinancialItem,
   type FinancialNote,
 } from "./financial-notes";
 import { createMoney } from "./money";
@@ -29,8 +30,34 @@ import {
   type FixedMonthlyExpense,
   type FixedMonthlyExpenseDraft,
 } from "./fixed-monthly-expenses";
+import { toLocalDateKey } from "./local-date";
 
 type JsonRecord = Record<string, unknown>;
+
+export function normalizePersistedFinancialNoteAnalysis(
+  analysis: unknown,
+): DetectedFinancialItem[] {
+  if (!Array.isArray(analysis)) {
+    return [];
+  }
+
+  return analysis.map((item) => {
+    const persistedItem = item as DetectedFinancialItem;
+
+    if (persistedItem.money) {
+      return persistedItem;
+    }
+
+    return {
+      ...persistedItem,
+      money: createMoney({
+        amount: persistedItem.amount,
+        currency: persistedItem.currency,
+        usdConversion: persistedItem.usdConversion,
+      }),
+    };
+  });
+}
 type DashboardSettingsInputs = Partial<FreedomInputs> & {
   wealthAssets?: unknown;
   ownedBusinesses?: unknown;
@@ -415,33 +442,47 @@ export async function loadNotesData(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<NotesData> {
-  const [notesResponse, transactionsResponse] = await Promise.all([
-    supabase
-      .from("financial_notes")
-      .select(
-        "id, folder, currency, title, body, created_at, updated_at, analysis, confirmed_transaction_ids, pending_reconfirmation",
-      )
-      .eq("user_id", userId)
-      .order("updated_at", { ascending: false }),
-    supabase
-      .from("confirmed_transactions")
-      .select("*")
-      .eq("user_id", userId)
-      .order("confirmed_at", { ascending: false }),
+  const [notes, transactions] = await Promise.all([
+    loadFinancialNotes(supabase, userId),
+    loadConfirmedTransactions(supabase, userId),
   ]);
+  const noteIds = new Set(notes.map((note) => note.id));
 
-  throwFirstError(notesResponse.error, transactionsResponse.error);
+  return {
+    notes,
+    transactions: transactions.filter((transaction) =>
+      noteIds.has(transaction.noteId),
+    ),
+  };
+}
 
-  const notes = (notesResponse.data ?? []).map((row) => {
+export async function loadFinancialNotes(
+  supabase: SupabaseClient,
+  userId: string,
+) {
+  const { data, error } = await supabase
+    .from("financial_notes")
+    .select(
+      "id, folder, currency, movement_date, title, body, created_at, updated_at, analysis, confirmed_transaction_ids, pending_reconfirmation",
+    )
+    .eq("user_id", userId)
+    .order("updated_at", { ascending: false });
+
+  if (error) {
+    throw normalizeSupabasePersistenceError(error);
+  }
+
+  return (data ?? []).map((row) => {
     const note = {
       id: row.id,
       folder: row.folder,
       currency: String(row.currency ?? "UYU"),
+      movementDate: toLocalDateKey(row.movement_date ?? row.updated_at),
       title: row.title,
       body: row.body,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
-      analysis: row.analysis,
+      analysis: normalizePersistedFinancialNoteAnalysis(row.analysis),
       confirmedTransactionIds: row.confirmed_transaction_ids ?? [],
       pendingReconfirmation: row.pending_reconfirmation,
     } as FinancialNote;
@@ -455,12 +496,6 @@ export async function loadNotesData(
           }),
         };
   });
-  const noteIds = new Set(notes.map((note) => note.id));
-  const transactions = (transactionsResponse.data ?? [])
-    .map(transactionFromRow)
-    .filter((transaction) => noteIds.has(transaction.noteId));
-
-  return { notes, transactions };
 }
 
 export async function loadConfirmedTransactions(
@@ -571,6 +606,7 @@ export async function upsertFinancialNote(
     user_id: userId,
     folder: note.folder,
     currency: note.currency,
+    movement_date: note.movementDate ?? toLocalDateKey(note.updatedAt),
     title: note.title,
     body: note.body,
     created_at: note.createdAt,
@@ -689,6 +725,7 @@ function financialNoteRpcPayload(note: FinancialNote) {
     p_note_id: note.id,
     p_folder: note.folder,
     p_currency: note.currency,
+    p_movement_date: note.movementDate ?? toLocalDateKey(note.updatedAt),
     p_title: note.title,
     p_body: note.body,
     p_created_at: note.createdAt,
@@ -812,6 +849,9 @@ export function normalizeSupabasePersistenceError(error: unknown) {
   const detail = supabaseErrorText(error);
   const lowerDetail = detail.toLowerCase();
   const code = supabaseErrorCode(error);
+  const missingMovementDateColumn =
+    (code === "42703" || code === "PGRST204") &&
+    lowerDetail.includes("movement_date");
   const missingTable =
     code === "42P01" ||
     code === "PGRST205" ||
@@ -823,6 +863,12 @@ export function normalizeSupabasePersistenceError(error: unknown) {
     code === "PGRST202" ||
     lowerDetail.includes("could not find the function") ||
     (lowerDetail.includes("function") && lowerDetail.includes("does not exist"));
+
+  if (missingMovementDateColumn) {
+    return new Error(
+      "Falta aplicar una migracion de Supabase. Ejecuta 20260705130000_add_financial_note_movement_date.sql en el SQL Editor y vuelve a cargar la app.",
+    );
+  }
 
   if (missingTable) {
     const table = extractMissingObjectName(detail, "table");
@@ -836,11 +882,16 @@ export function normalizeSupabasePersistenceError(error: unknown) {
 
   if (missingFunction) {
     const functionName = extractMissingObjectName(detail, "function");
+    const migrationFile = lowerDetail.includes("monthly_financial_closure")
+      ? "20260705120000_create_monthly_financial_closures.sql"
+      : lowerDetail.includes("financial_note")
+        ? "20260705130000_add_financial_note_movement_date.sql"
+        : "20260620160000_atomic_financial_note_confirmation.sql";
 
     return new Error(
       `Falta aplicar una migracion de Supabase. La funcion RPC${
         functionName ? ` ${functionName}` : ""
-      } no existe. Ejecuta 20260620160000_atomic_financial_note_confirmation.sql en el SQL Editor y vuelve a intentar.`,
+      } no existe. Ejecuta ${migrationFile} en el SQL Editor y vuelve a intentar.`,
     );
   }
 

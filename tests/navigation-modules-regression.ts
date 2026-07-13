@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import {
   modules,
   primaryModules,
@@ -21,10 +21,70 @@ const dashboardSource = readFileSync(
   "src/components/libertad-dashboard.tsx",
   "utf8",
 );
+const lazySectionsSource = readFileSync(
+  "src/components/libertad-dashboard/lazy-sections.tsx",
+  "utf8",
+);
 const monthlyReviewSource = readFileSync(
   "src/components/libertad-dashboard/monthly-review-panel.tsx",
   "utf8",
 );
+const financialHealthPanelsSource = readFileSync(
+  "src/components/libertad-dashboard/financial-health-panels.tsx",
+  "utf8",
+);
+const financialNotesSource = readFileSync(
+  "src/components/financial-notes-module.tsx",
+  "utf8",
+);
+const financialNotesDetectedSource = readFileSync(
+  "src/components/financial-notes/detected-data-panel.tsx",
+  "utf8",
+);
+const financialNotesUiSource =
+  financialNotesSource + financialNotesDetectedSource;
+assert(
+  !financialNotesUiSource.includes("detectado(s)") &&
+    !financialNotesUiSource.includes("guardado(s)"),
+  "note list omits detected and saved counters",
+);
+assert(
+  !financialNotesUiSource.includes("confianza") &&
+    !financialNotesUiSource.includes("parserConfidenceTone"),
+  "detected note cards omit parser confidence labels",
+);
+assert(
+  lazySectionsSource.includes("dynamic(() =>") &&
+    dashboardSource.includes(
+      'from "@/components/libertad-dashboard/lazy-sections"',
+    ) &&
+    !dashboardSource.includes(
+      'import { FinancialNotesModule } from "@/components/financial-notes-module"',
+    ),
+  "secondary modules should be loaded dynamically instead of entering the initial bundle",
+);
+assert(
+  financialNotesSource.includes("NOTE_ANALYSIS_DEBOUNCE_MS") &&
+    financialNotesSource.includes("scheduleNoteAnalysis") &&
+    financialNotesDetectedSource.includes("aria-busy={busy}"),
+  "note analysis should be debounced and expose a visible busy state",
+);
+assert(
+  !financialNotesSource.includes("function DetectedDataPanel") &&
+    financialNotesDetectedSource.includes("export function DetectedDataPanel"),
+  "detected-data presentation should stay outside the note state controller",
+);
+const rootLayoutSource = readFileSync("src/app/layout.tsx", "utf8");
+
+assert(
+  /<body[\s\S]*suppressHydrationWarning/.test(rootLayoutSource),
+  "root layout tolerates browser-extension attributes injected before hydration",
+);
+const monthlyClosurePanelPath =
+  "src/components/libertad-dashboard/monthly-financial-closure-panel.tsx";
+const monthlyClosureSource = existsSync(monthlyClosurePanelPath)
+  ? readFileSync(monthlyClosurePanelPath, "utf8")
+  : "";
 const dashboardView =
   dashboardSource
     .split('activeSection === "dashboard"')[1]
@@ -63,6 +123,13 @@ assert(
 assert(
   primaryModuleIds.includes("revision") && primaryModuleLabels.includes("Revision"),
   "primary navigation should expose monthly review",
+);
+
+assert(
+  !dashboardSource.includes("Revision financiera") &&
+    !dashboardSource.includes("Cierre mensual y semana actual en un solo lugar") &&
+    !dashboardSource.includes("El mes resume los datos confirmados"),
+  "Revision should start directly with the monthly review content",
 );
 
 assert(
@@ -112,4 +179,37 @@ assert(
 assert(
   !monthlyReviewSource.includes("Senales del mes"),
   "monthly review should not render the removed monthly signals section",
+);
+
+assert(
+  !dashboardSource.includes("LifestyleInflationPanel") &&
+    !financialHealthPanelsSource.includes("LifestyleInflationPanel"),
+  "Revision should not render or export a dedicated lifestyle inflation panel",
+);
+
+assert(
+  dashboardSource.includes("MonthlyFinancialClosurePanel"),
+  "monthly review should render the confirmed monthly closure flow",
+);
+
+assert(
+  monthlyClosureSource.includes('type="month"') &&
+    monthlyClosureSource.includes("Guardar borrador") &&
+    monthlyClosureSource.includes("Cerrar mes") &&
+    monthlyClosureSource.includes("Reabrir cierre"),
+  "monthly closure should expose month selection and explicit lifecycle actions",
+);
+
+assert(
+  monthlyClosureSource.includes("Comparacion con") &&
+    monthlyClosureSource.includes("Patrimonio") &&
+    monthlyClosureSource.includes("Capital invertido") &&
+    monthlyClosureSource.includes("Deuda total"),
+  "monthly closure should explain the historical comparison",
+);
+
+assert(
+  financialNotesSource.includes("Fecha de los movimientos") &&
+    financialNotesSource.includes("updateSelectedNoteMovementDate"),
+  "notes should expose one visible movement date above the editor",
 );

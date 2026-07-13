@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import {
   analyzeBotOpera24hs,
   analyzeInvestmentPolicy,
@@ -268,6 +271,7 @@ function BotOpera24hsPanel({
     value: string,
   ) => void;
 }) {
+  const [botDetailsOpen, setBotDetailsOpen] = useState(false);
   const setupFields: {
     key: keyof Omit<BotOpera24hsInvestment, "name" | "monthlyResults">;
     label: string;
@@ -313,12 +317,44 @@ function BotOpera24hsPanel({
             total asignado cuenta dentro de Inversiones.
           </p>
         </div>
-        <span className="inline-flex min-h-8 items-center rounded-md border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-700">
-          Aportes pendientes hasta reinvertir
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex min-h-8 items-center rounded-md border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-700">
+            Aportes pendientes hasta reinvertir
+          </span>
+          <button
+            aria-controls="bot-operational-details"
+            aria-expanded={botDetailsOpen}
+            className="inline-flex min-h-10 items-center justify-center rounded-md border border-stone-300 bg-white px-3 text-sm font-semibold text-stone-800 transition-colors hover:border-stone-400 hover:bg-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+            type="button"
+            onClick={() => setBotDetailsOpen((current) => !current)}
+          >
+            {botDetailsOpen ? "Ocultar operativa" : "Ver operativa"}
+          </button>
+        </div>
       </div>
 
-      <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <BotSummaryValue
+          label="Capital operativo"
+          value={currencyFormatter.format(analysis.currentOperationalCapital)}
+        />
+        <BotSummaryValue
+          label="Resultado del mes"
+          value={currencyFormatter.format(analysis.currentMonthResult)}
+          tone={analysis.currentMonthResult >= 0 ? "positive" : "negative"}
+        />
+        <BotSummaryValue
+          label="Capital pendiente"
+          value={currencyFormatter.format(analysis.pendingCapital)}
+        />
+      </div>
+
+      {botDetailsOpen ? (
+        <div
+          className="mt-5 border-t border-stone-200 pt-5"
+          id="bot-operational-details"
+        >
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {setupFields.map((field) => (
           <label key={field.key} className="grid gap-2">
             <span className="text-xs font-semibold text-stone-600">
@@ -571,7 +607,35 @@ function BotOpera24hsPanel({
           </div>
         </div>
       </div>
+        </div>
+      ) : null}
     </section>
+  );
+}
+
+function BotSummaryValue({
+  label,
+  value,
+  tone = "neutral",
+}: {
+  label: string;
+  value: string;
+  tone?: "neutral" | "positive" | "negative";
+}) {
+  const valueClass =
+    tone === "positive"
+      ? "text-emerald-800"
+      : tone === "negative"
+        ? "text-red-800"
+        : "text-stone-950";
+
+  return (
+    <div className="rounded-md border border-stone-200 bg-white px-3 py-3">
+      <p className="text-xs font-semibold text-stone-500">{label}</p>
+      <p className={`libertad-number mt-1 text-sm font-semibold ${valueClass}`}>
+        {value}
+      </p>
+    </div>
   );
 }
 

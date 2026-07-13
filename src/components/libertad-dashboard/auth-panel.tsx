@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SaveStatus } from "./types";
@@ -12,6 +13,24 @@ export function AccessState({ title, body }: { title: string; body: string }) {
         <p className="mt-2 text-sm leading-6 text-stone-600">{body}</p>
       </section>
     </main>
+  );
+}
+
+export function AppLogoMark({ className = "size-11" }: { className?: string }) {
+  return (
+    <span
+      className={`relative block shrink-0 overflow-hidden rounded-md bg-stone-50 ${className}`}
+      aria-hidden="true"
+    >
+      <Image
+        src="/icon.png"
+        alt=""
+        fill
+        sizes="48px"
+        className="object-cover"
+        loading="eager"
+      />
+    </span>
   );
 }
 
@@ -50,10 +69,17 @@ export function AuthPanel({ supabase }: { supabase: SupabaseClient }) {
   return (
     <main className="min-h-screen bg-[var(--background)] px-4 py-6 text-stone-950 sm:px-8">
       <section className="mx-auto max-w-xl rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
-        <p className="text-sm font-semibold text-emerald-800">Libertad OS</p>
-        <h1 className="mt-1 text-2xl font-semibold text-stone-950">
-          Acceso privado
-        </h1>
+        <div className="flex items-center gap-3">
+          <AppLogoMark className="size-12 border border-stone-200" />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-emerald-800">
+              Libertad OS
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold text-stone-950">
+              Acceso privado
+            </h1>
+          </div>
+        </div>
         <p className="mt-2 text-sm leading-6 text-stone-600">
           Inicia sesion para ver y modificar tus datos financieros persistentes.
         </p>

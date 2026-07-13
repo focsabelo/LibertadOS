@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { currencyFormatter, percentFormatter } from "./formatting";
 import { inputClass } from "./form-styles";
 import { MetricCard } from "./shared-components";
@@ -25,14 +28,36 @@ export function OwnedBusinessesPanel({
 }: {
   businesses: OwnedBusiness[];
   summary: OwnedBusinessesSummary;
-  onAdd: () => void;
+  onAdd: () => string;
   onChange: (id: string, key: keyof OwnedBusiness, value: string) => void;
   onRemove: (id: string) => void;
 }) {
+  const [expandedBusinessId, setExpandedBusinessId] = useState<string | null>(
+    businesses.length === 1 ? businesses[0].id : null,
+  );
   const marginPercent =
     summary.totalMonthlyRevenue > 0
       ? (summary.totalMonthlyProfit / summary.totalMonthlyRevenue) * 100
       : 0;
+
+  function handleAdd() {
+    setExpandedBusinessId(onAdd());
+  }
+
+  function handleRemove(id: string) {
+    const remainingBusinesses = businesses.filter(
+      (business) => business.id !== id,
+    );
+
+    setExpandedBusinessId((current) =>
+      current === id
+        ? remainingBusinesses.length === 1
+          ? remainingBusinesses[0].id
+          : null
+        : current,
+    );
+    onRemove(id);
+  }
 
   return (
     <section className="grid gap-5">
@@ -54,7 +79,7 @@ export function OwnedBusinessesPanel({
           <button
             className="inline-flex h-10 items-center justify-center rounded-md border border-stone-300 bg-white px-3 text-sm font-semibold text-stone-800 transition-colors hover:border-stone-400 hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
             type="button"
-            onClick={onAdd}
+            onClick={handleAdd}
           >
             Agregar negocio
           </button>
@@ -141,8 +166,14 @@ export function OwnedBusinessesPanel({
               <BusinessRow
                 key={business.id}
                 business={business}
+                expanded={expandedBusinessId === business.id}
                 onChange={onChange}
-                onRemove={onRemove}
+                onRemove={() => handleRemove(business.id)}
+                onToggle={() =>
+                  setExpandedBusinessId((current) =>
+                    current === business.id ? null : business.id,
+                  )
+                }
               />
             ))
           )}
@@ -154,21 +185,71 @@ export function OwnedBusinessesPanel({
 
 function BusinessRow({
   business,
+  expanded,
   onChange,
   onRemove,
+  onToggle,
 }: {
   business: OwnedBusiness;
+  expanded: boolean;
   onChange: (id: string, key: keyof OwnedBusiness, value: string) => void;
-  onRemove: (id: string) => void;
+  onRemove: () => void;
+  onToggle: () => void;
 }) {
   const monthlyProfit = business.monthlyRevenue - business.monthlyCosts;
   const operationalNetWorth =
     business.cashBalance + business.estimatedValue - business.debtBalance;
+  const statusLabel =
+    statusOptions.find((option) => option.value === business.status)?.label ??
+    business.status;
   const compactInputShellClass =
     "libertad-field flex h-11 min-w-0 w-full items-center rounded-md bg-white px-3";
 
   return (
     <article className="rounded-md border border-stone-200 bg-white p-4">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="truncate text-base font-semibold text-stone-950">
+              {business.name.trim() || "Nuevo negocio"}
+            </p>
+            <span className="rounded-md border border-stone-200 bg-stone-50 px-2 py-1 text-xs font-semibold text-stone-600">
+              {statusLabel}
+            </span>
+          </div>
+          <div className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-3">
+            <BusinessSummaryValue
+              label="Ganancia mensual"
+              value={currencyFormatter.format(monthlyProfit)}
+              tone={monthlyProfit >= 0 ? "positive" : "negative"}
+            />
+            <BusinessSummaryValue
+              label="Caja"
+              value={currencyFormatter.format(business.cashBalance)}
+            />
+            <BusinessSummaryValue
+              label="Deuda"
+              value={currencyFormatter.format(business.debtBalance)}
+              tone={business.debtBalance > 0 ? "warning" : "neutral"}
+            />
+          </div>
+        </div>
+        <button
+          aria-controls={`business-details-${business.id}`}
+          aria-expanded={expanded}
+          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-md border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800 transition-colors hover:border-stone-400 hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+          type="button"
+          onClick={onToggle}
+        >
+          {expanded ? "Cerrar ficha" : "Editar ficha"}
+        </button>
+      </div>
+
+      {expanded ? (
+        <div
+          className="mt-5 border-t border-stone-200 pt-5"
+          id={`business-details-${business.id}`}
+        >
       <div className="grid gap-4 xl:grid-cols-[minmax(220px,1.1fr)_150px_auto] xl:items-end">
         <label className="grid min-w-0 gap-2">
           <span className="text-xs font-semibold text-stone-600">Nombre</span>
@@ -208,7 +289,7 @@ function BusinessRow({
         <button
           className="inline-flex h-11 min-w-0 items-center justify-center rounded-md border border-red-200 bg-white px-3 text-sm font-semibold text-red-900 transition-colors hover:border-red-300 hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
           type="button"
-          onClick={() => onRemove(business.id)}
+          onClick={onRemove}
         >
           Quitar
         </button>
@@ -301,7 +382,39 @@ function BusinessRow({
           </p>
         </div>
       </div>
+        </div>
+      ) : null}
     </article>
+  );
+}
+
+function BusinessSummaryValue({
+  label,
+  value,
+  tone = "neutral",
+}: {
+  label: string;
+  value: string;
+  tone?: "neutral" | "positive" | "negative" | "warning";
+}) {
+  const valueClass =
+    tone === "positive"
+      ? "text-emerald-800"
+      : tone === "negative"
+        ? "text-red-800"
+        : tone === "warning"
+          ? "text-amber-800"
+          : "text-stone-950";
+
+  return (
+    <div className="min-w-0">
+      <p className="text-xs font-medium text-stone-500">{label}</p>
+      <p
+        className={`libertad-number mt-1 truncate text-sm font-semibold ${valueClass}`}
+      >
+        {value}
+      </p>
+    </div>
   );
 }
 

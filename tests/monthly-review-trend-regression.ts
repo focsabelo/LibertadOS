@@ -1,11 +1,56 @@
-import { buildMonthlyReviewTrendModel } from "../src/components/libertad-dashboard/monthly-review-trend-model";
+import {
+  buildMonthlyReviewTrendModel,
+  monthlyReviewMonthLabel,
+} from "../src/components/libertad-dashboard/monthly-review-trend-model";
 import type { MonthlyReviewTransaction } from "../src/lib/finance";
+import { readFileSync } from "node:fs";
 
 function assert(condition: boolean, message: string) {
   if (!condition) {
     throw new Error(message);
   }
 }
+
+const trendSource = readFileSync(
+  "src/components/libertad-dashboard/monthly-review-trend.tsx",
+  "utf8",
+);
+const monthlyReviewPanelSource = readFileSync(
+  "src/components/libertad-dashboard/monthly-review-panel.tsx",
+  "utf8",
+);
+
+assert(
+  !trendSource.includes("LineChart") &&
+    trendSource.includes("Entró") &&
+    trendSource.includes("Salió") &&
+    trendSource.includes("Sobró") &&
+    trendSource.includes("Faltó"),
+  "monthly trend should use plain-language monthly rows instead of three lines",
+);
+assert(
+  trendSource.includes("Contra el mes anterior") &&
+    trendSource.includes("Ingresos") &&
+    trendSource.includes("Gastos") &&
+    trendSource.includes("Resultado") &&
+    trendSource.includes("Tasa de ahorro") &&
+    trendSource.includes("Falta un mes comparable"),
+  "monthly trend should keep a compact comparison against the previous month",
+);
+assert(
+  monthlyReviewPanelSource.includes("Mes actual —") &&
+    monthlyReviewPanelSource.includes("MonthlyReviewComparison") &&
+    monthlyReviewPanelSource.includes("Cierre operativo") &&
+    !monthlyReviewPanelSource.includes("Cerrar el mes antes de decidir el siguiente") &&
+    !monthlyReviewPanelSource.includes("Accion principal") &&
+    !monthlyReviewPanelSource.includes("analysis.primaryAction") &&
+    !monthlyReviewPanelSource.includes("Abrir Notas"),
+  "monthly review should show the current month and keep only operational close plus comparison",
+);
+assert(
+  monthlyReviewMonthLabel("2026-07") === "julio 2026",
+  "current and previous months should use a full Spanish month label",
+);
 
 const transactions: MonthlyReviewTransaction[] = [
   { type: "ingreso", amount: 1_800, currency: "USD", date: "2026-06-10", intent: "real" },
@@ -43,6 +88,17 @@ assert(
     ]),
   "the current salary, real movements, and debt pressure should reconcile by month",
 );
+assert(
+  JSON.stringify(model.comparison) ===
+    JSON.stringify({
+      previousMonthKey: "2026-06",
+      incomeChange: -1_500,
+      outflowsChange: -100,
+      resultChange: -1_400,
+      savingRateChange: -244.44,
+    }),
+  "comparison should use confirmed movements from both calendar months",
+);
 
 const limited = buildMonthlyReviewTrendModel({
   transactions: Array.from({ length: 7 }, (_, index) => ({
@@ -66,6 +122,8 @@ const empty = buildMonthlyReviewTrendModel({
 });
 
 assert(
-  empty.hasData === false && empty.points.length === 0,
+  empty.hasData === false &&
+    empty.points.length === 0 &&
+    empty.comparison === undefined,
   "no confirmed monthly data should produce an explicit empty state",
 );

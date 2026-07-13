@@ -43,9 +43,12 @@ import {
   analyzeFinancialNote,
   EDITABLE_FINANCIAL_TYPES,
   financialNoteAnalysisDate,
+  financialNoteMonthYearLabel,
   isConfirmable,
   noteMatchesUiFolder,
   NOTE_UI_FOLDERS,
+  recalculateDetectedFinancialItem,
+  sortFinancialNotesByRecency,
   type DetectedFinancialItem,
   type FinancialType,
   type TransactionIntent,
@@ -67,6 +70,7 @@ type ExpectedCase = {
   currency?: string;
   category?: string;
   incomeIncrease?: boolean;
+  impulse?: boolean;
   freedomImpact?: number;
   freedomImpactGreaterThan?: number;
   confidence?: "alta" | "media" | "baja";
@@ -95,6 +99,7 @@ type ItemComparableKey =
   | "currency"
   | "category"
   | "incomeIncrease"
+  | "impulse"
   | "freedomImpact";
 
 const cases: ExpectedCase[] = [
@@ -200,6 +205,26 @@ const cases: ExpectedCase[] = [
     confirmable: true,
     amount: 500,
     category: "salario",
+    freedomImpact: 0,
+  },
+  {
+    text: "Cobre 12000",
+    type: "ingreso",
+    intent: "real",
+    confirmable: true,
+    amount: 12000,
+    category: "salario",
+    impulse: false,
+    freedomImpact: 0,
+  },
+  {
+    text: "Gane 12000",
+    type: "ingreso",
+    intent: "real",
+    confirmable: true,
+    amount: 12000,
+    category: "salario",
+    impulse: false,
     freedomImpact: 0,
   },
   {
@@ -491,6 +516,7 @@ function runCase(expected: ExpectedCase) {
   assertOptionalEqual(item, expected, "currency");
   assertOptionalEqual(item, expected, "category");
   assertOptionalEqual(item, expected, "incomeIncrease");
+  assertOptionalEqual(item, expected, "impulse");
   assertOptionalEqual(item, expected, "freedomImpact");
 
   if (expected.confidence !== undefined) {
@@ -744,6 +770,18 @@ for (const testCase of cases) {
   runCase(testCase);
 }
 
+const manuallyClearedImpulse = recalculateDetectedFinancialItem({
+  ...firstItem("Gaste 500 por impulso en ropa"),
+  impulse: false,
+});
+
+assertEqual(
+  manuallyClearedImpulse.impulse,
+  false,
+  "La marca de impulso se puede corregir manualmente",
+  "impulse",
+);
+
 const localYesterdayItem = analyzeFinancialNote(
   "Ayer gaste 100 en comida",
   new Date("2026-06-01T02:30:00Z"),
@@ -759,6 +797,7 @@ assertEqual(
 const draftReferenceDate = financialNoteAnalysisDate({
   createdAt: "2026-05-28T12:00:00.000Z",
   updatedAt: "2026-06-01T02:30:00.000Z",
+  movementDate: "2026-05-15",
 });
 const frozenDraftYesterdayItem = analyzeFinancialNote(
   "Ayer gaste 100 en comida",
@@ -767,8 +806,8 @@ const frozenDraftYesterdayItem = analyzeFinancialNote(
 
 assertEqual(
   frozenDraftYesterdayItem.date,
-  "2026-05-30",
-  "Borradores cargados conservan fecha relativa segun ultima edicion",
+  "2026-05-14",
+  "La fecha visible de movimientos gobierna las fechas relativas",
   "date",
 );
 
@@ -777,6 +816,41 @@ const quickCaptureEditedExpenseItem = {
   type: "gasto" as FinancialType,
   intent: "real" as TransactionIntent,
 };
+
+const notesByRecency = sortFinancialNotesByRecency([
+  {
+    id: "edited-recently-but-older-movement",
+    movementDate: "2026-07-05",
+    updatedAt: "2026-07-07T10:00:00.000Z",
+  },
+  {
+    id: "newest-movement",
+    movementDate: "2026-07-07",
+    updatedAt: "2026-07-05T10:00:00.000Z",
+  },
+  {
+    id: "middle-movement",
+    movementDate: "2026-07-06",
+    updatedAt: "2026-07-06T10:00:00.000Z",
+  },
+]);
+
+assertEqual(
+  financialNoteMonthYearLabel({
+    movementDate: "2026-07-02",
+    createdAt: "2026-06-30T12:00:00.000Z",
+  }),
+  "julio 2026",
+  "financial note list date",
+  "month and year",
+);
+
+assertEqual(
+  notesByRecency.map((note) => note.id).join(","),
+  "newest-movement,middle-movement,edited-recently-but-older-movement",
+  "financial notes ordering",
+  "order",
+);
 
 assertEqual(
   noteMatchesUiFolder(

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { existsSync, readFileSync } from "node:fs";
 import {
   DEFAULT_BOT_OPERA24HS_INVESTMENT,
   DEFAULT_TARGET_PORTFOLIO_SETTINGS,
@@ -11,6 +12,7 @@ import {
   confirmFinancialNoteWithTransactions,
   normalizeSupabasePersistenceError,
   normalizeDashboardData,
+  normalizePersistedFinancialNoteAnalysis,
   saveFinancialNoteDraft,
   weeklyExecutionReviewFromRow,
   weeklyExecutionReviewToRow,
@@ -34,6 +36,35 @@ function assertEqual<T>(actual: T, expected: T, message: string) {
 }
 
 const userId = "00000000-0000-4000-8000-000000000001";
+
+const legacyAnalysis = normalizePersistedFinancialNoteAnalysis([
+  {
+    id: "legacy-expense",
+    type: "gasto",
+    amount: 1000,
+    currency: "UYU",
+    category: "comida",
+    date: "2026-07-01",
+    recurring: false,
+    impulse: false,
+    coreExpense: true,
+    intent: "real",
+    confidence: "alta",
+    freedomImpact: 25000,
+    sourceText: "Gaste 1000 pesos en comida",
+  },
+]);
+
+assertEqual(
+  legacyAnalysis[0]?.money.conversionStatus,
+  "fallback",
+  "legacy persisted analysis restores missing money metadata",
+);
+assertEqual(
+  legacyAnalysis[0]?.freedomImpact,
+  25000,
+  "legacy persisted analysis preserves the original interpreted result",
+);
 const inputs: FreedomInputs = {
   netWorth: 123,
   investedCapital: 45,
@@ -329,9 +360,33 @@ const missingFunctionError = normalizeSupabasePersistenceError({
 });
 assert(
   missingFunctionError.message.includes(
-    "20260620160000_atomic_financial_note_confirmation.sql",
+    "20260705130000_add_financial_note_movement_date.sql",
   ),
-  "missing RPC error points to the atomic confirmation migration",
+  "missing note RPC error points to its latest migration",
+);
+
+const missingMovementDateColumnError = normalizeSupabasePersistenceError({
+  code: "PGRST204",
+  message:
+    "Could not find the 'movement_date' column of 'financial_notes' in the schema cache",
+});
+assert(
+  missingMovementDateColumnError.message.includes(
+    "20260705130000_add_financial_note_movement_date.sql",
+  ),
+  "missing movement date column points to its migration",
+);
+
+const missingMonthlyClosureFunctionError = normalizeSupabasePersistenceError({
+  code: "PGRST202",
+  message:
+    "Could not find the function public.close_monthly_financial_closure",
+});
+assert(
+  missingMonthlyClosureFunctionError.message.includes(
+    "20260705120000_create_monthly_financial_closures.sql",
+  ),
+  "missing monthly closure RPC points to its migration",
 );
 
 const weeklyReview: WeeklyExecutionReview = {
@@ -378,6 +433,7 @@ const note: FinancialNote = {
   currency: "UYU",
   title: "Gaste 100 en comida",
   body: "Gaste 100 en comida",
+  movementDate: "2026-06-19",
   createdAt: "2026-06-20T12:00:00.000Z",
   updatedAt: "2026-06-20T12:01:00.000Z",
   analysis: [],
@@ -497,6 +553,11 @@ async function runAsyncCases() {
     "UYU",
     "confirm note sends note currency",
   );
+  assertEqual(
+    confirmationSupabase.calls[0].args.p_movement_date,
+    "2026-06-19",
+    "confirm note sends the visible movement date",
+  );
 
   const failedConfirmationSupabase = createRpcOnlySupabase(
     new Error("network unavailable"),
@@ -534,7 +595,30 @@ async function runAsyncCases() {
     "UYU",
     "draft RPC sends note currency",
   );
+  assertEqual(
+    draftSupabase.calls[0].args.p_movement_date,
+    "2026-06-19",
+    "draft RPC preserves the visible movement date",
+  );
 }
+
+const movementDateMigrationPath =
+  "supabase/migrations/20260705130000_add_financial_note_movement_date.sql";
+const movementDateMigrationSource = existsSync(movementDateMigrationPath)
+  ? readFileSync(movementDateMigrationPath, "utf8")
+  : "";
+
+assert(
+  movementDateMigrationSource.includes(
+    "add column if not exists movement_date date",
+  ),
+  "movement date migration adds the persisted note field",
+);
+assert(
+  movementDateMigrationSource.includes("p_movement_date date") &&
+    movementDateMigrationSource.includes("usd_conversion"),
+  "movement date RPC migration preserves movement date and USD metadata",
+);
 
 runAsyncCases().catch((error) => {
   throw error;

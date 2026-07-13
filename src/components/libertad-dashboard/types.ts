@@ -56,6 +56,7 @@ export const baseFinancialInputKeys = [
 
 export type AppSection =
   | "dashboard"
+  | "vida"
   | "notas"
   | "politica"
   | "revision"
@@ -77,6 +78,11 @@ export const primaryModules: {
     id: "dashboard",
     label: "Dashboard",
     description: "Resumen operativo",
+  },
+  {
+    id: "vida",
+    label: "Vida",
+    description: "Rueda y metas",
   },
   {
     id: "notas",

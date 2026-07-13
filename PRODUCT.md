@@ -12,6 +12,8 @@ Libertad OS is for one primary user managing personal finances with a long-term 
 
 Libertad OS helps measure financial freedom, understand the impact of spending and investing decisions, and convert simple financial notes into confirmed records. Success means the user can register expenses, large purchases, and extra income that already happened, review the detected structure, and only then let confirmed data affect the dashboard. Future ideas and possible decisions belong in Decision Mode before execution.
 
+The `Vida` section broadens that direction without changing the financial model. It uses a manually evaluated life wheel, simple goals, and a separate annual-goals block to connect financial freedom with relationships, work, and health. Life-wheel states, visions, annual progress, and goals are private personal context and never become transactions, assumptions, or inputs to financial calculations.
+
 ## Investment Philosophy Source
 
 The user's personal investment philosophy lives in `docs/FILOSOFIA_INVERSION.md`. Use it as product context for financial behavior, investment sequencing, milestone meaning, lifestyle-inflation guardrails, debt framing, and tone. It complements this product brief; it does not override confirmed formulas, changelogged behavior, or explicit roadmap rules.
@@ -31,6 +33,7 @@ Avoid generic fintech dashboards, loud crypto styling, gamified money apps, mark
 3. Show financial consequence: key decisions should reveal their impact on the freedom number, monthly spend, or net worth.
 4. Premium means quiet precision: hierarchy, spacing, and copy should reduce anxiety rather than decorate the interface.
 5. Familiar objects, clear states: notes, detected items, and confirmed transactions should look distinct and behave consistently.
+6. A full life, not a hidden formula: personal goals can provide direction, but they must remain separate from financial records and never be reduced to money automatically.
 
 ## Accessibility & Inclusion
 

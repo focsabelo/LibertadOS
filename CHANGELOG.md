@@ -2,10 +2,27 @@
 
 ## Unreleased
 
+* Vida permite cambiar directamente el area seleccionada desde el editor de estado y vision, con opciones agrupadas por Relaciones, Trabajo y Salud, y alinea los tres controles con proporciones mas equilibradas.
+* Inversiones pliega la operativa detallada del bot sin ocultar sus cifras clave, Vida muestra un unico editor para el area seleccionada y Negocios propios resume cada ficha hasta que el usuario decide editarla.
+* Los iconos de la app, Apple y navegador usan la nueva identidad visual sobre fondo blanco.
+* Optimizacion interna divide los modulos secundarios en chunks independientes, extrae navegacion y autosave del dashboard, limita lint al codigo del proyecto y usa solo variables Supabase `NEXT_PUBLIC_*`, sin cambiar formulas, datos ni interfaz.
+* La aplicacion incorpora el nuevo logo de Libertad OS en el acceso privado y los iconos de app/navegador; el encabezado principal queda solo tipografico.
+* La aplicacion carga bajo demanda los modulos secundarios, evita consultas duplicadas y difiere brevemente el analisis de Notas para mantener fluida la escritura sin cambiar confirmaciones, formulas ni datos guardados.
+* Revision elimina el encabezado introductorio, muestra el mes actual en el bloque mensual, quita Accion principal y ubica la comparacion contra el mes anterior junto a Cierre operativo, sin recuperar el panel dedicado de inflacion del estilo de vida.
+* Notas reconoce `gane` y `cobre` sin referencia a sueldo como ingresos extra reales, evita marcar ingresos como impulsivos y permite corregir manualmente esa marca antes de confirmar.
+* Revision muestra el cierre mensual antes de la ejecucion semanal.
+* Notas deja de mostrar la confianza tecnica del parser en los datos detectados.
+* La lista de Notas reemplaza el texto repetido y los contadores tecnicos por el mes y ano de los movimientos.
+* Notas ordena la lista por fecha de los movimientos, de la mas reciente a la mas antigua, usando la ultima edicion solo para desempatar.
+* Notas vuelve a abrir analisis confirmados guardados con el esquema anterior sin fallar, y el layout tolera atributos inyectados por extensiones antes de la hidratacion.
+* Vida suma un bloque separado de Metas 2026 con seis objetivos personales confirmados, check manual de En proceso/Cumplida y progreso editable de USD 2.000 sobre USD 5.000 para el bot de MS, sin alterar inversiones reales.
+* Vida agrega una rueda híbrida para Relaciones, Trabajo y Salud, con evaluación manual obligatoria, visión por subárea y metas simples agrupadas por familia, persistidas en Supabase sin afectar cálculos financieros.
+* Notas muestra una fecha comun para los movimientos, la usa como referencia estable del parser y exige reconfirmacion segura cuando cambia en una nota confirmada.
+* Revision agrega un cierre mensual confirmado con borrador editable, foto historica de patrimonio, inversiones y negocios, comparacion contra el cierre anterior, reapertura versionada y persistencia Supabase protegida por RLS.
 * Negocios propios separa visualmente el grafico de cada negocio con una escala comun y retira Horas mes de las fichas sin borrar el dato historico.
 * Negocios propios compara ingresos, costos y ganancia o perdida mensual por negocio con barras horizontales y un resultado total reconciliado.
 * Revision elimina la seccion Senales del mes para mantener el cierre mensual mas directo.
-* Revision incorpora una evolucion de hasta seis meses con ingresos, egresos y resultado calculados solo desde movimientos confirmados; el sueldo base se aplica unicamente al mes actual.
+* Revision reemplaza la grafica de tres lineas por filas mensuales que muestran cuanto entro, cuanto salio y si sobro o falto dinero, manteniendo los mismos datos confirmados.
 * Dashboard elimina el panel de Proximos pasos y deja Patrimonio actual como bloque principal de ancho completo.
 * Configuracion muestra los gastos fijos activos agrupados por categoria en USD y avisa cuando una moneda no puede convertirse sin inventar equivalencias.
 * Revision mensual suma un grafico puente desde ingreso hacia gastos, deuda y resultado, manteniendo la inversion como dato separado para no descontarla dos veces.

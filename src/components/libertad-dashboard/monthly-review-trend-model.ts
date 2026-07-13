@@ -1,5 +1,6 @@
 import {
   isRealTransaction,
+  previousMonth,
   toMonthKey,
   transactionAmountForUsdAnalysis,
   transactionValueForUsdAnalysis,
@@ -17,6 +18,16 @@ export type MonthlyReviewTrendPoint = {
 export type MonthlyReviewTrendModel = {
   hasData: boolean;
   points: MonthlyReviewTrendPoint[];
+  previousMonthKey: string;
+  comparison?: MonthlyReviewTrendComparison;
+};
+
+export type MonthlyReviewTrendComparison = {
+  previousMonthKey: string;
+  incomeChange: number;
+  outflowsChange: number;
+  resultChange: number;
+  savingRateChange: number;
 };
 
 type MonthlyTotals = {
@@ -39,6 +50,21 @@ const monthLabels = [
   "Dic",
 ];
 
+const fullMonthLabels = [
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
+];
+
 function normalizePositive(value: number) {
   return Number.isFinite(value) ? Math.max(0, value) : 0;
 }
@@ -47,10 +73,28 @@ function roundToTwo(value: number) {
   return Math.round(value * 100) / 100;
 }
 
+function savingRate(totals: MonthlyTotals) {
+  return totals.income > 0
+    ? ((totals.income - totals.outflows) / totals.income) * 100
+    : 0;
+}
+
 function monthLabel(monthKey: string) {
   const [year, month] = monthKey.split("-").map(Number);
 
   return `${monthLabels[month - 1] ?? monthKey} ${String(year).slice(-2)}`;
+}
+
+export function monthlyReviewMonthLabel(monthKey: string) {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(monthKey);
+
+  if (!match) {
+    return monthKey;
+  }
+
+  const month = Number(match[2]);
+
+  return `${fullMonthLabels[month - 1]} ${match[1]}`;
 }
 
 export function buildMonthlyReviewTrendModel({
@@ -95,6 +139,32 @@ export function buildMonthlyReviewTrendModel({
     totalsByMonth.set(monthKey, totals);
   }
 
+  const previousMonthKey = /^\d{4}-(0[1-9]|1[0-2])$/.test(currentMonthKey)
+    ? previousMonth(currentMonthKey)
+    : "";
+  const confirmedCurrent = totalsByMonth.get(currentMonthKey);
+  const confirmedPrevious = totalsByMonth.get(previousMonthKey);
+  const comparison =
+    confirmedCurrent && confirmedPrevious
+      ? {
+          previousMonthKey,
+          incomeChange: roundToTwo(
+            confirmedCurrent.income - confirmedPrevious.income,
+          ),
+          outflowsChange: roundToTwo(
+            confirmedCurrent.outflows - confirmedPrevious.outflows,
+          ),
+          resultChange: roundToTwo(
+            confirmedCurrent.income -
+              confirmedCurrent.outflows -
+              (confirmedPrevious.income - confirmedPrevious.outflows),
+          ),
+          savingRateChange: roundToTwo(
+            savingRate(confirmedCurrent) - savingRate(confirmedPrevious),
+          ),
+        }
+      : undefined;
+
   const baseIncome = normalizePositive(confirmedMonthlyIncome);
 
   if (/^\d{4}-\d{2}$/.test(currentMonthKey) && baseIncome > 0) {
@@ -125,5 +195,7 @@ export function buildMonthlyReviewTrendModel({
   return {
     hasData: points.length > 0,
     points,
+    previousMonthKey,
+    comparison,
   };
 }
