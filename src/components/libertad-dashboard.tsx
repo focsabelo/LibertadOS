@@ -511,6 +511,16 @@ export function LibertadDashboard() {
       ),
     [portfolioSettings, confirmedTransactions, botOperaInvestment],
   );
+  const noteInvestmentDestinations = useMemo(
+    () =>
+      targetPortfolio.assets
+        .filter((asset) => asset.assetClass !== "bot_especulacion")
+        .map((asset) => ({
+          value: asset.assetClass,
+          label: asset.label,
+        })),
+    [targetPortfolio.assets],
+  );
   const botOperaAnalysis = useMemo(
     () => analyzeBotOpera24hs(botOperaInvestment),
     [botOperaInvestment],
@@ -1577,6 +1587,7 @@ export function LibertadDashboard() {
 
           {activeSection === "notas" ? (
             <FinancialNotesModule
+              investmentDestinations={noteInvestmentDestinations}
               supabase={supabase}
               userId={userId}
               transactions={confirmedTransactions}

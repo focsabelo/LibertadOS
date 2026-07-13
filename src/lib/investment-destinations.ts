@@ -9,16 +9,20 @@ export const NOTE_STANDARD_INVESTMENT_DESTINATIONS = [
   { value: "emergentes", label: "Mercados emergentes" },
   { value: "oro", label: "Oro" },
   { value: "bitcoin", label: "Bitcoin" },
-  { value: "bienes_raices", label: "Bienes raices" },
+  { value: "bienes_raices", label: "Bienes raíces" },
 ] satisfies InvestmentDestinationOption[];
 
 export function isNoteInvestmentDestination(
   value: string,
-  availableIds: readonly string[] = [],
+  availableIds?: readonly string[],
 ) {
+  if (availableIds) {
+    return availableIds.includes(value);
+  }
+
   return (
     NOTE_STANDARD_INVESTMENT_DESTINATIONS.some(
       (destination) => destination.value === value,
-    ) || availableIds.includes(value)
+    )
   );
 }

@@ -193,8 +193,8 @@ export function TargetPortfolioPanel({
             Asignacion actual
           </p>
           <p className="mt-1 text-sm leading-6 text-stone-600">
-            Agrega inversiones que no esten en la lista base y carga su valor
-            actual manualmente.
+            Carga el capital base de cada posicion. Los aportes confirmados
+            desde Notas se suman automaticamente al total.
           </p>
         </div>
         <button
@@ -701,7 +701,7 @@ function PortfolioAssetRow({
 
         <label className="grid min-w-0 gap-2">
           <span className="text-xs font-semibold text-stone-600">
-            Valor actual
+            Capital base
           </span>
           <input
             autoComplete="off"
@@ -805,7 +805,7 @@ function PortfolioCustomAssetRow({
 
         <label className="grid min-w-0 gap-2">
           <span className="text-xs font-semibold text-stone-600">
-            Valor actual
+            Capital base
           </span>
           <input
             autoComplete="off"
@@ -815,7 +815,7 @@ function PortfolioCustomAssetRow({
             name={`custom-current-${asset.assetClass}`}
             step="100"
             type="number"
-            value={asset.currentAmount}
+            value={asset.snapshotAmount}
             onChange={(event) =>
               onChange(asset.assetClass, "currentAmount", event.target.value)
             }

@@ -34,6 +34,7 @@ import {
   upsertFinancialNote,
 } from "@/lib/supabase-persistence";
 import { fetchDailyUsdQuote } from "@/lib/daily-usd-quote";
+import type { InvestmentDestinationOption } from "@/lib/investment-destinations";
 import {
   DetectedDataPanel,
   EmptyState,
@@ -63,6 +64,7 @@ const NOTE_ANALYSIS_DEBOUNCE_MS = 140;
 type FinancialNotesModuleProps = {
   supabase: SupabaseClient;
   userId: string;
+  investmentDestinations: InvestmentDestinationOption[];
   transactions: ConfirmedFinancialTransaction[];
   onTransactionsChange: Dispatch<
     SetStateAction<ConfirmedFinancialTransaction[]>
@@ -122,6 +124,7 @@ function reanalyzeDraftNotesWithQuote(
 export function FinancialNotesModule({
   supabase,
   userId,
+  investmentDestinations,
   transactions,
   onTransactionsChange,
 }: FinancialNotesModuleProps) {
@@ -303,12 +306,20 @@ export function FinancialNotesModule({
   }, [hasLoaded, selectedNoteId]);
 
   const selectedNote = notes.find((note) => note.id === selectedNoteId);
+  const investmentDestinationIds = useMemo(
+    () => investmentDestinations.map((destination) => destination.value),
+    [investmentDestinations],
+  );
   const filteredNotes = sortFinancialNotesByRecency(
     notes.filter((note) => noteMatchesUiFolder(note, selectedFolder)),
   );
   const selectedSummary = useMemo(
-    () => summarizeDetectedItems(selectedNote?.analysis ?? []),
-    [selectedNote],
+    () =>
+      summarizeDetectedItems(
+        selectedNote?.analysis ?? [],
+        investmentDestinationIds,
+      ),
+    [investmentDestinationIds, selectedNote],
   );
   const selectedAnalysisPending = selectedNote
     ? pendingAnalysisIds.has(selectedNote.id)
@@ -332,7 +343,9 @@ export function FinancialNotesModule({
     Boolean(selectedNote?.pendingReconfirmation) && !noteAlreadyConfirmed;
   const confirmableCount = noteAlreadyConfirmed
     ? 0
-    : selectedNote?.analysis.filter(isConfirmable).length ?? 0;
+    : selectedNote?.analysis.filter((item) =>
+        isConfirmable(item, { investmentDestinationIds }),
+      ).length ?? 0;
   const hasUserNoteActivity =
     selectedSummary.total > 0 ||
     Boolean(
@@ -712,7 +725,9 @@ export function FinancialNotesModule({
       return;
     }
 
-    const confirmedItems = selectedNote.analysis.filter(isConfirmable);
+    const confirmedItems = selectedNote.analysis.filter((item) =>
+      isConfirmable(item, { investmentDestinationIds }),
+    );
 
     if (confirmedItems.length === 0) {
       return;
@@ -1054,6 +1069,7 @@ export function FinancialNotesModule({
 
                 <DetectedDataPanel
                   busy={selectedAnalysisPending}
+                  investmentDestinations={investmentDestinations}
                   items={selectedNote.analysis}
                   summary={selectedSummary}
                   onUpdateItem={updateDetectedItem}
@@ -1070,7 +1086,7 @@ export function FinancialNotesModule({
                       ? selectedSummary.antiError > 0
                         ? `${confirmableCount} registro(s) listo(s). Revisa el filtro anti-error antes de guardar.`
                         : `${confirmableCount} registro(s) listo(s) para guardar.`
-                      : "Solo se guardan gastos, compras grandes o ingresos extra reales."}
+                      : "Solo se guardan gastos, compras grandes, ingresos extra o inversiones reales con destino."}
                 </div>
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <button

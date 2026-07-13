@@ -17,6 +17,10 @@ import {
   type TransactionIntent,
 } from "@/lib/financial-notes";
 import {
+  isNoteInvestmentDestination,
+  type InvestmentDestinationOption,
+} from "@/lib/investment-destinations";
+import {
   currencyFormatter,
   detectedControlClass,
   formatCurrency,
@@ -40,11 +44,13 @@ export type DetectedSummary = {
 
 export function DetectedDataPanel({
   busy,
+  investmentDestinations,
   items,
   summary,
   onUpdateItem,
 }: {
   busy?: boolean;
+  investmentDestinations: InvestmentDestinationOption[];
   items: DetectedFinancialItem[];
   summary: DetectedSummary;
   onUpdateItem: (
@@ -89,6 +95,7 @@ export function DetectedDataPanel({
           ) : (
             items.map((item) => (
               <DetectedItemCard
+                investmentDestinations={investmentDestinations}
                 key={item.id}
                 item={item}
                 onUpdate={(patch) => onUpdateItem(item.id, patch)}
@@ -103,19 +110,31 @@ export function DetectedDataPanel({
 
 function DetectedItemCard({
   item,
+  investmentDestinations,
   onUpdate,
 }: {
   item: DetectedFinancialItem;
+  investmentDestinations: InvestmentDestinationOption[];
   onUpdate: (patch: Partial<DetectedFinancialItem>) => void;
 }) {
-  const blocked = !isConfirmable(item);
+  const investmentDestinationIds = investmentDestinations.map(
+    (destination) => destination.value,
+  );
+  const confirmableOptions = { investmentDestinationIds };
+  const blocked = !isConfirmable(item, confirmableOptions);
+  const missingInvestmentDestination =
+    item.type === "inversion" &&
+    item.intent === "real" &&
+    item.amount > 0 &&
+    !item.ignored &&
+    !isNoteInvestmentDestination(item.category, investmentDestinationIds);
   const editableType = isEditableNoteType(item.type);
   const fireImpactLabel =
-    isConfirmable(item)
+    isConfirmable(item, confirmableOptions)
       ? "Impacto en libertad"
       : "Impacto no guardado";
   const antiErrorFireImpactLabel =
-    isConfirmable(item)
+    isConfirmable(item, confirmableOptions)
       ? "Impacto en libertad"
       : "Impacto no guardado";
 
@@ -181,6 +200,29 @@ function DetectedItemCard({
             </div>
           )}
         </FieldRow>
+
+        {item.type === "inversion" ? (
+          <FieldRow label="Destino">
+            <select
+              autoComplete="off"
+              className={detectedControlClass}
+              name={`investment-destination-${item.id}`}
+              value={
+                investmentDestinationIds.includes(item.category)
+                  ? item.category
+                  : ""
+              }
+              onChange={(event) => onUpdate({ category: event.target.value })}
+            >
+              <option value="">Elegí una inversión</option>
+              {investmentDestinations.map((destination) => (
+                <option key={destination.value} value={destination.value}>
+                  {destination.label}
+                </option>
+              ))}
+            </select>
+          </FieldRow>
+        ) : null}
 
         <FieldRow label="Monto">
           <input
@@ -296,8 +338,9 @@ function DetectedItemCard({
 
       {blocked ? (
         <div className="mt-2 rounded-md border border-amber-100 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950">
-          No se guarda en Notas. Solo gastos, compras grandes e ingresos extra
-          reales pasan al dashboard.
+          {missingInvestmentDestination
+            ? "Elegí dónde invertiste antes de confirmar."
+            : "No se guarda en Notas. Solo gastos, compras grandes, ingresos extra o inversiones reales con destino pasan al dashboard."}
         </div>
       ) : null}
     </div>
@@ -315,7 +358,7 @@ function noteFinancialTypeLabel(type: FinancialType) {
     return "No registrable";
   }
 
-  if (type === "inversion" || type === "ahorro" || type === "deuda") {
+  if (type === "ahorro" || type === "deuda") {
     return "Fuera de Notas";
   }
 
@@ -760,12 +803,15 @@ export function EmptyState({ title, body }: { title: string; body: string }) {
   );
 }
 
-export function summarizeDetectedItems(items: DetectedFinancialItem[]): DetectedSummary {
+export function summarizeDetectedItems(
+  items: DetectedFinancialItem[],
+  investmentDestinationIds?: readonly string[],
+): DetectedSummary {
   return items.reduce<DetectedSummary>(
     (summary, item) => {
       summary.total += 1;
 
-      const confirmable = isConfirmable(item);
+      const confirmable = isConfirmable(item, { investmentDestinationIds });
 
       if (item.ignored) {
         summary.ignored += 1;

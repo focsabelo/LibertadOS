@@ -44,6 +44,21 @@ const financialNotesDetectedSource = readFileSync(
 const financialNotesUiSource =
   financialNotesSource + financialNotesDetectedSource;
 assert(
+  financialNotesDetectedSource.includes('FieldRow label="Destino"') &&
+    financialNotesDetectedSource.includes("Elegí una inversión") &&
+    financialNotesDetectedSource.includes(
+      "Elegí dónde invertiste antes de confirmar",
+    ),
+  "notes should expose an investment destination and explain a missing destination",
+);
+assert(
+  dashboardSource.includes('asset.assetClass !== "bot_especulacion"') &&
+    dashboardSource.includes(
+      "investmentDestinations={noteInvestmentDestinations}",
+    ),
+  "dashboard should pass visible investments to Notes without the bot",
+);
+assert(
   !financialNotesUiSource.includes("detectado(s)") &&
     !financialNotesUiSource.includes("guardado(s)"),
   "note list omits detected and saved counters",
