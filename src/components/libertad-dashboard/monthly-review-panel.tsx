@@ -1,13 +1,8 @@
 "use client";
 
-import {
-  currencyFormatter,
-  percentFormatter,
-} from "@/components/libertad-dashboard/formatting";
-import {
-  FireRow,
-  MetricCard,
-} from "@/components/libertad-dashboard/shared-components";
+import { useState } from "react";
+import { currencyFormatter } from "@/components/libertad-dashboard/formatting";
+import { MetricCard } from "@/components/libertad-dashboard/shared-components";
 import { MonthlyReviewWaterfall } from "@/components/libertad-dashboard/monthly-review-waterfall";
 import {
   MonthlyReviewComparison,
@@ -40,18 +35,20 @@ export function MonthlyReviewPanel({
     currentMonthKey: analysis.monthKey,
     confirmedMonthlyIncome,
   });
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const historyId = `monthly-review-history-${analysis.monthKey}`;
 
   return (
     <section className="grid gap-5">
-      <div className="libertad-surface rounded-lg p-5 sm:p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h2 className="text-2xl font-semibold text-stone-950">
+      <div className="libertad-surface rounded-lg p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <h2 className="text-xl font-semibold text-stone-950">
               Revision mensual
             </h2>
-            <p className="mt-1 text-sm font-medium text-emerald-800">
-              Mes actual — {monthlyReviewMonthLabel(analysis.monthKey)}
-            </p>
+            <span className="text-sm font-medium text-emerald-800">
+              {monthlyReviewMonthLabel(analysis.monthKey)}
+            </span>
           </div>
           <span
             className={`inline-flex min-h-9 items-center rounded-md border px-3 text-sm font-semibold ${status.classes}`}
@@ -60,11 +57,15 @@ export function MonthlyReviewPanel({
           </span>
         </div>
 
-        <div className="libertad-card-grid mt-5 grid gap-3">
+        <div className="mt-4 grid gap-2 md:grid-cols-3">
+          <MetricCard
+            label="Resultado del mes"
+            value={currencyFormatter.format(analysis.savingsAmount)}
+            tone={analysis.savingsAmount >= 0 ? "green" : "red"}
+          />
           <MetricCard
             label="Ingresos del mes"
             value={currencyFormatter.format(analysis.monthlyIncome)}
-            detail={analysis.monthKey}
             tone={analysis.monthlyIncome > 0 ? "green" : "neutral"}
           />
           <MetricCard
@@ -72,15 +73,24 @@ export function MonthlyReviewPanel({
             value={currencyFormatter.format(analysis.monthlyExpenses)}
             tone={analysis.monthlyExpenses > 0 ? "amber" : "neutral"}
           />
-          <MetricCard
-            label="Tasa de ahorro"
-            value={`${percentFormatter.format(analysis.savingRate)}%`}
-            tone={analysis.savingRate >= 20 ? "green" : "amber"}
-          />
-          <MetricCard
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 border-y border-stone-200 py-3">
+          <ReviewFact
             label="Inversion realizada"
             value={currencyFormatter.format(analysis.investmentAmount)}
-            tone={analysis.investmentAmount > 0 ? "green" : "neutral"}
+          />
+          <ReviewFact
+            label="Deuda agregada"
+            value={currencyFormatter.format(analysis.debtAdded)}
+          />
+          <ReviewFact
+            label="Compras grandes"
+            value={analysis.bigPurchaseCount.toString()}
+          />
+          <ReviewFact
+            label="Compras con impulso"
+            value={analysis.emotionalPurchaseCount.toString()}
           />
         </div>
 
@@ -89,10 +99,31 @@ export function MonthlyReviewPanel({
         ) : null}
 
         {analysis.hasConfirmedData ? (
-          <MonthlyReviewTrend
-            currentMonthKey={analysis.monthKey}
-            model={trendModel}
-          />
+          <div className="mt-4 border-t border-stone-200 pt-4">
+            <button
+              aria-controls={historyId}
+              aria-expanded={historyOpen}
+              className="min-h-11 w-full rounded-md px-2 text-left text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+              type="button"
+              onClick={() => setHistoryOpen((open) => !open)}
+            >
+              {historyOpen
+                ? "Ocultar evolucion y comparacion"
+                : "Ver evolucion y comparacion"}
+            </button>
+            {historyOpen ? (
+              <div className="mt-3 grid gap-5" id={historyId}>
+                <MonthlyReviewTrend
+                  currentMonthKey={analysis.monthKey}
+                  model={trendModel}
+                />
+                <MonthlyReviewComparison
+                  comparison={trendModel.comparison}
+                  previousMonthKey={trendModel.previousMonthKey}
+                />
+              </div>
+            ) : null}
+          </div>
         ) : null}
 
         {!analysis.hasConfirmedData ? (
@@ -102,42 +133,18 @@ export function MonthlyReviewPanel({
           </div>
         ) : null}
       </div>
-
-      <div className="grid gap-5 xl:grid-cols-2">
-        <section className="libertad-surface rounded-lg p-5 sm:p-6">
-          <h3 className="text-xl font-semibold text-stone-950">
-            Cierre operativo
-          </h3>
-          <div className="mt-4 grid gap-2">
-            <FireRow
-              label="Resultado del mes"
-              value={currencyFormatter.format(analysis.savingsAmount)}
-              detail="Ganancia o perdida: ingresos menos gastos y presion mensual de deuda."
-            />
-            <FireRow
-              label="Deuda agregada"
-              value={currencyFormatter.format(analysis.debtAdded)}
-              detail="Presion mensual confirmada de deuda nueva del mes."
-            />
-            <FireRow
-              label="Compras grandes"
-              value={analysis.bigPurchaseCount.toString()}
-              detail="Gastos reales por encima del umbral de compra grande."
-            />
-            <FireRow
-              label="Compras con impulso"
-              value={analysis.emotionalPurchaseCount.toString()}
-              detail="Senales anti-error confirmadas en gastos reales."
-            />
-          </div>
-        </section>
-        <MonthlyReviewComparison
-          comparison={trendModel.comparison}
-          previousMonthKey={trendModel.previousMonthKey}
-        />
-      </div>
-
     </section>
+  );
+}
+
+function ReviewFact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex min-w-36 items-baseline justify-between gap-2 sm:block">
+      <p className="text-xs font-medium text-stone-500">{label}</p>
+      <p className="libertad-number text-sm font-semibold text-stone-900 sm:mt-0.5">
+        {value}
+      </p>
+    </div>
   );
 }
 

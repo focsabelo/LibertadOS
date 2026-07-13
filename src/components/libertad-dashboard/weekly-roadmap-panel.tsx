@@ -73,10 +73,6 @@ export function WeeklyExecutionPanel({
               label="Gasto semanal"
               value={currencyFormatter.format(analysis.weekExpenses)}
             />
-            <SignalRow
-              label="Tasa de ahorro"
-              value={`${percentFormatter.format(analysis.savingRate)}%`}
-            />
           </div>
         </div>
 

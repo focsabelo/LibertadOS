@@ -61,6 +61,7 @@ import {
   normalizeBotOpera24hsInvestment,
   normalizeOwnedBusinesses,
   normalizeTargetPortfolioSettings,
+  toMonthKey,
   type BotOpera24hsInvestment,
   type FreedomInputs,
   type IncomeIncreaseRuleSettings,
@@ -204,6 +205,14 @@ function nextBotOperaMonth(month?: string) {
   return nextMonth.toISOString().slice(0, 7);
 }
 
+const mainNavigationModules = primaryModules.filter(
+  (module) => module.id !== "configuracion",
+);
+const advancedNavigationModules = [
+  ...primaryModules.filter((module) => module.id === "configuracion"),
+  ...secondaryModules,
+];
+
 export function LibertadDashboard() {
   const supabase = useMemo(() => getSupabaseClient(), []);
   const supabaseConfigError = useMemo(() => getSupabaseConfigError(), []);
@@ -257,6 +266,12 @@ export function LibertadDashboard() {
   const currentUserIdRef = useRef<string | null>(null);
   const userId = session?.user.id ?? null;
   const { activeSection, selectSection } = useDashboardSectionNavigation();
+  const [advancedMenuOpen, setAdvancedMenuOpen] = useState(false);
+  const advancedMenuRef = useRef<HTMLDivElement>(null);
+  const advancedMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const isAdvancedSection = advancedNavigationModules.some(
+    (module) => module.id === activeSection,
+  );
   const { saveError, saveStatus, setSaveError, setSaveStatus } =
     useDashboardAutosave({
       supabase,
@@ -270,6 +285,36 @@ export function LibertadDashboard() {
       portfolioSettings,
       botOperaInvestment,
     });
+
+  useEffect(() => {
+    if (!advancedMenuOpen) {
+      return;
+    }
+
+    function closeOnOutsidePointer(event: PointerEvent) {
+      if (
+        event.target instanceof Node &&
+        !advancedMenuRef.current?.contains(event.target)
+      ) {
+        setAdvancedMenuOpen(false);
+      }
+    }
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setAdvancedMenuOpen(false);
+        advancedMenuButtonRef.current?.focus();
+      }
+    }
+
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    document.addEventListener("keydown", closeOnEscape);
+
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [advancedMenuOpen]);
 
   const hasUyuFixedExpense = useMemo(
     () =>
@@ -591,6 +636,14 @@ export function LibertadDashboard() {
         )
         .sort((left, right) => right.monthKey.localeCompare(left.monthKey))[0],
     [monthlyClosures, selectedClosureMonth],
+  );
+  const selectedClosureHasConfirmedActivity = useMemo(
+    () =>
+      confirmedTransactions.some(
+        (transaction) =>
+          toMonthKey(transaction.date) === selectedClosureMonth,
+      ),
+    [confirmedTransactions, selectedClosureMonth],
   );
   const generatedMonthlyClosure = useMemo(
     () =>
@@ -1327,52 +1380,41 @@ export function LibertadDashboard() {
       className="min-h-screen overflow-x-hidden bg-[var(--background)] text-stone-950"
     >
       <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-4 sm:px-8 sm:py-6 lg:px-10">
-        <header className="max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-stone-900 bg-stone-950 px-4 py-3 text-white shadow-sm sm:max-w-none sm:px-5">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex min-w-0 max-w-3xl items-start gap-3">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold uppercase tracking-[0.08em] text-emerald-300">
-                  Libertad OS
-                </p>
-                <h1 className="mt-1.5 text-2xl font-semibold tracking-normal text-white text-balance sm:text-3xl">
-                  Sistema personal de libertad financiera
-                </h1>
-                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        <header className="relative max-w-[calc(100vw-2rem)] rounded-lg border border-stone-900 bg-stone-950 px-4 py-2.5 text-white shadow-sm sm:max-w-none sm:px-5">
+          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-5">
+            <div className="flex min-w-0 items-center gap-3">
+              <h1 className="shrink-0 text-base font-semibold tracking-tight text-white">
+                Libertad OS
+              </h1>
+              <div className="ml-auto flex min-w-0 items-center gap-2 lg:hidden">
+                {dataLoading ? (
+                  <SyncStatusPill label="Cargando datos" tone="neutral" />
+                ) : (
                   <SyncStatusPill
                     label={saveStatusLabel(saveStatus)}
                     tone={saveStatus === "error" ? "red" : "green"}
                   />
-                  {dataLoading ? (
-                    <SyncStatusPill label="Cargando datos" tone="neutral" />
-                  ) : null}
-                  {loadError || saveError ? (
-                    <span
-                      aria-live="polite"
-                      className="rounded-md border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-950"
-                    >
-                      {loadError || saveError}
-                    </span>
-                  ) : null}
-                  <button
-                    className="min-h-8 rounded-md border border-white/15 bg-white/[0.06] px-3 text-xs font-semibold text-stone-200 transition-colors hover:border-white/30 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
-                    type="button"
-                    onClick={handleSignOut}
-                  >
-                    Salir
-                  </button>
-                </div>
+                )}
+                <button
+                  className="min-h-10 rounded-md border border-white/15 bg-white/[0.06] px-3 text-xs font-semibold text-stone-200 transition-colors hover:border-white/30 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+                  type="button"
+                  onClick={handleSignOut}
+                >
+                  Salir
+                </button>
               </div>
             </div>
-            <div className="grid w-full min-w-0 max-w-full gap-2.5 overflow-hidden lg:w-[540px]">
+
+            <div className="flex min-w-0 items-center gap-3 lg:flex-1">
               <nav
-                className="libertad-scroll flex w-full min-w-0 max-w-full gap-3 overflow-x-auto pb-1"
+                className="libertad-scroll flex min-w-0 flex-1 gap-3 overflow-x-auto"
                 aria-label="Secciones principales"
               >
-                {primaryModules.map((module) => (
+                {mainNavigationModules.map((module) => (
                   <button
                     key={module.id}
                     aria-pressed={activeSection === module.id}
-                    className={`shrink-0 border-b-2 px-0.5 py-1.5 text-sm font-semibold transition-colors focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300 ${
+                    className={`shrink-0 border-b-2 px-0.5 py-2 text-sm font-semibold transition-colors focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 ${
                       activeSection === module.id
                         ? "border-emerald-300 text-white"
                         : "border-transparent text-stone-300 hover:text-white"
@@ -1385,32 +1427,82 @@ export function LibertadDashboard() {
                 ))}
               </nav>
 
-              <div className="min-w-0 max-w-full overflow-hidden border-t border-white/10 pt-2">
-                <div className="flex w-full min-w-0 items-center gap-3">
-                  <span className="shrink-0 text-xs font-semibold text-stone-500">
-                    Avanzado
-                  </span>
-                  <div className="libertad-scroll flex min-w-0 max-w-full gap-3 overflow-x-auto pb-1">
-                    {secondaryModules.map((module) => (
+              <div className="relative shrink-0" ref={advancedMenuRef}>
+                <button
+                  ref={advancedMenuButtonRef}
+                  aria-controls="advanced-navigation-menu"
+                  aria-expanded={advancedMenuOpen}
+                  aria-pressed={isAdvancedSection}
+                  className={`min-h-10 rounded-md border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 ${
+                    isAdvancedSection
+                      ? "border-emerald-300/60 bg-emerald-300/10 text-emerald-100"
+                      : "border-white/15 bg-white/[0.06] text-stone-200 hover:border-white/30 hover:bg-white/10"
+                  }`}
+                  type="button"
+                  onClick={() => setAdvancedMenuOpen((open) => !open)}
+                >
+                  Avanzado
+                </button>
+
+                {advancedMenuOpen ? (
+                  <div
+                    className="absolute right-0 top-full z-20 mt-2 w-56 rounded-md border border-stone-700 bg-stone-900 p-1.5 shadow-lg"
+                    id="advanced-navigation-menu"
+                  >
+                    {advancedNavigationModules.map((module) => (
                       <button
                         key={module.id}
                         aria-pressed={activeSection === module.id}
-                        className={`shrink-0 border-b py-1 text-xs font-semibold transition-colors focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300 ${
+                        className={`grid min-h-11 w-full rounded-sm px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-emerald-300 ${
                           activeSection === module.id
-                            ? "border-stone-400 text-stone-200"
-                            : "border-transparent text-stone-500 hover:text-stone-300"
+                            ? "bg-white/10 text-white"
+                            : "text-stone-200 hover:bg-white/[0.06]"
                         }`}
                         type="button"
-                        onClick={() => selectSection(module.id)}
+                        onClick={() => {
+                          selectSection(module.id);
+                          setAdvancedMenuOpen(false);
+                        }}
                       >
-                        {module.label}
+                        <span className="text-sm font-semibold">
+                          {module.label}
+                        </span>
+                        <span className="text-xs leading-5 text-stone-400">
+                          {module.description}
+                        </span>
                       </button>
                     ))}
                   </div>
-                </div>
+                ) : null}
               </div>
             </div>
+
+            <div className="hidden shrink-0 items-center gap-2 lg:flex">
+              <SyncStatusPill
+                label={saveStatusLabel(saveStatus)}
+                tone={saveStatus === "error" ? "red" : "green"}
+              />
+              {dataLoading ? (
+                <SyncStatusPill label="Cargando datos" tone="neutral" />
+              ) : null}
+              <button
+                className="min-h-10 rounded-md border border-white/15 bg-white/[0.06] px-3 text-xs font-semibold text-stone-200 transition-colors hover:border-white/30 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+                type="button"
+                onClick={handleSignOut}
+              >
+                Salir
+              </button>
+            </div>
           </div>
+
+          {loadError || saveError ? (
+            <p
+              aria-live="polite"
+              className="mt-2 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-xs font-semibold text-red-950"
+            >
+              {loadError || saveError}
+            </p>
+          ) : null}
         </header>
 
         <div
@@ -1766,6 +1858,10 @@ export function LibertadDashboard() {
                 busy={monthlyClosureStatus === "saving"}
                 error={monthlyClosureError}
                 generatedDraft={generatedMonthlyClosure}
+                hasMonthData={
+                  Boolean(selectedMonthlyClosure) ||
+                  selectedClosureHasConfirmedActivity
+                }
                 previousClosure={previousMonthlyClosure}
                 savedClosure={selectedMonthlyClosure}
                 selectedMonthKey={selectedClosureMonth}

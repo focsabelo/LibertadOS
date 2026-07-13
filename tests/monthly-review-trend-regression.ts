@@ -19,6 +19,28 @@ const monthlyReviewPanelSource = readFileSync(
   "src/components/libertad-dashboard/monthly-review-panel.tsx",
   "utf8",
 );
+const savingsRateUiSources = [
+  monthlyReviewPanelSource,
+  trendSource,
+  readFileSync(
+    "src/components/libertad-dashboard/financial-health-panels.tsx",
+    "utf8",
+  ),
+  readFileSync(
+    "src/components/libertad-dashboard/weekly-roadmap-panel.tsx",
+    "utf8",
+  ),
+  readFileSync("src/lib/finance/constants.ts", "utf8"),
+  readFileSync("src/lib/finance/lifestyle-inflation.ts", "utf8"),
+  readFileSync("src/lib/finance/monthly-review.ts", "utf8"),
+];
+
+assert(
+  savingsRateUiSources.every(
+    (source) => !source.toLocaleLowerCase().includes("tasa de ahorro"),
+  ),
+  "the savings-rate metric should not appear in user-facing UI or guidance",
+);
 
 assert(
   !trendSource.includes("LineChart") &&
@@ -33,19 +55,35 @@ assert(
     trendSource.includes("Ingresos") &&
     trendSource.includes("Gastos") &&
     trendSource.includes("Resultado") &&
-    trendSource.includes("Tasa de ahorro") &&
     trendSource.includes("Falta un mes comparable"),
   "monthly trend should keep a compact comparison against the previous month",
 );
 assert(
-  monthlyReviewPanelSource.includes("Mes actual —") &&
-    monthlyReviewPanelSource.includes("MonthlyReviewComparison") &&
-    monthlyReviewPanelSource.includes("Cierre operativo") &&
-    !monthlyReviewPanelSource.includes("Cerrar el mes antes de decidir el siguiente") &&
-    !monthlyReviewPanelSource.includes("Accion principal") &&
-    !monthlyReviewPanelSource.includes("analysis.primaryAction") &&
-    !monthlyReviewPanelSource.includes("Abrir Notas"),
-  "monthly review should show the current month and keep only operational close plus comparison",
+  monthlyReviewPanelSource.includes('import { useState } from "react"') &&
+    monthlyReviewPanelSource.includes("Resultado del mes") &&
+    monthlyReviewPanelSource.includes("Ingresos del mes") &&
+    monthlyReviewPanelSource.includes("Gastos del mes") &&
+    monthlyReviewPanelSource.includes("Inversion realizada") &&
+    monthlyReviewPanelSource.includes("Deuda agregada") &&
+    monthlyReviewPanelSource.includes("Compras grandes") &&
+    monthlyReviewPanelSource.includes("Compras con impulso"),
+  "monthly review should preserve primary and operational figures in a compact hierarchy",
+);
+assert(
+  monthlyReviewPanelSource.includes("historyOpen") &&
+    monthlyReviewPanelSource.includes("monthly-review-history-") &&
+    monthlyReviewPanelSource.includes("aria-expanded={historyOpen}") &&
+    monthlyReviewPanelSource.includes("aria-controls={historyId}") &&
+    monthlyReviewPanelSource.includes("Ver evolucion y comparacion") &&
+    monthlyReviewPanelSource.includes("MonthlyReviewTrend") &&
+    monthlyReviewPanelSource.includes("MonthlyReviewComparison"),
+  "monthly history and previous-month comparison should share one accessible disclosure",
+);
+assert(
+  monthlyReviewPanelSource.includes("MonthlyReviewWaterfall") &&
+    !monthlyReviewPanelSource.includes("Cierre operativo") &&
+    !monthlyReviewPanelSource.includes("<FireRow"),
+  "monthly flow should stay visible without the duplicated operational-close card",
 );
 assert(
   monthlyReviewMonthLabel("2026-07") === "julio 2026",

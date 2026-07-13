@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   buildMonthlyFinancialClosureDraft,
   compareMonthlyFinancialClosures,
@@ -23,6 +24,59 @@ function assertEqual<T>(actual: T, expected: T, message: string) {
     throw new Error(`${message}: expected ${expected}, received ${actual}`);
   }
 }
+
+const closurePanelSource = readFileSync(
+  "src/components/libertad-dashboard/monthly-financial-closure-panel.tsx",
+  "utf8",
+);
+const dashboardSource = readFileSync(
+  "src/components/libertad-dashboard.tsx",
+  "utf8",
+);
+const reviewBlockStart = closurePanelSource.indexOf("{reviewOpen ? (");
+const reviewBlockEnd = closurePanelSource.indexOf(
+  '<details className="mt-4',
+  reviewBlockStart,
+);
+const reviewBlock = closurePanelSource.slice(reviewBlockStart, reviewBlockEnd);
+
+assert(
+  closurePanelSource.includes("reviewOpen") &&
+    closurePanelSource.includes("monthly-closure-review-") &&
+    closurePanelSource.includes("aria-expanded={reviewOpen}") &&
+    closurePanelSource.includes("aria-controls={reviewId}") &&
+    closurePanelSource.includes("Revisar datos del cierre"),
+  "draft closure fields should use one accessible disclosure",
+);
+assert(
+  reviewBlockStart >= 0 &&
+    reviewBlock.includes("Guardar borrador") &&
+    reviewBlock.includes("Cerrar mes") &&
+    reviewBlock.includes("Regenerar con datos actuales"),
+  "draft actions should only render inside the opened review",
+);
+assert(
+  closurePanelSource.includes("Ver comparacion y detalle") &&
+    closurePanelSource.includes("Comparacion con") &&
+    closurePanelSource.includes("Ver detalle congelado") === false &&
+    closurePanelSource.includes("Reabrir cierre") &&
+    closurePanelSource.includes('role="alert"'),
+  "comparison, snapshots, reopen, and errors should keep their safe compact states",
+);
+assert(
+  closurePanelSource.includes("hasMonthData") &&
+    closurePanelSource.includes("manualEntryOpen") &&
+    closurePanelSource.includes("Sin datos confirmados para este mes") &&
+    closurePanelSource.includes("No hay movimientos ni un cierre guardado") &&
+    closurePanelSource.includes("Crear cierre manual"),
+  "a month without confirmed activity or a saved closure should show an empty state instead of zero metrics",
+);
+assert(
+  dashboardSource.includes("selectedClosureHasConfirmedActivity") &&
+    dashboardSource.includes("hasMonthData={") &&
+    dashboardSource.includes("Boolean(selectedMonthlyClosure)"),
+  "the closure panel should distinguish saved or confirmed month data from an automatically generated draft",
+);
 
 const financialInputs: FreedomInputs = {
   netWorth: 50_000,

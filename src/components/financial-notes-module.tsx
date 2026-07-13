@@ -38,7 +38,6 @@ import type { InvestmentDestinationOption } from "@/lib/investment-destinations"
 import {
   DetectedDataPanel,
   EmptyState,
-  PreviewStat,
   StatusPill,
   summarizeDetectedItems,
 } from "@/components/financial-notes/detected-data-panel";
@@ -78,6 +77,8 @@ type PendingNoteSave = {
 };
 
 type PendingNoteAnalysis = PendingNoteSave;
+
+type NotesMobileView = "notes" | "editor" | "detected";
 
 function usdQuoteStatusLabel(
   status: "idle" | "loading" | "ready" | "error",
@@ -132,6 +133,9 @@ export function FinancialNotesModule({
   const [selectedFolder, setSelectedFolder] =
     useState<FinancialFolder>("Captura rapida");
   const [selectedNoteId, setSelectedNoteId] = useState("");
+  const [mobileNotesView, setMobileNotesView] =
+    useState<NotesMobileView>("editor");
+  const [quickCaptureOpen, setQuickCaptureOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState<{
     noteId: string;
     title: string;
@@ -346,13 +350,11 @@ export function FinancialNotesModule({
     : selectedNote?.analysis.filter((item) =>
         isConfirmable(item, { investmentDestinationIds }),
       ).length ?? 0;
-  const hasUserNoteActivity =
-    selectedSummary.total > 0 ||
-    Boolean(
-      selectedNote &&
-        (selectedNote.body.trim().length > 0 ||
-          selectedNote.confirmedTransactionIds.length > 0),
-    );
+  const showUsdQuote = Boolean(
+    selectedNote &&
+      (selectedNote.currency === "UYU" ||
+        selectedNote.analysis.some((item) => item.currency === "UYU")),
+  );
 
   function enqueueSave(action: () => Promise<unknown>) {
     pendingSaveCountRef.current += 1;
@@ -535,6 +537,7 @@ export function FinancialNotesModule({
     setNotes((current) => [note, ...current]);
     setSelectedFolder(folder);
     setSelectedNoteId(note.id);
+    setMobileNotesView("editor");
     enqueueSave(() => upsertFinancialNote(supabase, userId, note));
     requestAnimationFrame(() => editorRef.current?.focus());
   }
@@ -595,12 +598,15 @@ export function FinancialNotesModule({
 
       setNotes((current) => [quickNote, ...current]);
       setSelectedNoteId(note.id);
+      setMobileNotesView("editor");
+      setQuickCaptureOpen(false);
       enqueueSave(() => upsertFinancialNote(supabase, userId, quickNote));
       return;
     }
 
     const separator = selectedNote.body.trim().length > 0 ? "\n" : "";
     updateSelectedNote(`${selectedNote.body}${separator}${text}`);
+    setQuickCaptureOpen(false);
     requestAnimationFrame(() => editorRef.current?.focus());
   }
 
@@ -816,38 +822,23 @@ export function FinancialNotesModule({
       id="notas"
       className="overflow-hidden rounded-lg border border-stone-900 bg-white shadow-sm"
     >
-      <div className="border-b border-stone-900 bg-[#14231d] px-5 py-5 text-white sm:px-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <h2 className="text-2xl font-semibold text-white">
-              Notas
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-300">
-              Registra gastos, compras grandes e ingresos extra que ya ocurrieron.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusPill label={`${transactions.length} confirmados`} />
-            <StatusPill
-              label={
-                loadError || saveError
-                  ? "Error de guardado"
-                  : syncStatus === "saving"
-                    ? "Guardando"
-                    : syncStatus === "saved"
-                      ? "Guardado"
-                      : hasLoaded
-                        ? "Sincronizado"
-                        : "Cargando"
-              }
-              tone={loadError || saveError ? "red" : "green"}
-            />
-            <StatusPill
-              label={usdQuoteStatusLabel(usdQuoteStatus, dailyUsdQuote)}
-              tone={usdQuoteStatus === "error" ? "amber" : "neutral"}
-            />
+      <div className="border-b border-stone-900 bg-[#14231d] px-4 py-3 text-white sm:px-5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold tracking-tight text-white">
+            Notas
+          </h2>
+          <div className="flex min-w-0 items-center justify-end gap-2">
+            {syncStatus === "saving" ? (
+              <StatusPill label="Guardando" tone="neutral" />
+            ) : null}
+            {showUsdQuote ? (
+              <StatusPill
+                label={usdQuoteStatusLabel(usdQuoteStatus, dailyUsdQuote)}
+                tone={usdQuoteStatus === "error" ? "amber" : "neutral"}
+              />
+            ) : null}
             <button
-              className="h-11 rounded-md bg-white px-4 text-sm font-semibold text-stone-950 transition-colors hover:bg-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+              className="h-10 shrink-0 rounded-md bg-white px-3 text-sm font-semibold text-stone-950 transition-colors hover:bg-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
               type="button"
               onClick={() => createNote("Captura rapida")}
             >
@@ -865,8 +856,42 @@ export function FinancialNotesModule({
         ) : null}
       </div>
 
-      <div className="grid min-h-[720px] grid-cols-1 lg:grid-cols-[168px_248px_minmax(0,1fr)]">
-        <div className="order-2 border-b border-stone-200 bg-[var(--surface-muted)] p-3 lg:hidden">
+      <nav
+        aria-label="Vista de Notas"
+        className="grid grid-cols-3 border-b border-stone-200 bg-white lg:hidden"
+      >
+        {(
+          [
+            { id: "notes", label: "Notas" },
+            { id: "editor", label: "Editor" },
+            {
+              id: "detected",
+              label: `Detectados ${selectedSummary.total}`,
+            },
+          ] satisfies { id: NotesMobileView; label: string }[]
+        ).map((view) => (
+          <button
+            key={view.id}
+            aria-pressed={mobileNotesView === view.id}
+            className={`min-h-11 border-b-2 px-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-emerald-700 ${
+              mobileNotesView === view.id
+                ? "border-emerald-700 text-stone-950"
+                : "border-transparent text-stone-500"
+            }`}
+            type="button"
+            onClick={() => setMobileNotesView(view.id)}
+          >
+            {view.label}
+          </button>
+        ))}
+      </nav>
+
+      <div className="grid min-h-[620px] grid-cols-1 lg:grid-cols-[168px_248px_minmax(0,1fr)]">
+        <div
+          className={`${
+            mobileNotesView === "notes" ? "block" : "hidden"
+          } order-2 border-b border-stone-200 bg-[var(--surface-muted)] p-3 lg:hidden`}
+        >
           <label className="grid gap-1.5">
             <span className="text-xs font-semibold text-stone-600">
               Categoria
@@ -924,7 +949,11 @@ export function FinancialNotesModule({
           </div>
         </aside>
 
-        <div className="order-3 border-b border-stone-200 bg-[var(--surface-muted)] lg:order-none lg:border-b-0 lg:border-r">
+        <div
+          className={`${
+            mobileNotesView === "notes" ? "block" : "hidden"
+          } order-3 border-b border-stone-200 bg-[var(--surface-muted)] lg:order-none lg:block lg:border-b-0 lg:border-r`}
+        >
           <div className="flex min-h-14 items-center justify-between border-b border-stone-200 px-4">
             <div>
               <p className="text-sm font-semibold text-stone-800">
@@ -958,7 +987,10 @@ export function FinancialNotesModule({
                       : "hover:bg-white/70"
                   }`}
                   type="button"
-                  onClick={() => setSelectedNoteId(note.id)}
+                  onClick={() => {
+                    setSelectedNoteId(note.id);
+                    setMobileNotesView("editor");
+                  }}
                 >
                   <p className="truncate text-sm font-semibold text-stone-950">
                     {note.title}
@@ -972,11 +1004,19 @@ export function FinancialNotesModule({
           </div>
         </div>
 
-        <div className="order-1 grid min-h-0 grid-rows-[1fr_auto] lg:order-none">
+        <div
+          className={`${
+            mobileNotesView === "notes" ? "hidden" : "grid"
+          } order-1 min-h-0 grid-rows-[1fr_auto] lg:order-none lg:grid`}
+        >
           {selectedNote ? (
             <>
               <div className="grid min-h-0 xl:grid-cols-[minmax(0,1fr)_340px]">
-                <div className="min-h-[360px] bg-white">
+                <div
+                  className={`${
+                    mobileNotesView === "editor" ? "block" : "hidden"
+                  } min-h-[360px] bg-white lg:block`}
+                >
                   <div className="grid gap-3 p-4 sm:gap-4 sm:p-6">
                     <div className="flex flex-wrap items-end gap-3">
                       <label className="grid gap-1.5 text-sm font-medium text-stone-700">
@@ -1015,60 +1055,49 @@ export function FinancialNotesModule({
                     <textarea
                       ref={editorRef}
                       aria-label="Nota financiera"
-                      className="libertad-field libertad-ledger h-full min-h-[430px] w-full resize-none rounded-md bg-white px-4 py-3 text-lg leading-8 text-stone-950 placeholder:text-stone-500 sm:min-h-[540px] lg:min-h-[620px]"
+                      className="libertad-field libertad-ledger h-full min-h-[360px] w-full resize-none rounded-md bg-white px-4 py-3 text-lg leading-8 text-stone-950 placeholder:text-stone-500 sm:min-h-[430px] xl:min-h-[520px]"
                       name="financial-note"
                       placeholder="Ej: Hoy gaste 350 en comida, 90 en transporte y 1200 en ropa. Tambien cobre 500 de ingreso extra..."
                       value={selectedNote.body}
                       onChange={(event) => updateSelectedNote(event.target.value)}
                     />
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="mr-1 text-xs font-semibold uppercase tracking-[0.08em] text-stone-500">
-                        Carga rapida
-                      </span>
-                      {quickCaptureActions.map((action) => (
-                        <button
-                          key={action.label}
-                          className="min-h-10 rounded-full border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:border-emerald-300 hover:bg-white hover:text-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-                          type="button"
-                          onClick={() => appendQuickCapture(action.text)}
+                    <div>
+                      <button
+                        aria-controls="quick-capture-actions"
+                        aria-expanded={quickCaptureOpen}
+                        className="min-h-10 rounded-md border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-700 transition-colors hover:border-emerald-300 hover:bg-white hover:text-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                        type="button"
+                        onClick={() => setQuickCaptureOpen((open) => !open)}
+                      >
+                        + Carga rapida
+                      </button>
+                      {quickCaptureOpen ? (
+                        <div
+                          className="mt-2 flex flex-wrap gap-2"
+                          id="quick-capture-actions"
                         >
-                          {action.label}
-                        </button>
-                      ))}
+                          {quickCaptureActions.map((action) => (
+                            <button
+                              key={action.label}
+                              className="min-h-10 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:border-emerald-300 hover:text-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                              type="button"
+                              onClick={() => appendQuickCapture(action.text)}
+                            >
+                              {action.label}
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
-
-                    {hasUserNoteActivity ? (
-                      <div className="libertad-soft-panel grid gap-3 rounded-md p-4 sm:grid-cols-2 lg:grid-cols-3">
-                        <PreviewStat
-                          label="Detectados"
-                          value={selectedSummary.total.toString()}
-                        />
-                        <PreviewStat
-                          label="Guardables"
-                          value={selectedSummary.real.toString()}
-                        />
-                        <PreviewStat
-                          label="Revisar"
-                          value={selectedSummary.blocked.toString()}
-                        />
-                        <PreviewStat
-                          label="Filtro anti-error"
-                          value={selectedSummary.antiError.toString()}
-                        />
-                        <PreviewStat
-                          label="Impacto real en libertad"
-                          value={currencyFormatter.format(
-                            selectedSummary.freedomImpact,
-                          )}
-                        />
-                      </div>
-                    ) : null}
                   </div>
                 </div>
 
                 <DetectedDataPanel
                   busy={selectedAnalysisPending}
+                  className={`${
+                    mobileNotesView === "detected" ? "block" : "hidden"
+                  } lg:block`}
                   investmentDestinations={investmentDestinations}
                   items={selectedNote.analysis}
                   summary={selectedSummary}
@@ -1076,17 +1105,27 @@ export function FinancialNotesModule({
                 />
               </div>
 
-              <div className="flex flex-col gap-3 border-t border-stone-200 bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <div className="sticky bottom-0 z-10 flex flex-col gap-3 border-t border-stone-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgb(28_25_23_/_0.05)] backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:px-5">
                 <div aria-live="polite" className="text-sm leading-6 text-stone-600">
                   {noteAlreadyConfirmed
                     ? "Esta nota ya fue confirmada. Si la editas, podras volver a confirmar la nueva version."
                     : notePendingReconfirmation
                       ? "Nota editada pendiente de reconfirmación. Sus movimientos anteriores ya no cuentan en el dashboard."
-                      : confirmableCount > 0
-                      ? selectedSummary.antiError > 0
-                        ? `${confirmableCount} registro(s) listo(s). Revisa el filtro anti-error antes de guardar.`
-                        : `${confirmableCount} registro(s) listo(s) para guardar.`
-                      : "Solo se guardan gastos, compras grandes, ingresos extra o inversiones reales con destino."}
+                      : (
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <span className="font-semibold text-stone-900">
+                            {confirmableCount} listos
+                          </span>
+                          {selectedSummary.antiError > 0 ? (
+                            <span className="font-medium text-amber-800">
+                              {selectedSummary.antiError} requiere revision
+                            </span>
+                          ) : null}
+                          <span>
+                            Impacto {currencyFormatter.format(selectedSummary.freedomImpact)}
+                          </span>
+                        </div>
+                      )}
                 </div>
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <button

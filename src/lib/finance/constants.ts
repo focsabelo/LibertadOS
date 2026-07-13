@@ -24,7 +24,7 @@ export const CORE_EXPENSE_CATEGORIES = ["vivienda", "transporte", "comida"] as c
 
 export const FIRE_REDUCTION_LEVELS = [10, 50, 100, 250] as const;
 
-export const DEFAULT_INVESTMENT_RATE = 0.15;
+export const DEFAULT_INVESTMENT_RATE = 0.2;
 
 export const LIFESTYLE_BIG_PURCHASE_THRESHOLD = 1000;
 
@@ -266,7 +266,6 @@ export const DEFAULT_WEALTH_MILESTONES: readonly WealthMilestone[] = [
 export const WEEKLY_EXECUTION_ITEMS: readonly WeeklyExecutionItem[] = [
   { id: "review_income", label: "Revisar ingresos confirmados" },
   { id: "review_expenses", label: "Revisar gastos confirmados" },
-  { id: "review_saving_rate", label: "Revisar tasa de ahorro" },
   { id: "confirm_monthly_investment", label: "Confirmar aporte del mes" },
   { id: "detect_emotional_purchases", label: "Detectar compras emocionales" },
   { id: "detect_fomo_impulse", label: "Detectar FOMO o impulso" },

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   incomeRuleSuggestion,
   type DebtAnalysis,
@@ -44,12 +44,14 @@ export type DetectedSummary = {
 
 export function DetectedDataPanel({
   busy,
+  className = "",
   investmentDestinations,
   items,
   summary,
   onUpdateItem,
 }: {
   busy?: boolean;
+  className?: string;
   investmentDestinations: InvestmentDestinationOption[];
   items: DetectedFinancialItem[];
   summary: DetectedSummary;
@@ -61,29 +63,18 @@ export function DetectedDataPanel({
   return (
     <aside
       aria-busy={busy}
-      className={`border-t border-stone-200 bg-[var(--surface-muted)] p-4 transition-opacity xl:border-l xl:border-t-0 ${
+      className={`${className} border-t border-stone-200 bg-[var(--surface-muted)] p-4 transition-opacity xl:border-l xl:border-t-0 ${
         busy ? "pointer-events-none opacity-70" : ""
       }`}
     >
       <div className="sticky top-4 max-h-[calc(100vh-2rem)] overflow-auto pr-1 libertad-scroll">
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold uppercase tracking-[0.08em] text-stone-600">
-              Datos detectados
-            </h3>
-            <p className="mt-1 text-xs leading-5 text-stone-600">
-              Revisa cada item antes de guardar.
-            </p>
-          </div>
+          <h3 className="text-sm font-semibold text-stone-800">
+            Datos detectados
+          </h3>
           <div className="flex flex-wrap justify-end gap-2">
             {busy ? <StatusPill label="Analizando..." tone="neutral" /> : null}
-            <StatusPill label={`${summary.real} guardables`} tone="green" />
-            {summary.antiError > 0 ? (
-              <StatusPill
-                label={`${summary.antiError} filtro(s)`}
-                tone={summary.highRisk > 0 ? "red" : "amber"}
-              />
-            ) : null}
+            <StatusPill label={summary.total.toString()} tone="neutral" />
           </div>
         </div>
 
@@ -129,6 +120,12 @@ function DetectedItemCard({
     !item.ignored &&
     !isNoteInvestmentDestination(item.category, investmentDestinationIds);
   const editableType = isEditableNoteType(item.type);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const detailsId = `detected-item-details-${item.id}`;
+  const selectedInvestmentDestination = investmentDestinations.find(
+    (destination) => destination.value === item.category,
+  );
+  const showExpenseFlags = item.type === "gasto";
   const fireImpactLabel =
     isConfirmable(item, confirmableOptions)
       ? "Impacto en libertad"
@@ -149,7 +146,7 @@ function DetectedItemCard({
       }`}
     >
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-semibold text-stone-950">
               {noteFinancialTypeLabel(item.type)}
@@ -166,6 +163,16 @@ function DetectedItemCard({
           <p className="mt-1 text-xs leading-5 text-stone-600">
             {item.sourceText}
           </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-stone-500">
+            <span className="libertad-number font-semibold text-stone-900">
+              {formatCurrency(item.currency, item.amount)}
+            </span>
+            <span>{intentLabel(item.intent)}</span>
+            <span>{item.date}</span>
+            {selectedInvestmentDestination ? (
+              <span>{selectedInvestmentDestination.label}</span>
+            ) : null}
+          </div>
         </div>
         <button
           className="min-h-11 rounded-md border border-stone-300 bg-white px-2 py-2 text-xs font-medium text-stone-700 transition-colors hover:border-stone-400 hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
@@ -176,7 +183,55 @@ function DetectedItemCard({
         </button>
       </div>
 
-      <div className="mt-3 grid gap-2">
+      {missingInvestmentDestination ? (
+        <div className="mt-3">
+          <FieldRow label="Destino">
+            <select
+              autoComplete="off"
+              className={detectedControlClass}
+              name={`investment-destination-${item.id}`}
+              value=""
+              onChange={(event) => onUpdate({ category: event.target.value })}
+            >
+              <option value="">Elegi una inversion</option>
+              {investmentDestinations.map((destination) => (
+                <option key={destination.value} value={destination.value}>
+                  {destination.label}
+                </option>
+              ))}
+            </select>
+          </FieldRow>
+        </div>
+      ) : null}
+
+      {showExpenseFlags ? (
+        <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+          <TogglePill
+            active={item.coreExpense}
+            label="Clave"
+            onClick={() => onUpdate({ coreExpense: !item.coreExpense })}
+          />
+          <TogglePill
+            active={item.impulse}
+            label="Impulsivo"
+            onClick={() => onUpdate({ impulse: !item.impulse })}
+          />
+        </div>
+      ) : null}
+
+      <button
+        aria-controls={detailsId}
+        aria-expanded={detailsOpen}
+        className="mt-3 min-h-10 w-full rounded-md border border-stone-200 bg-stone-50 px-3 text-left text-xs font-semibold text-stone-700 transition-colors hover:border-stone-300 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+        type="button"
+        onClick={() => setDetailsOpen((open) => !open)}
+      >
+        {detailsOpen ? "Ocultar detalles" : "Editar detalles"}
+      </button>
+
+      {detailsOpen ? (
+        <div className="mt-3" id={detailsId}>
+      <div className="grid gap-2">
         <FieldRow label="Tipo">
           {editableType ? (
             <select
@@ -201,7 +256,7 @@ function DetectedItemCard({
           )}
         </FieldRow>
 
-        {item.type === "inversion" ? (
+        {item.type === "inversion" && !missingInvestmentDestination ? (
           <FieldRow label="Destino">
             <select
               autoComplete="off"
@@ -273,16 +328,6 @@ function DetectedItemCard({
           label="Recurrente"
           onClick={() => onUpdate({ recurring: !item.recurring })}
         />
-        <TogglePill
-          active={item.coreExpense}
-          label="Clave"
-          onClick={() => onUpdate({ coreExpense: !item.coreExpense })}
-        />
-        <TogglePill
-          active={item.impulse}
-          label="Impulsivo"
-          onClick={() => onUpdate({ impulse: !item.impulse })}
-        />
         <label className="grid min-h-11 gap-1 rounded-md bg-stone-100 px-2 py-1.5 text-stone-700">
           <span className="text-[0.68rem] font-medium uppercase tracking-[0.06em] text-stone-500">
             Moneda
@@ -302,6 +347,8 @@ function DetectedItemCard({
           </select>
         </label>
       </div>
+        </div>
+      ) : null}
 
       {item.usdConversion ? (
         <div className="mt-3 rounded-md border border-sky-100 bg-sky-50 px-3 py-2 text-xs leading-5 text-sky-950">
@@ -328,7 +375,7 @@ function DetectedItemCard({
         {fireImpactLabel}: {formatCurrency(item.currency, item.freedomImpact)}
       </div>
 
-      {item.debt ? <DebtCostPanel debt={item.debt} /> : null}
+      {item.debt ? <DebtCostPanel debt={item.debt} itemId={item.id} /> : null}
 
       {item.antiErrorReview?.applies ? (
         <AntiErrorPanel item={item} fireImpactLabel={antiErrorFireImpactLabel} />
@@ -372,7 +419,11 @@ function AntiErrorPanel({
   item: DetectedFinancialItem;
   fireImpactLabel: string;
 }) {
+  const [detailsOpen, setDetailsOpen] = useState(
+    item.antiErrorReview?.riskLevel === "alto",
+  );
   const review = item.antiErrorReview;
+  const detailsId = `anti-error-details-${item.id}`;
 
   if (!review) {
     return null;
@@ -406,24 +457,50 @@ function AntiErrorPanel({
         />
       </div>
 
-      <div className="mt-3 grid gap-2 rounded-md border border-white/70 bg-white/80 p-3">
+      <div className="mt-3 grid gap-1 rounded-md border border-white/70 bg-white/80 p-3">
         <SuggestionLine
           label="Costo mensual"
           value={formatOptionalMoney(review.monthlyCost)}
         />
         <SuggestionLine
-          label="Costo anual"
-          value={formatOptionalMoney(review.annualCost)}
-        />
-        <SuggestionLine
           label={fireImpactLabel}
           value={formatOptionalMoney(review.fireImpact)}
         />
-        <SuggestionLine
-          label="Si lo invierto"
-          value={formatOptionalMoney(review.investmentAlternative)}
-        />
       </div>
+
+      <div className="mt-2 rounded-md border border-white/80 bg-white px-3 py-2">
+        <p className="font-semibold">Accion concreta</p>
+        <p className="mt-1">{antiErrorActionLabel(review.suggestedAction)}</p>
+      </div>
+
+      {review.confirmableBlockReason ? (
+        <div className="mt-2 rounded-md border border-white/80 bg-white px-3 py-2">
+          {review.confirmableBlockReason}
+        </div>
+      ) : null}
+
+      <button
+        aria-controls={detailsId}
+        aria-expanded={detailsOpen}
+        className="mt-2 min-h-10 w-full rounded-md border border-white/80 bg-white px-3 text-left font-semibold transition-colors hover:bg-white/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+        type="button"
+        onClick={() => setDetailsOpen((open) => !open)}
+      >
+        {detailsOpen ? "Ocultar analisis" : "Ver analisis completo"}
+      </button>
+
+      {detailsOpen ? (
+        <div id={detailsId}>
+          <div className="mt-3 grid gap-2 rounded-md border border-white/70 bg-white/80 p-3">
+            <SuggestionLine
+              label="Costo anual"
+              value={formatOptionalMoney(review.annualCost)}
+            />
+            <SuggestionLine
+              label="Si lo invierto"
+              value={formatOptionalMoney(review.investmentAlternative)}
+            />
+          </div>
 
       {review.signals.length > 0 ? (
         <div className="mt-3">
@@ -484,15 +561,6 @@ function AntiErrorPanel({
           Pausa sugerida: {review.recommendation}.
         </div>
       ) : null}
-
-      <div className="mt-3 rounded-md border border-white/80 bg-white px-3 py-2">
-        <p className="font-semibold">Accion concreta</p>
-        <p className="mt-1">{antiErrorActionLabel(review.suggestedAction)}</p>
-      </div>
-
-      {review.confirmableBlockReason ? (
-        <div className="mt-2 rounded-md border border-white/80 bg-white px-3 py-2">
-          {review.confirmableBlockReason}
         </div>
       ) : null}
     </div>
@@ -513,7 +581,16 @@ function antiErrorActionLabel(
   return labels[action];
 }
 
-function DebtCostPanel({ debt }: { debt: DebtAnalysis }) {
+function DebtCostPanel({
+  debt,
+  itemId,
+}: {
+  debt: DebtAnalysis;
+  itemId: string;
+}) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const detailsId = `debt-details-${itemId}`;
+
   return (
     <div className="mt-3 rounded-md border border-sky-100 bg-sky-50 px-3 py-3 text-xs leading-5 text-sky-950">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -525,6 +602,30 @@ function DebtCostPanel({ debt }: { debt: DebtAnalysis }) {
         </div>
         <StatusPill label={debtRiskLabel(debt.risk)} tone={debtRiskTone(debt.risk)} />
       </div>
+
+      <div className="mt-3 grid gap-1 rounded-md border border-white/70 bg-white/80 p-3">
+        <SuggestionLine
+          label="Cuota mensual"
+          value={formatOptionalMoney(debt.monthlyMarginImpact)}
+        />
+        <SuggestionLine
+          label="Impacto en libertad"
+          value={formatOptionalMoney(debt.fireImpact)}
+        />
+      </div>
+
+      <button
+        aria-controls={detailsId}
+        aria-expanded={detailsOpen}
+        className="mt-2 min-h-10 w-full rounded-md border border-white/80 bg-white px-3 text-left font-semibold text-sky-950 transition-colors hover:bg-white/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+        type="button"
+        onClick={() => setDetailsOpen((open) => !open)}
+      >
+        {detailsOpen ? "Ocultar costo completo" : "Ver costo completo"}
+      </button>
+
+      {detailsOpen ? (
+        <div id={detailsId}>
 
       <div className="mt-3 grid gap-2 rounded-md border border-white/70 bg-white/80 p-3">
         <SuggestionLine label="Tipo" value={debtKindLabel(debt.kind)} />
@@ -582,12 +683,24 @@ function DebtCostPanel({ debt }: { debt: DebtAnalysis }) {
           ))}
         </ul>
       ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
 
 function IncomeSuggestionPanel({ item }: { item: DetectedFinancialItem }) {
-  const suggestion = incomeRuleSuggestion(item.amount, Boolean(item.incomeIncrease));
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const detailsId = `income-suggestion-details-${item.id}`;
+  const suggestionUsesUsd = item.money.conversionStatus !== "missing";
+  const suggestion = incomeRuleSuggestion(
+    suggestionUsesUsd ? item.money.usdAmount : item.amount,
+    Boolean(item.incomeIncrease),
+  );
+  const formatSuggestionAmount = (amount: number) =>
+    suggestionUsesUsd
+      ? formatCurrencyWithCents("USD", amount)
+      : formatCurrencyWithCents(item.currency, amount);
 
   return (
     <div className="mt-3 rounded-md border border-sky-100 bg-sky-50 px-3 py-2 text-xs leading-5 text-sky-950">
@@ -597,6 +710,23 @@ function IncomeSuggestionPanel({ item }: { item: DetectedFinancialItem }) {
           No confirmado
         </span>
       </div>
+      <div className="mt-2 rounded-md border border-white/70 bg-white/70 p-3">
+        <SuggestionLine
+          label="Inversion sugerida"
+          value={formatSuggestionAmount(suggestion.suggestedInvestment)}
+        />
+      </div>
+      <button
+        aria-controls={detailsId}
+        aria-expanded={detailsOpen}
+        className="mt-2 min-h-10 w-full rounded-md border border-white/80 bg-white px-3 text-left font-semibold text-sky-950 transition-colors hover:bg-white/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+        type="button"
+        onClick={() => setDetailsOpen((open) => !open)}
+      >
+        {detailsOpen ? "Ocultar distribucion" : "Ver distribucion sugerida"}
+      </button>
+      {detailsOpen ? (
+        <div id={detailsId}>
       <div className="mt-2 grid gap-1.5 rounded-md border border-white/70 bg-white/70 p-3">
         <SuggestionLine
           label={
@@ -604,17 +734,17 @@ function IncomeSuggestionPanel({ item }: { item: DetectedFinancialItem }) {
               ? "70% ahorro/inversion"
               : "Inversion sugerida"
           }
-          value={currencyFormatter.format(suggestion.suggestedInvestment)}
+          value={formatSuggestionAmount(suggestion.suggestedInvestment)}
         />
         {suggestion.isIncreaseRule ? (
           <>
             <SuggestionLine
               label="20% mejora de vida"
-              value={currencyFormatter.format(suggestion.lifestyleUpgrade)}
+              value={formatSuggestionAmount(suggestion.lifestyleUpgrade)}
             />
             <SuggestionLine
               label="10% gusto personal"
-              value={currencyFormatter.format(suggestion.personalTreat)}
+              value={formatSuggestionAmount(suggestion.personalTreat)}
             />
           </>
         ) : null}
@@ -626,6 +756,8 @@ function IncomeSuggestionPanel({ item }: { item: DetectedFinancialItem }) {
       <p className="mt-2 text-sky-900">
         Sugerencia visual: no mueve dinero ni crea transacciones.
       </p>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -686,17 +818,6 @@ function TogglePill({
     >
       {label}
     </button>
-  );
-}
-
-export function PreviewStat({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-xs font-medium text-stone-500">{label}</p>
-      <p className="libertad-number mt-1 text-base font-semibold text-stone-950">
-        {value}
-      </p>
-    </div>
   );
 }
 

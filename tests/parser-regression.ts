@@ -727,6 +727,20 @@ function assert(condition: unknown, message: string): asserts condition {
   }
 }
 
+const regularIncomeSuggestion = incomeRuleSuggestion(1000);
+assertEqual(
+  regularIncomeSuggestion.suggestedInvestment,
+  200,
+  "Regla base de ingreso",
+  "suggestedInvestment",
+);
+assertEqual(
+  regularIncomeSuggestion.savingRate,
+  20,
+  "Regla base de ingreso",
+  "savingRate",
+);
+
 assertEqual(
   EDITABLE_FINANCIAL_TYPES.includes("inversion" as never),
   false,
@@ -2212,10 +2226,10 @@ const weeklyExecutionCases: WeeklyExecutionCase[] = [
       completedItemIds: ["review_income", "review_expenses"],
     },
     status: "incompleto",
-    scorePercent: 22,
+    scorePercent: 25,
     completedCount: 2,
     recommendation: "Revisar compra emocional y esperar 48 horas antes de repetirla.",
-    overdueAction: "Revisar tasa de ahorro",
+    overdueAction: "Confirmar aporte del mes",
   },
   {
     name: "Semana completa queda cumplida sin gamificacion",

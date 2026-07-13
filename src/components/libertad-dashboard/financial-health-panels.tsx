@@ -61,11 +61,6 @@ export function FinancialMarginPanel({
           value={`${percentFormatter.format(analysis.debtPressurePercent)}%`}
           tone={analysis.debtPressurePercent >= 20 ? "red" : "neutral"}
         />
-        <MetricCard
-          label="Tasa de ahorro"
-          value={`${percentFormatter.format(analysis.savingRate)}%`}
-          tone={analysis.savingRate >= 10 ? "green" : "amber"}
-        />
       </div>
 
       <FinancialMarginAllocationChart analysis={analysis} />

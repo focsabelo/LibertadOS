@@ -20,6 +20,11 @@ Use `PRODUCT.md` as the product source of truth when product intent, scope, or t
 - Do not add dependencies unless the existing stack cannot reasonably solve the task.
 - Small copy edits, narrow fixes, and instruction-only changes should stay lightweight; do not run heavy design, documentation, or audit workflows unless they are relevant.
 
+## Browser Rules
+
+- Never use the in-app browser, browser-control skills, browser-based visual companions, or local browser previews for this project. Authentication makes those workflows unusable here.
+- Do not open localhost or propose browser mockups, browser verification, or browser testing. Work from source files, terminal checks, and screenshots or feedback supplied by the user.
+
 ## Project Skill Selection
 
 - Use the smallest set of skills that fully covers the task. One primary skill is the default; add another only for a distinct subtask that genuinely needs it.
@@ -35,6 +40,15 @@ Use `PRODUCT.md` as the product source of truth when product intent, scope, or t
   - `arquitecto-presupuesto` for a person's own monthly budget; `tally` for business/project costs and supplied financial files.
   - `presentaciones-visuales` only for self-contained HTML slides; use the dedicated presentation tooling for PPTX or Google Slides.
   - Existing frontend skills remain the default for implementation; `nova` is only for a no-code advisory audit/spec.
+
+## Planning Rules
+
+- Default to direct implementation for clear, well-scoped tasks.
+- Do not invoke `superpowers:writing-plans`, `superpowers:executing-plans`, or `superpowers:subagent-driven-development` unless the user explicitly requests that workflow.
+- Do not create implementation-plan documents or pause for plan approval unless the user explicitly requests a plan.
+- A formal plan may also be used when the task is genuinely ambiguous, spans several independent subsystems, or involves a high-risk migration.
+- Having multiple implementation steps alone is not sufficient reason to create a formal plan.
+- When coordination is useful, keep it to a short internal checklist and proceed directly with implementation.
 
 ## Supabase / Security Rules
 

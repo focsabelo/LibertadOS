@@ -2,7 +2,13 @@
 
 ## Unreleased
 
+* El cierre mensual muestra un estado vacio cuando el mes no tiene movimientos confirmados ni un cierre guardado, con opcion de carga manual.
+* La tasa de ahorro deja de mostrarse en Revision, Margen y Semana; los calculos internos se conservan para evaluar estados financieros.
+* El cierre mensual mantiene sus cifras visibles y agrupa la revision del borrador, sus acciones y el detalle historico bajo demanda.
+* Revision mensual compacta resultado, ingresos, gastos y ahorro; mantiene el flujo visible y agrupa evolucion y comparacion bajo demanda.
+* Notas reduce encabezados, resumenes duplicados y altura permanente; en movil separa lista, editor y detectados, limita Clave/Impulsivo a gastos y calcula en USD una sugerencia base del 20% para ingresos.
 * Notas permite confirmar inversiones reales con un destino estandar o personalizado, bloquea aportes sin destino y los atribuye a la revision mensual y a la inversion correspondiente sin duplicar el historial del bot.
+* El encabezado global reduce su altura, mantiene accesos principales visibles y agrupa Configuracion y las herramientas secundarias en un menu accesible llamado Avanzado.
 * Vida permite cambiar directamente el area seleccionada desde el editor de estado y vision, con opciones agrupadas por Relaciones, Trabajo y Salud, y alinea los tres controles con proporciones mas equilibradas.
 * Inversiones pliega la operativa detallada del bot sin ocultar sus cifras clave, Vida muestra un unico editor para el area seleccionada y Negocios propios resume cada ficha hasta que el usuario decide editarla.
 * Los iconos de la app, Apple y navegador usan la nueva identidad visual sobre fondo blanco.

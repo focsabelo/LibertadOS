@@ -541,14 +541,14 @@ How to use:
                   (primary + accent) and typography, NOT in the surface.
                   Stripe is warm — its purple does that, bg is pure
                   white. Linear is cool — its blue does that, bg is
-                  pure. Notion is warm — its accents do that, bg is
-                  near-pure-white. Putting warmth in BOTH primary AND
+                  pure. Warm productivity apps use accents to do that
+                  while keeping a near-pure-white bg. Putting warmth in BOTH primary AND
                   bg is the AI cliché.
 
                   DEFAULT A — PURE white: exactly oklch(1.000 0.000 0).
-                    Not 0.99, not chroma 0.002. Stripe / Notion / Apple
+                    Not 0.99, not chroma 0.002. Stripe / Apple
                     use literal #ffffff. Don't add hidden warmth.
-                    Refs: Stripe, Notion, Linear (light), Apple.com,
+                    Refs: Stripe, Linear (light), Apple.com,
                     Vercel docs, Figma marketing, Loom, Substack.
 
                   DEFAULT B — PURE black/near-black: L 0.04-0.12,

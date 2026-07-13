@@ -87,7 +87,6 @@ export function analyzeMonthlyReview({
     debtAdded,
     bigPurchaseCount,
     emotionalPurchaseCount,
-    savingRate,
   });
 
   return {
@@ -175,7 +174,6 @@ function monthlyReviewSignals({
   debtAdded,
   bigPurchaseCount,
   emotionalPurchaseCount,
-  savingRate,
 }: {
   hasConfirmedData: boolean;
   monthlyIncome: number;
@@ -184,7 +182,6 @@ function monthlyReviewSignals({
   debtAdded: number;
   bigPurchaseCount: number;
   emotionalPurchaseCount: number;
-  savingRate: number;
 }) {
   if (!hasConfirmedData) {
     return ["No hay movimientos reales confirmados para cerrar este mes."];
@@ -193,7 +190,6 @@ function monthlyReviewSignals({
   const signals = [
     `Ingreso confirmado del mes: ${formatCompactCurrency(monthlyIncome)}.`,
     `Gasto confirmado del mes: ${formatCompactCurrency(monthlyExpenses)}.`,
-    `Tasa de ahorro estimada: ${roundToTwo(savingRate)}%.`,
   ];
 
   if (investmentAmount > 0) {

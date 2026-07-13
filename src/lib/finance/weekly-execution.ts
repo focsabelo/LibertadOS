@@ -51,7 +51,6 @@ export function analyzeWeeklyExecution({
     detail: weeklyExecutionItemDetail(item.id, {
       weekIncome,
       weekExpenses,
-      savingRate,
       investmentCount,
       emotionalPurchaseCount,
       newDebtCount,
@@ -113,7 +112,6 @@ function weeklyExecutionItemDetail(
     WeeklyExecutionAnalysis,
     | "weekIncome"
     | "weekExpenses"
-    | "savingRate"
     | "investmentCount"
     | "emotionalPurchaseCount"
     | "newDebtCount"
@@ -125,10 +123,6 @@ function weeklyExecutionItemDetail(
 
   if (itemId === "review_expenses") {
     return `${summary.weekExpenses > 0 ? "Gasto confirmado" : "Sin gasto confirmado"} esta semana.`;
-  }
-
-  if (itemId === "review_saving_rate") {
-    return `Tasa semanal estimada: ${Math.round(summary.savingRate)}%.`;
   }
 
   if (itemId === "confirm_monthly_investment") {

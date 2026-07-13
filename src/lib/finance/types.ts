@@ -351,7 +351,6 @@ export type MonthlyReviewAnalysis = {
 export type WeeklyExecutionItemId =
   | "review_income"
   | "review_expenses"
-  | "review_saving_rate"
   | "confirm_monthly_investment"
   | "detect_emotional_purchases"
   | "detect_fomo_impulse"

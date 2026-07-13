@@ -196,7 +196,7 @@ function lifestyleSignals({
   }
 
   if (savingRateChange < 0) {
-    signals.push("La tasa de ahorro cayó.");
+    signals.push("El margen entre ingresos y gastos cayó.");
   }
 
   if (incomeIncrease > 0 && absorbedByExpensesPercent >= 70) {
@@ -234,7 +234,7 @@ function lifestyleRecommendation(
   }
 
   if (risk === "alto") {
-    return "Congelar gastos nuevos por 30 días y no subir estilo de vida hasta estabilizar tasa de ahorro.";
+    return "Congelar gastos nuevos por 30 días y no subir estilo de vida hasta estabilizar el margen mensual.";
   }
 
   if (signals.includes("Gastos críticos siguen altos.")) {

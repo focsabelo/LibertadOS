@@ -1,10 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  currencyFormatter,
-  percentFormatter,
-} from "@/components/libertad-dashboard/formatting";
+import { currencyFormatter } from "@/components/libertad-dashboard/formatting";
 import { MetricCard } from "@/components/libertad-dashboard/shared-components";
 import {
   compareMonthlyFinancialClosures,
@@ -16,6 +13,7 @@ import {
 type Props = {
   selectedMonthKey: string;
   generatedDraft: MonthlyFinancialClosure;
+  hasMonthData: boolean;
   savedClosure?: MonthlyFinancialClosure;
   previousClosure?: MonthlyFinancialClosure;
   busy: boolean;
@@ -61,6 +59,7 @@ const editableFields: {
 export function MonthlyFinancialClosurePanel({
   selectedMonthKey,
   generatedDraft,
+  hasMonthData,
   savedClosure,
   previousClosure,
   busy,
@@ -75,9 +74,13 @@ export function MonthlyFinancialClosurePanel({
     useState<MonthlyFinancialClosure>(sourceClosure);
   const [confirmationAction, setConfirmationAction] =
     useState<ConfirmationAction>(null);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [manualEntryOpen, setManualEntryOpen] = useState(false);
+  const reviewId = `monthly-closure-review-${selectedMonthKey}`;
 
   const isClosed = savedClosure?.status === "closed";
   const canClose = isMonthClosable(selectedMonthKey);
+  const showClosureContent = hasMonthData || manualEntryOpen;
   const comparison = useMemo(
     () => compareMonthlyFinancialClosures(workingClosure, previousClosure),
     [previousClosure, workingClosure],
@@ -134,21 +137,41 @@ export function MonthlyFinancialClosurePanel({
 
   return (
     <section className="libertad-surface rounded-lg p-5 sm:p-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="max-w-3xl">
-          <p className="text-sm font-semibold text-emerald-800">
-            Registro mensual
-          </p>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-stone-950 text-balance">
-            Una foto confirmada que no cambia con el mes siguiente
-          </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-600">
-            Guarda patrimonio, inversiones, negocios y flujos en un único
-            cierre. El borrador no afecta el dashboard ni crea transacciones.
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-xl font-semibold text-stone-950">
+              Cierre mensual
+            </h2>
+            <span
+              className={`inline-flex min-h-8 items-center rounded-md border px-2.5 text-sm font-semibold ${
+                !showClosureContent
+                  ? "border-stone-200 bg-stone-100 text-stone-700"
+                  : isClosed
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                  : "border-amber-200 bg-amber-50 text-amber-900"
+              }`}
+            >
+              {!showClosureContent
+                ? "Sin datos"
+                : isClosed
+                ? `Cerrado · version ${workingClosure.version}`
+                : savedClosure
+                  ? `Borrador · version ${workingClosure.version}`
+                  : "Borrador generado"}
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-stone-500">
+            {formatMonth(selectedMonthKey)}
+            {workingClosure.closedAt
+              ? ` · confirmado ${formatDate(workingClosure.closedAt)}`
+              : !showClosureContent
+                ? " · sin actividad registrada"
+                : " · todavia no forma parte del historial"}
           </p>
         </div>
 
-        <label className="grid min-w-48 gap-2 text-sm font-medium text-stone-700">
+        <label className="grid min-w-48 gap-1 text-sm font-medium text-stone-700">
           Mes a revisar
           <input
             className="min-h-11 rounded-md border border-stone-300 bg-white px-3 text-stone-950 outline-none transition-colors focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15"
@@ -160,33 +183,12 @@ export function MonthlyFinancialClosurePanel({
         </label>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2 border-y border-stone-200 py-3 text-sm">
-        <span
-          className={`inline-flex min-h-8 items-center rounded-md border px-2.5 font-semibold ${
-            isClosed
-              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-              : "border-amber-200 bg-amber-50 text-amber-900"
-          }`}
-        >
-          {isClosed
-            ? `Cerrado · versión ${workingClosure.version}`
-            : savedClosure
-              ? `Borrador · versión ${workingClosure.version}`
-              : "Borrador generado"}
-        </span>
-        <span className="text-stone-500">
-          {formatMonth(selectedMonthKey)}
-          {workingClosure.closedAt
-            ? ` · confirmado ${formatDate(workingClosure.closedAt)}`
-            : " · todavía no forma parte del historial"}
-        </span>
-      </div>
-
-      <div className="libertad-card-grid mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      {showClosureContent ? (
+        <>
+      <div className="mt-4 grid grid-cols-2 gap-2 xl:grid-cols-4">
         <MetricCard
           label="Patrimonio"
           value={currencyFormatter.format(workingClosure.summary.netWorth)}
-          detail={`${percentFormatter.format(workingClosure.summary.freedomProgressPercent)}% del número de libertad`}
           tone="blue"
         />
         <MetricCard
@@ -194,9 +196,6 @@ export function MonthlyFinancialClosurePanel({
           value={currencyFormatter.format(
             workingClosure.summary.investedCapital,
           )}
-          detail={currencyFormatter.format(
-            workingClosure.summary.investmentAmount,
-          ) + " invertidos durante el mes"}
           tone="green"
         />
         <MetricCard
@@ -204,7 +203,6 @@ export function MonthlyFinancialClosurePanel({
           value={currencyFormatter.format(
             workingClosure.summary.monthlyResult,
           )}
-          detail={`${percentFormatter.format(workingClosure.summary.savingRate)}% de ahorro`}
           tone={workingClosure.summary.monthlyResult >= 0 ? "green" : "red"}
         />
         <MetricCard
@@ -212,23 +210,29 @@ export function MonthlyFinancialClosurePanel({
           value={currencyFormatter.format(
             workingClosure.summary.debtBalance,
           )}
-          detail={`${currencyFormatter.format(workingClosure.summary.debtAdded)} de presión nueva`}
           tone={workingClosure.summary.debtBalance > 0 ? "amber" : "neutral"}
         />
       </div>
 
       {!isClosed ? (
-        <section className="mt-5 rounded-md bg-stone-50 p-4 sm:p-5">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-            <h3 className="text-lg font-semibold text-stone-950">
-              Revisar la foto antes de cerrar
-            </h3>
-            <p className="text-xs leading-5 text-stone-500">
-              Los ajustes solo pertenecen a este cierre.
-            </p>
-          </div>
-
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <section className="mt-4 border-t border-stone-200 pt-4">
+          <button
+            aria-controls={reviewId}
+            aria-expanded={reviewOpen}
+            className="min-h-11 w-full rounded-md px-2 text-left text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+            type="button"
+            onClick={() => setReviewOpen((open) => !open)}
+          >
+            {reviewOpen
+              ? "Ocultar datos del cierre"
+              : "Revisar datos del cierre"}
+          </button>
+          {reviewOpen ? (
+            <div
+              className="mt-3 rounded-md bg-stone-50 p-4 sm:p-5"
+              id={reviewId}
+            >
+              <div className="grid gap-4 md:grid-cols-2">
             {editableFields.map((field) => (
               <label key={field.key} className="grid gap-2">
                 <span className="text-sm font-medium text-stone-800">
@@ -250,9 +254,9 @@ export function MonthlyFinancialClosurePanel({
                 </span>
               </label>
             ))}
-          </div>
+              </div>
 
-          <label className="mt-4 grid gap-2">
+              <label className="mt-4 grid gap-2">
             <span className="text-sm font-medium text-stone-800">
               Nota del mes
             </span>
@@ -268,7 +272,47 @@ export function MonthlyFinancialClosurePanel({
                 }))
               }
             />
-          </label>
+              </label>
+
+              {!confirmationAction ? (
+                <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-stone-200 pt-4">
+                  <button
+                    className="min-h-11 rounded-md border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-800 disabled:opacity-50"
+                    disabled={busy}
+                    type="button"
+                    onClick={() => onSaveDraft(workingClosure)}
+                  >
+                    {busy ? "Guardando…" : "Guardar borrador"}
+                  </button>
+                  {savedClosure ? (
+                    <button
+                      className="min-h-11 px-3 text-sm font-semibold text-stone-600 underline decoration-stone-300 underline-offset-4 transition-colors hover:text-stone-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50"
+                      disabled={busy}
+                      type="button"
+                      onClick={() =>
+                        setWorkingClosure({
+                          ...generatedDraft,
+                          id: savedClosure.id,
+                          version: savedClosure.version,
+                          note: workingClosure.note,
+                        })
+                      }
+                    >
+                      Regenerar con datos actuales
+                    </button>
+                  ) : null}
+                  <button
+                    className="min-h-11 rounded-md bg-stone-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-stone-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-950 disabled:opacity-50"
+                    disabled={busy || !canClose}
+                    type="button"
+                    onClick={() => setConfirmationAction("close")}
+                  >
+                    Cerrar mes
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </section>
       ) : workingClosure.note ? (
         <div className="mt-5 border-l-2 border-emerald-700 pl-4">
@@ -279,44 +323,38 @@ export function MonthlyFinancialClosurePanel({
         </div>
       ) : null}
 
-      {comparison && previousClosure ? (
-        <section className="mt-5 border-t border-stone-200 pt-5">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-            <h3 className="text-lg font-semibold text-stone-950">
+      <details className="mt-4 border-t border-stone-200 pt-4">
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-stone-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700">
+          Ver comparacion y detalle
+        </summary>
+        {comparison && previousClosure ? (
+          <section className="mt-4">
+            <h3 className="text-base font-semibold text-stone-950">
               Comparacion con {formatMonth(previousClosure.monthKey)}
             </h3>
-            <p className="text-xs leading-5 text-stone-500">
-              Solo usa cierres confirmados.
-            </p>
-          </div>
-          <div className="mt-3 grid gap-x-6 gap-y-2 md:grid-cols-2 xl:grid-cols-5">
-            <ComparisonRow label="Patrimonio" value={comparison.netWorth} />
-            <ComparisonRow
-              label="Capital invertido"
-              value={comparison.investedCapital}
-            />
-            <ComparisonRow
-              label="Gasto mensual"
-              value={comparison.monthlyExpenses}
-              inverse
-            />
-            <ComparisonRow
-              label="Resultado"
-              value={comparison.monthlyResult}
-            />
-            <ComparisonRow
-              label="Deuda total"
-              value={comparison.debtBalance}
-              inverse
-            />
-          </div>
-        </section>
-      ) : null}
-
-      <details className="mt-5 border-t border-stone-200 pt-4">
-        <summary className="cursor-pointer text-sm font-semibold text-stone-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700">
-          Ver detalle congelado
-        </summary>
+            <div className="mt-3 grid gap-x-6 gap-y-2 md:grid-cols-2 xl:grid-cols-5">
+              <ComparisonRow label="Patrimonio" value={comparison.netWorth} />
+              <ComparisonRow
+                label="Capital invertido"
+                value={comparison.investedCapital}
+              />
+              <ComparisonRow
+                label="Gasto mensual"
+                value={comparison.monthlyExpenses}
+                inverse
+              />
+              <ComparisonRow
+                label="Resultado"
+                value={comparison.monthlyResult}
+              />
+              <ComparisonRow
+                label="Deuda total"
+                value={comparison.debtBalance}
+                inverse
+              />
+            </div>
+          </section>
+        ) : null}
         <div className="mt-4 grid gap-3 md:grid-cols-3">
           <SnapshotCount
             label="Patrimonio"
@@ -335,6 +373,24 @@ export function MonthlyFinancialClosurePanel({
           />
         </div>
       </details>
+        </>
+      ) : (
+        <div className="mt-5 rounded-md border border-stone-200 bg-stone-50 px-4 py-5 sm:px-5">
+          <p className="text-sm font-semibold text-stone-900">
+            Sin datos confirmados para este mes
+          </p>
+          <p className="mt-1 text-sm leading-6 text-stone-600">
+            No hay movimientos ni un cierre guardado.
+          </p>
+          <button
+            className="mt-4 min-h-11 rounded-md border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+            type="button"
+            onClick={() => setManualEntryOpen(true)}
+          >
+            Crear cierre manual
+          </button>
+        </div>
+      )}
 
       {error ? (
         <p
@@ -345,14 +401,14 @@ export function MonthlyFinancialClosurePanel({
         </p>
       ) : null}
 
-      {!canClose && !isClosed ? (
+      {showClosureContent && !canClose && !isClosed ? (
         <p className="mt-4 text-sm leading-6 text-stone-600">
           El mes en curso queda como vista previa. Podrás confirmarlo cuando
           termine.
         </p>
       ) : null}
 
-      {confirmationAction ? (
+      {showClosureContent && confirmationAction ? (
         <div className="mt-5 flex flex-col gap-3 rounded-md border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-2xl text-sm leading-6 text-amber-950">
             {confirmationAction === "close"
@@ -378,56 +434,20 @@ export function MonthlyFinancialClosurePanel({
             </button>
           </div>
         </div>
-      ) : (
-        <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-stone-200 pt-5">
-          {isClosed ? (
-            <button
-              className="min-h-11 rounded-md border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-800 disabled:opacity-50"
-              disabled={busy}
-              type="button"
-              onClick={() => setConfirmationAction("reopen")}
-            >
-              Reabrir cierre
-            </button>
-          ) : (
-            <>
-              <button
-                className="min-h-11 rounded-md border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-800 disabled:opacity-50"
-                disabled={busy}
-                type="button"
-                onClick={() => onSaveDraft(workingClosure)}
-              >
-                {busy ? "Guardando…" : "Guardar borrador"}
-              </button>
-              {savedClosure ? (
-                <button
-                  className="min-h-11 px-3 text-sm font-semibold text-stone-600 underline decoration-stone-300 underline-offset-4 transition-colors hover:text-stone-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50"
-                  disabled={busy}
-                  type="button"
-                  onClick={() =>
-                    setWorkingClosure({
-                      ...generatedDraft,
-                      id: savedClosure.id,
-                      version: savedClosure.version,
-                      note: workingClosure.note,
-                    })
-                  }
-                >
-                  Regenerar con datos actuales
-                </button>
-              ) : null}
-              <button
-                className="min-h-11 rounded-md bg-stone-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-stone-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-950 disabled:opacity-50"
-                disabled={busy || !canClose}
-                type="button"
-                onClick={() => setConfirmationAction("close")}
-              >
-                Cerrar mes
-              </button>
-            </>
-          )}
+      ) : null}
+
+      {showClosureContent && !confirmationAction && isClosed ? (
+        <div className="mt-5 border-t border-stone-200 pt-5">
+          <button
+            className="min-h-11 rounded-md border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-800 disabled:opacity-50"
+            disabled={busy}
+            type="button"
+            onClick={() => setConfirmationAction("reopen")}
+          >
+            Reabrir cierre
+          </button>
         </div>
-      )}
+      ) : null}
     </section>
   );
 }

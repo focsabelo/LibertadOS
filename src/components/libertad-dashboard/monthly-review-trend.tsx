@@ -1,6 +1,6 @@
 "use client";
 
-import { currencyFormatter, percentFormatter } from "./formatting";
+import { currencyFormatter } from "./formatting";
 import {
   monthlyReviewMonthLabel,
   type MonthlyReviewTrendComparison,
@@ -93,11 +93,6 @@ export function MonthlyReviewComparison({
             tone={changeTone(comparison.resultChange, true)}
             value={signedCurrency(comparison.resultChange)}
           />
-          <ComparisonMetric
-            label="Tasa de ahorro"
-            tone={changeTone(comparison.savingRateChange, true)}
-            value={signedPercent(comparison.savingRateChange)}
-          />
         </dl>
       ) : (
         <p className="mt-4 text-sm leading-6 text-stone-600">
@@ -143,12 +138,6 @@ function signedCurrency(value: number) {
   const sign = value > 0 ? "+" : value < 0 ? "-" : "";
 
   return `${sign}${currencyFormatter.format(Math.abs(value))}`;
-}
-
-function signedPercent(value: number) {
-  const sign = value > 0 ? "+" : value < 0 ? "-" : "";
-
-  return `${sign}${percentFormatter.format(Math.abs(value))} pp`;
 }
 
 function MonthlyFlowRow({
