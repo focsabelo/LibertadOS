@@ -1,0 +1,8 @@
+[functions.send-push-reminders]
+verify_jwt = false
+
+[functions.manage-apple-pay-key]
+verify_jwt = false
+
+[functions.apple-pay-webhook]
+verify_jwt = false

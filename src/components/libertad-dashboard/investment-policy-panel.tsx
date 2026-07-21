@@ -1,8 +1,12 @@
 "use client";
 
+import { useState } from "react";
+
 import {
   analyzeInvestmentPolicy,
   type InvestmentPolicyAnalysis,
+  type InvestmentPolicyCustomRule,
+  type InvestmentPolicyRuleKey,
   type InvestmentPolicyRuleStatus,
   type InvestmentPolicySettings,
   type TargetPortfolioAnalysis,
@@ -16,15 +20,27 @@ import { MetricCard } from "@/components/libertad-dashboard/shared-components";
 type InvestmentPolicyPanelProps = {
   portfolio: TargetPortfolioAnalysis;
   policy: InvestmentPolicySettings;
+  onCustomRuleAdd: () => string;
+  onCustomRuleChange: (
+    id: string,
+    key: keyof Pick<InvestmentPolicyCustomRule, "title" | "content">,
+    value: string,
+  ) => void;
+  onCustomRuleRemove: (id: string) => void;
   onMarkReviewed: () => void;
   onPolicyChange: (key: keyof InvestmentPolicySettings, value: string) => void;
+  onRuleTitleChange: (key: InvestmentPolicyRuleKey, value: string) => void;
 };
 
 export function InvestmentPolicyPanel({
   portfolio,
   policy,
+  onCustomRuleAdd,
+  onCustomRuleChange,
+  onCustomRuleRemove,
   onMarkReviewed,
   onPolicyChange,
+  onRuleTitleChange,
 }: InvestmentPolicyPanelProps) {
   const analysis = analyzeInvestmentPolicy({ portfolio });
   const reviewedLabel = policy.lastReviewedAt
@@ -91,196 +107,305 @@ export function InvestmentPolicyPanel({
         </div>
       </div>
 
-      <PolicyRules analysis={analysis} />
-      <PolicyEditor policy={policy} onPolicyChange={onPolicyChange} />
+      <PolicyRules
+        analysis={analysis}
+        policy={policy}
+        onCustomRuleAdd={onCustomRuleAdd}
+        onCustomRuleChange={onCustomRuleChange}
+        onCustomRuleRemove={onCustomRuleRemove}
+        onPolicyChange={onPolicyChange}
+        onRuleTitleChange={onRuleTitleChange}
+      />
     </section>
   );
 }
 
-function PolicyRules({ analysis }: { analysis: InvestmentPolicyAnalysis }) {
+const analysisRuleKeys: Record<string, InvestmentPolicyRuleKey> = {
+  monthly_contribution_target: "monthlyContributionTarget",
+  salary_investment_percent: "salaryInvestmentPercent",
+  automatic_investment_rule: "automaticInvestmentRule",
+  index_core_rule: "indexCoreRule",
+  income_increase_rule: "incomeIncreaseRule",
+  weekly_review_rule: "weeklyReviewRule",
+  drawdown_rule: "drawdownRule",
+  strong_rally_rule: "strongRallyRule",
+  bitcoin_rule: "bitcoinRule",
+  gold_rule: "goldRule",
+  individual_stocks_rule: "individualStocksRule",
+  real_estate_rule: "realEstateRule",
+  no_touch_rule: "noTouchRule",
+};
+
+const numericRuleFields: Partial<
+  Record<InvestmentPolicyRuleKey, { suffix: string; step: string }>
+> = {
+  monthlyContributionTarget: { suffix: "USD", step: "100" },
+  salaryInvestmentPercent: { suffix: "%", step: "1" },
+};
+
+function PolicyRules({
+  analysis,
+  policy,
+  onCustomRuleAdd,
+  onCustomRuleChange,
+  onCustomRuleRemove,
+  onPolicyChange,
+  onRuleTitleChange,
+}: {
+  analysis: InvestmentPolicyAnalysis;
+  policy: InvestmentPolicySettings;
+  onCustomRuleAdd: () => string;
+  onCustomRuleChange: (
+    id: string,
+    key: keyof Pick<InvestmentPolicyCustomRule, "title" | "content">,
+    value: string,
+  ) => void;
+  onCustomRuleRemove: (id: string) => void;
+  onPolicyChange: (key: keyof InvestmentPolicySettings, value: string) => void;
+  onRuleTitleChange: (key: InvestmentPolicyRuleKey, value: string) => void;
+}) {
+  const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
   return (
     <section className="libertad-surface rounded-lg p-5 sm:p-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h3 className="text-xl font-semibold text-stone-950">
             Cumplimiento
           </h3>
           <p className="mt-1 text-sm leading-6 text-stone-600">
-            Lectura descriptiva del sistema. No compra, vende, rebalancea ni
-            crea movimientos por vos.
+            Revisa cada regla y editala directamente en su tarjeta.
           </p>
         </div>
-        <span className="inline-flex min-h-8 items-center rounded-md border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-700">
-          Plan, no opinion macro
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            className="min-h-9 rounded-md border border-stone-300 bg-white px-3 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 active:translate-y-px"
+            type="button"
+            onClick={() => setSettingsOpen((current) => !current)}
+          >
+            Configuracion
+          </button>
+          <button
+            className="min-h-9 rounded-md bg-stone-950 px-3 text-xs font-semibold text-white transition-colors hover:bg-stone-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 active:translate-y-px"
+            type="button"
+            onClick={() => {
+              const id = onCustomRuleAdd();
+              setEditingRuleId(`custom_${id}`);
+            }}
+          >
+            Agregar regla
+          </button>
+        </div>
       </div>
+
+      {settingsOpen ? (
+        <div className="mt-4 grid gap-3 rounded-md border border-stone-200 bg-stone-50 p-3 md:grid-cols-2">
+          <label className="grid gap-2">
+            <span className="text-xs font-semibold text-stone-600">
+              Frecuencia de rebalanceo
+            </span>
+            <select
+              autoComplete="off"
+              className="libertad-field h-10 rounded-md bg-white px-3 text-sm font-semibold text-stone-950"
+              value={policy.rebalanceFrequency}
+              onChange={(event) =>
+                onPolicyChange("rebalanceFrequency", event.target.value)
+              }
+            >
+              <option value="mensual">Mensual</option>
+              <option value="trimestral">Trimestral</option>
+              <option value="semestral">Semestral</option>
+              <option value="anual">Anual</option>
+            </select>
+          </label>
+          <label className="grid gap-2">
+            <span className="text-xs font-semibold text-stone-600">
+              Friccion para cambios
+            </span>
+            <select
+              autoComplete="off"
+              className="libertad-field h-10 rounded-md bg-white px-3 text-sm font-semibold text-stone-950"
+              value={policy.changeFriction}
+              onChange={(event) =>
+                onPolicyChange("changeFriction", event.target.value)
+              }
+            >
+              <option value="none">Sin friccion extra</option>
+              <option value="review">Revisar antes de guardar</option>
+              <option value="wait_48h">Esperar 48 horas</option>
+            </select>
+          </label>
+        </div>
+      ) : null}
 
       <div className="mt-4 grid gap-3 lg:grid-cols-2">
         {analysis.rules.map((rule) => (
-          <RuleStatusCard key={rule.id} rule={rule} />
+          <RuleStatusCard
+            key={rule.id}
+            editing={editingRuleId === rule.id}
+            policy={policy}
+            rule={rule}
+            onCustomRuleChange={onCustomRuleChange}
+            onCustomRuleRemove={(id) => {
+              onCustomRuleRemove(id);
+              setEditingRuleId(null);
+            }}
+            onEdit={() => setEditingRuleId(rule.id)}
+            onFinish={() => setEditingRuleId(null)}
+            onPolicyChange={onPolicyChange}
+            onRuleTitleChange={onRuleTitleChange}
+          />
         ))}
       </div>
     </section>
   );
 }
 
-function RuleStatusCard({ rule }: { rule: InvestmentPolicyRuleStatus }) {
-  return (
-    <div className={`rounded-md border p-4 ${ruleStatusClass(rule.status)}`}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-semibold">{rule.label}</p>
-        <span className="shrink-0 text-xs font-semibold">
-          {ruleStatusLabel(rule.status)}
-        </span>
-      </div>
-      <p className="mt-2 text-sm leading-6 opacity-80">{rule.detail}</p>
-    </div>
-  );
-}
-
-function PolicyEditor({
+function RuleStatusCard({
+  editing,
   policy,
+  rule,
+  onCustomRuleChange,
+  onCustomRuleRemove,
+  onEdit,
+  onFinish,
   onPolicyChange,
+  onRuleTitleChange,
 }: {
+  editing: boolean;
   policy: InvestmentPolicySettings;
+  rule: InvestmentPolicyRuleStatus;
+  onCustomRuleChange: (
+    id: string,
+    key: keyof Pick<InvestmentPolicyCustomRule, "title" | "content">,
+    value: string,
+  ) => void;
+  onCustomRuleRemove: (id: string) => void;
+  onEdit: () => void;
+  onFinish: () => void;
   onPolicyChange: (key: keyof InvestmentPolicySettings, value: string) => void;
+  onRuleTitleChange: (key: InvestmentPolicyRuleKey, value: string) => void;
 }) {
-  const numericFields: {
-    key: keyof InvestmentPolicySettings;
-    label: string;
-    suffix: string;
-    step: string;
-  }[] = [
-    {
-      key: "monthlyContributionTarget",
-      label: "Aporte mensual objetivo",
-      suffix: "USD",
-      step: "100",
-    },
-    {
-      key: "salaryInvestmentPercent",
-      label: "Salario a invertir",
-      suffix: "%",
-      step: "1",
-    },
-    {
-      key: "rebalanceTolerancePercent",
-      label: "Tolerancia desbalance",
-      suffix: "pp",
-      step: "0.5",
-    },
-  ];
-  const ruleFields: {
-    key: keyof InvestmentPolicySettings;
-    label: string;
-  }[] = [
-    { key: "automaticInvestmentRule", label: "Inversion automatica" },
-    { key: "indexCoreRule", label: "Indices primero" },
-    { key: "incomeIncreaseRule", label: "Aumentos 70/20/10" },
-    { key: "weeklyReviewRule", label: "Revision semanal" },
-    { key: "drawdownRule", label: "Caidas fuertes" },
-    { key: "strongRallyRule", label: "Subidas fuertes" },
-    { key: "bitcoinRule", label: "Bitcoin" },
-    { key: "goldRule", label: "Oro" },
-    { key: "individualStocksRule", label: "Acciones individuales" },
-    { key: "realEstateRule", label: "Inmuebles" },
-    { key: "noTouchRule", label: "No tocar el plan" },
-  ];
+  const fieldKey = analysisRuleKeys[rule.id];
+  const customRule = policy.customRules.find(
+    (candidate) => `custom_${candidate.id}` === rule.id,
+  );
+  const numericField = fieldKey ? numericRuleFields[fieldKey] : undefined;
+  const editable = Boolean(fieldKey || customRule);
 
   return (
-    <section className="libertad-surface rounded-lg p-5 sm:p-6">
-      <h3 className="text-xl font-semibold text-stone-950">
-        Reglas editables
-      </h3>
-      <p className="mt-2 max-w-3xl text-sm leading-6 text-stone-600">
-        Cambiar reglas no crea movimientos ni modifica datos confirmados. Usalo
-        como revision consciente del plan.
-      </p>
-
-      <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        {numericFields.map((field) => (
-          <label key={field.key} className="grid gap-2">
-            <span className="text-xs font-semibold text-stone-600">
-              {field.label}
-            </span>
-            <div className={inputShellClass}>
-              <input
-                autoComplete="off"
-                className={inputClass}
-                inputMode="decimal"
-                min="0"
-                step={field.step}
-                type="number"
-                value={policy[field.key] as number}
-                onChange={(event) =>
-                  onPolicyChange(field.key, event.target.value)
-                }
-              />
-              <span className="ml-2 text-sm font-semibold text-stone-500">
-                {field.suffix}
-              </span>
-            </div>
-          </label>
-        ))}
-      </div>
-
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
-        <label className="grid gap-2">
-          <span className="text-xs font-semibold text-stone-600">
-            Frecuencia de rebalanceo
-          </span>
-          <select
-            autoComplete="off"
-            className="libertad-field h-12 rounded-md bg-white px-3 text-sm font-semibold text-stone-950"
-            value={policy.rebalanceFrequency}
-            onChange={(event) =>
-              onPolicyChange("rebalanceFrequency", event.target.value)
-            }
-          >
-            <option value="mensual">Mensual</option>
-            <option value="trimestral">Trimestral</option>
-            <option value="semestral">Semestral</option>
-            <option value="anual">Anual</option>
-          </select>
-        </label>
-
-        <label className="grid gap-2">
-          <span className="text-xs font-semibold text-stone-600">
-            Friccion para cambios
-          </span>
-          <select
-            autoComplete="off"
-            className="libertad-field h-12 rounded-md bg-white px-3 text-sm font-semibold text-stone-950"
-            value={policy.changeFriction}
-            onChange={(event) =>
-              onPolicyChange("changeFriction", event.target.value)
-            }
-          >
-            <option value="none">Sin friccion extra</option>
-            <option value="review">Revisar antes de guardar</option>
-            <option value="wait_48h">Esperar 48 horas</option>
-          </select>
-        </label>
-      </div>
-
-      <div className="mt-4 grid gap-3 lg:grid-cols-2">
-        {ruleFields.map((field) => (
-          <label key={field.key} className="grid gap-2">
-            <span className="text-xs font-semibold text-stone-600">
-              {field.label}
-            </span>
-            <textarea
+    <article className={`rounded-md border p-4 ${ruleStatusClass(rule.status)}`}>
+      {editing && editable ? (
+        <div className="grid gap-3">
+          <label className="grid gap-1">
+            <span className="text-xs font-semibold opacity-70">Titulo</span>
+            <input
               autoComplete="off"
-              className="libertad-field min-h-20 resize-y rounded-md bg-white px-3 py-2 text-sm leading-6 text-stone-900"
-              value={policy[field.key] as string}
-              onChange={(event) =>
-                onPolicyChange(field.key, event.target.value)
+              className="libertad-field h-10 rounded-md bg-white px-3 text-sm font-semibold text-stone-900"
+              value={
+                fieldKey ? policy.ruleTitles[fieldKey] : (customRule?.title ?? "")
               }
+              onChange={(event) => {
+                if (fieldKey) {
+                  onRuleTitleChange(fieldKey, event.target.value);
+                } else if (customRule) {
+                  onCustomRuleChange(customRule.id, "title", event.target.value);
+                }
+              }}
             />
           </label>
-        ))}
-      </div>
-    </section>
+
+          {fieldKey && numericField ? (
+            <label className="grid gap-1">
+              <span className="text-xs font-semibold opacity-70">Valor</span>
+              <div className={inputShellClass}>
+                <input
+                  autoComplete="off"
+                  className={inputClass}
+                  inputMode="decimal"
+                  min="0"
+                  step={numericField.step}
+                  type="number"
+                  value={Number(policy[fieldKey])}
+                  onChange={(event) =>
+                    onPolicyChange(fieldKey, event.target.value)
+                  }
+                />
+                <span className="ml-2 text-sm font-semibold text-stone-500">
+                  {numericField.suffix}
+                </span>
+              </div>
+            </label>
+          ) : (
+            <label className="grid gap-1">
+              <span className="text-xs font-semibold opacity-70">Regla</span>
+              <textarea
+                autoComplete="off"
+                className="libertad-field min-h-24 resize-y rounded-md bg-white px-3 py-2 text-sm leading-6 text-stone-900"
+                placeholder="Escribe el contenido de la regla"
+                value={
+                  fieldKey
+                    ? String(policy[fieldKey])
+                    : (customRule?.content ?? "")
+                }
+                onChange={(event) => {
+                  if (fieldKey) {
+                    onPolicyChange(fieldKey, event.target.value);
+                  } else if (customRule) {
+                    onCustomRuleChange(
+                      customRule.id,
+                      "content",
+                      event.target.value,
+                    );
+                  }
+                }}
+              />
+            </label>
+          )}
+
+          <div className="flex items-center justify-end gap-2">
+            {customRule ? (
+              <button
+                className="min-h-9 rounded-md px-3 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 active:translate-y-px"
+                type="button"
+                onClick={() => onCustomRuleRemove(customRule.id)}
+              >
+                Eliminar
+              </button>
+            ) : null}
+            <button
+              className="min-h-9 rounded-md bg-stone-950 px-3 text-xs font-semibold text-white transition-colors hover:bg-stone-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 active:translate-y-px"
+              type="button"
+              onClick={onFinish}
+            >
+              Guardar
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-sm font-semibold">{rule.label}</p>
+            <div className="flex shrink-0 items-center gap-3">
+              <span className="text-xs font-semibold">
+                {ruleStatusLabel(rule.status)}
+              </span>
+              {editable ? (
+                <button
+                  className="min-h-8 rounded-md border border-current/20 bg-white/60 px-2.5 text-xs font-semibold transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 active:translate-y-px"
+                  type="button"
+                  onClick={onEdit}
+                >
+                  Editar
+                </button>
+              ) : null}
+            </div>
+          </div>
+          <p className="mt-2 text-sm leading-6 opacity-80">{rule.detail}</p>
+        </>
+      )}
+    </article>
   );
 }
 

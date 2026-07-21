@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+* Libertad OS recibe una sola solicitud del Atajo al pagar con Apple Pay, crea una compra pendiente privada y la recuerda cada dos horas entre las 08:00 y las 00:00 hasta confirmar su gasto en una nota vinculada.
+* Libertad OS agrega notificaciones Web Push reales para iPhone y Android: recuerda movimientos sin categorizar, vencimientos de gastos fijos, el aporte del dia 10, metas de ahorro, datos con 30 dias sin revision y la revision trimestral de cartera; agrupa avisos privados a las 12:00 de Uruguay y repite cada 2 dias solo mientras la accion siga pendiente.
+* Libertad mantiene el numero dinamico por gasto como meta principal, presenta US$1M como meta ampliada y agrega un simulador de retiro parcial desde US$500K que usa capital invertido, separa la reinversion laboral y solo persiste mediante activacion explicita como regla de Politica.
+* Notas explica el impacto en libertad desde un icono de informacion accesible por mouse, teclado o toque, con la formula y un ejemplo usando el movimiento detectado.
+* Notas abre una captura nueva y vacia despues de confirmar, sin borrar el texto ni los movimientos de la nota confirmada.
+* La cartera objetivo reparte por igual el tramo indexado entre ETF USA, ETF Europa y Mercados Emergentes, con 25% para cada uno, y migra la distribucion predeterminada anterior sin alterar carteras personalizadas.
+* Politica permite editar cada regla directamente desde su tarjeta de Cumplimiento, agregar reglas propias y eliminarlas sin mantener un editor largo al final de la seccion.
+* Los campos de la regla editable en Politica respetan el ancho de su tarjeta y ya no se superponen con la distribucion simulada.
+* Politica de inversion elimina la tolerancia al desbalance y deja de generar alertas basadas en ese parametro, sin modificar los objetivos ni los montos de la cartera.
+* El cierre mensual permite exportar un Excel con resumen, movimientos confirmados e impulsos revisables, sin exponer categorias internas y preservando el texto original de cada nota.
 * El cierre mensual muestra un estado vacio cuando el mes no tiene movimientos confirmados ni un cierre guardado, con opcion de carga manual.
 * La tasa de ahorro deja de mostrarse en Revision, Margen y Semana; los calculos internos se conservan para evaluar estados financieros.
 * El cierre mensual mantiene sus cifras visibles y agrupa la revision del borrador, sus acciones y el detalle historico bajo demanda.

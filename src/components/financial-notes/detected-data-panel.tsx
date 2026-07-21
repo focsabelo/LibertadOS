@@ -121,7 +121,13 @@ function DetectedItemCard({
     !isNoteInvestmentDestination(item.category, investmentDestinationIds);
   const editableType = isEditableNoteType(item.type);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [freedomImpactHelpPinned, setFreedomImpactHelpPinned] = useState(false);
+  const [freedomImpactHelpHovered, setFreedomImpactHelpHovered] =
+    useState(false);
   const detailsId = `detected-item-details-${item.id}`;
+  const freedomImpactHelpId = `freedom-impact-help-${item.id}`;
+  const freedomImpactHelpOpen =
+    freedomImpactHelpPinned || freedomImpactHelpHovered;
   const selectedInvestmentDestination = investmentDestinations.find(
     (destination) => destination.value === item.category,
   );
@@ -371,8 +377,57 @@ function DetectedItemCard({
         </div>
       ) : null}
 
-      <div className="mt-3 rounded-md border border-emerald-100 bg-emerald-50 px-3 py-2 text-xs leading-5 text-emerald-950">
-        {fireImpactLabel}: {formatCurrency(item.currency, item.freedomImpact)}
+      <div className="relative mt-3 rounded-md border border-emerald-100 bg-emerald-50 px-3 py-2 text-xs leading-5 text-emerald-950">
+        <div className="flex items-center gap-1.5">
+          <span className="min-w-0">
+            {fireImpactLabel}: {formatCurrency(item.currency, item.freedomImpact)}
+          </span>
+          <button
+            aria-controls={freedomImpactHelpId}
+            aria-describedby={
+              freedomImpactHelpOpen ? freedomImpactHelpId : undefined
+            }
+            aria-expanded={freedomImpactHelpOpen}
+            aria-label="Qué significa impacto en libertad"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-emerald-800 transition-colors hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700"
+            type="button"
+            onBlur={() => {
+              setFreedomImpactHelpPinned(false);
+              setFreedomImpactHelpHovered(false);
+            }}
+            onClick={() => setFreedomImpactHelpPinned((open) => !open)}
+            onFocus={() => setFreedomImpactHelpHovered(true)}
+            onMouseEnter={() => setFreedomImpactHelpHovered(true)}
+            onMouseLeave={() => setFreedomImpactHelpHovered(false)}
+          >
+            <span
+              aria-hidden="true"
+              className="flex h-4 w-4 items-center justify-center rounded-full border border-current text-[10px] font-bold leading-none"
+            >
+              i
+            </span>
+          </button>
+        </div>
+
+        {freedomImpactHelpOpen ? (
+          <div
+            className="absolute bottom-full left-0 right-0 z-30 mb-2 rounded-md border border-stone-700 bg-stone-950 p-3 text-xs font-normal leading-5 text-white shadow-lg"
+            id={freedomImpactHelpId}
+            role="tooltip"
+          >
+            <p>
+              Este valor estima cuánto capital invertido necesitarías para
+              cubrir este gasto para siempre, usando la regla del 4 %.
+            </p>
+            <p className="mt-1 font-semibold text-emerald-200">
+              {formatCurrency(item.currency, item.amount)} × 25 ={" "}
+              {formatCurrency(item.currency, item.freedomImpact)}.
+            </p>
+            <p className="mt-1 text-stone-300">
+              No significa que ese dinero se descuente ahora de tu patrimonio.
+            </p>
+          </div>
+        ) : null}
       </div>
 
       {item.debt ? <DebtCostPanel debt={item.debt} itemId={item.id} /> : null}

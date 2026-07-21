@@ -69,6 +69,17 @@ assert(
   "detected note cards omit parser confidence labels",
 );
 assert(
+  financialNotesDetectedSource.includes(
+    'aria-label="Qué significa impacto en libertad"',
+  ) &&
+    financialNotesDetectedSource.includes('role="tooltip"') &&
+    financialNotesDetectedSource.includes("onMouseEnter") &&
+    financialNotesDetectedSource.includes(
+      "No significa que ese dinero se descuente ahora de tu patrimonio.",
+    ),
+  "freedom impact should explain its meaning on hover, focus, and click",
+);
+assert(
   lazySectionsSource.includes("dynamic(() =>") &&
     dashboardSource.includes(
       'from "@/components/libertad-dashboard/lazy-sections"',
@@ -227,4 +238,12 @@ assert(
   financialNotesSource.includes("Fecha de los movimientos") &&
     financialNotesSource.includes("updateSelectedNoteMovementDate"),
   "notes should expose one visible movement date above the editor",
+);
+
+assert(
+  financialNotesSource.includes(
+    "const nextNote = createEmptyNote(selectedFolder);",
+  ) &&
+    financialNotesSource.includes("setSelectedNoteId(nextNote.id);"),
+  "confirming a note should select a fresh empty note for the next capture",
 );

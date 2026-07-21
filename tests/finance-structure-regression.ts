@@ -10,6 +10,14 @@ function assert(condition: boolean, message: string) {
 const projectRoot = process.cwd();
 const financeFacadePath = join(projectRoot, "src", "lib", "finance.ts");
 const financeModulesPath = join(projectRoot, "src", "lib", "finance");
+const investmentPolicyPanelPath = join(
+  projectRoot,
+  "src",
+  "components",
+  "libertad-dashboard",
+  "investment-policy-panel.tsx",
+);
+const investmentPolicyPanel = readFileSync(investmentPolicyPanelPath, "utf8");
 const expectedFinanceModules = [
   "types.ts",
   "constants.ts",
@@ -46,4 +54,18 @@ for (const moduleName of expectedFinanceModules) {
 assert(
   financeFacadeLines.length <= 120,
   `src/lib/finance.ts should stay a small public facade, received ${financeFacadeLines.length} non-empty lines`,
+);
+assert(
+  !investmentPolicyPanel.includes("rebalanceTolerancePercent") &&
+    !investmentPolicyPanel.includes("Tolerancia desbalance"),
+  "investment policy UI should not expose imbalance tolerance",
+);
+assert(
+  investmentPolicyPanel.includes("Editar") &&
+    investmentPolicyPanel.includes("editingRuleId") &&
+    investmentPolicyPanel.includes("onRuleTitleChange") &&
+    investmentPolicyPanel.includes("onCustomRuleAdd") &&
+    !investmentPolicyPanel.includes("<PolicyEditor") &&
+    !investmentPolicyPanel.includes("Reglas editables"),
+  "investment policy UI should edit each rule inline without a separate editor",
 );

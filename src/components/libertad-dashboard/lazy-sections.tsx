@@ -44,6 +44,12 @@ export const FireLeversPanel = dynamic(() =>
   ),
   { loading: SectionLoading },
 );
+export const PartialWithdrawalPanel = dynamic(() =>
+  import("@/components/libertad-dashboard/partial-withdrawal-panel").then(
+    (module) => module.PartialWithdrawalPanel,
+  ),
+  { loading: SectionLoading },
+);
 export const MonthlyReviewPanel = dynamic(() =>
   import("@/components/libertad-dashboard/monthly-review-panel").then(
     (module) => module.MonthlyReviewPanel,
@@ -77,6 +83,18 @@ export const WealthAssetsPanel = dynamic(() =>
 export const FixedMonthlyExpensesPanel = dynamic(() =>
   import("@/components/libertad-dashboard/fixed-monthly-expenses-panel").then(
     (module) => module.FixedMonthlyExpensesPanel,
+  ),
+  { loading: SectionLoading },
+);
+export const NotificationSettingsPanel = dynamic(() =>
+  import("@/components/libertad-dashboard/notification-settings-panel").then(
+    (module) => module.NotificationSettingsPanel,
+  ),
+  { loading: SectionLoading },
+);
+export const ApplePaySettingsPanel = dynamic(() =>
+  import("@/components/libertad-dashboard/apple-pay-settings-panel").then(
+    (module) => module.ApplePaySettingsPanel,
   ),
   { loading: SectionLoading },
 );

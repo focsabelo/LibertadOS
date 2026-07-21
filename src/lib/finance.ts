@@ -4,6 +4,7 @@ export * from "./finance/types";
 export * from "./finance/transactions";
 export * from "./finance/fixed-expenses";
 export * from "./finance/fire";
+export * from "./finance/partial-withdrawal";
 export * from "./finance/income-increase";
 export * from "./finance/confirmed-debt-load";
 export * from "./finance/monthly-review";

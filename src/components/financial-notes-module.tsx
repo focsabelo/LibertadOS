@@ -33,6 +33,14 @@ import {
   saveFinancialNoteDraft,
   upsertFinancialNote,
 } from "@/lib/supabase-persistence";
+import {
+  createPendingPurchaseNote,
+  loadPendingPurchases,
+} from "@/lib/pending-purchase-persistence";
+import {
+  pendingPurchaseNoteDraft,
+  type PendingPurchase,
+} from "@/lib/pending-purchases";
 import { fetchDailyUsdQuote } from "@/lib/daily-usd-quote";
 import type { InvestmentDestinationOption } from "@/lib/investment-destinations";
 import {
@@ -45,6 +53,7 @@ import {
   currencyFormatter,
   NOTE_CURRENCIES,
 } from "@/components/financial-notes/presentation";
+import { PendingPurchasesPanel } from "@/components/financial-notes/pending-purchases-panel";
 
 const CONFIRMED_NOTE_DELETE_WARNING =
   "Esta nota ya generó movimientos en el dashboard. Si la borrás, también se eliminarán esos movimientos.";
@@ -130,6 +139,9 @@ export function FinancialNotesModule({
   onTransactionsChange,
 }: FinancialNotesModuleProps) {
   const [notes, setNotes] = useState<FinancialNote[]>([]);
+  const [pendingPurchases, setPendingPurchases] = useState<PendingPurchase[]>([]);
+  const [selectedPendingPurchaseId, setSelectedPendingPurchaseId] = useState("");
+  const [busyPendingPurchaseId, setBusyPendingPurchaseId] = useState("");
   const [selectedFolder, setSelectedFolder] =
     useState<FinancialFolder>("Captura rapida");
   const [selectedNoteId, setSelectedNoteId] = useState("");
@@ -232,8 +244,11 @@ export function FinancialNotesModule({
       }
     });
 
-    loadFinancialNotes(supabase, userId)
-      .then(async (loadedNotes) => {
+    Promise.all([
+      loadFinancialNotes(supabase, userId),
+      loadPendingPurchases(supabase, userId),
+    ])
+      .then(async ([loadedNotes, loadedPendingPurchases]) => {
         if (!isMounted) {
           return;
         }
@@ -250,6 +265,17 @@ export function FinancialNotesModule({
         }
 
         setNotes(quotedNotes);
+        setPendingPurchases(loadedPendingPurchases);
+        const requestedPurchaseId = new URL(
+          window.location.href,
+        ).searchParams.get("pendingPurchase");
+        setSelectedPendingPurchaseId(
+          loadedPendingPurchases.some(
+            (purchase) => purchase.id === requestedPurchaseId,
+          )
+            ? requestedPurchaseId ?? ""
+            : "",
+        );
         setSelectedNoteId(quotedNotes[0]?.id ?? "");
         setHasLoaded(true);
       })
@@ -263,6 +289,18 @@ export function FinancialNotesModule({
       isMounted = false;
     };
   }, [supabase, userId]);
+
+  useEffect(() => {
+    if (!hasLoaded || !selectedPendingPurchaseId) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      document
+        .getElementById(`pending-purchase-${selectedPendingPurchaseId}`)
+        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [hasLoaded, selectedPendingPurchaseId]);
 
   useEffect(() => {
     let isMounted = true;
@@ -310,6 +348,11 @@ export function FinancialNotesModule({
   }, [hasLoaded, selectedNoteId]);
 
   const selectedNote = notes.find((note) => note.id === selectedNoteId);
+  const linkedPendingPurchase = selectedNote
+    ? pendingPurchases.find(
+        (purchase) => purchase.linkedNoteId === selectedNote.id,
+      )
+    : undefined;
   const investmentDestinationIds = useMemo(
     () => investmentDestinations.map((destination) => destination.value),
     [investmentDestinations],
@@ -531,6 +574,69 @@ export function FinancialNotesModule({
     });
   }
 
+  async function registerPendingPurchase(purchase: PendingPurchase) {
+    if (busyPendingPurchaseId) return;
+
+    setBusyPendingPurchaseId(purchase.id);
+    setSelectedPendingPurchaseId(purchase.id);
+    setSaveError("");
+
+    try {
+      if (purchase.linkedNoteId) {
+        const linkedNote = notes.find(
+          (note) => note.id === purchase.linkedNoteId,
+        );
+        if (linkedNote) {
+          setSelectedFolder(linkedNote.folder);
+          setSelectedNoteId(linkedNote.id);
+          setMobileNotesView("editor");
+          requestAnimationFrame(() => editorRef.current?.focus());
+          return;
+        }
+      }
+
+      const draft = pendingPurchaseNoteDraft(
+        purchase,
+        crypto.randomUUID(),
+      );
+      const analyzedDraft: FinancialNote = {
+        ...draft,
+        analysis: analyzeNoteBody(draft.body, draft),
+      };
+      const linkedNoteId = await createPendingPurchaseNote(
+        supabase,
+        userId,
+        purchase.id,
+        analyzedDraft,
+      );
+      const loadedNotes = reanalyzeDraftNotesWithQuote(
+        await loadFinancialNotes(supabase, userId),
+        dailyUsdQuoteRef.current,
+      );
+      const linkedNote = loadedNotes.find((note) => note.id === linkedNoteId);
+
+      if (!linkedNote) {
+        throw new Error("No se pudo abrir la nota vinculada a la compra.");
+      }
+
+      setNotes(loadedNotes);
+      setPendingPurchases((current) =>
+        current.map((item) =>
+          item.id === purchase.id ? { ...item, linkedNoteId } : item,
+        ),
+      );
+      setSelectedFolder(linkedNote.folder);
+      setSelectedNoteId(linkedNote.id);
+      setMobileNotesView("editor");
+      setQuickCaptureOpen(false);
+      requestAnimationFrame(() => editorRef.current?.focus());
+    } catch (error) {
+      setSaveError((error as Error).message);
+    } finally {
+      setBusyPendingPurchaseId("");
+    }
+  }
+
   function createNote(folder = selectedFolder) {
     const note = createEmptyNote(folder);
 
@@ -738,6 +844,15 @@ export function FinancialNotesModule({
     if (confirmedItems.length === 0) {
       return;
     }
+    if (
+      linkedPendingPurchase &&
+      !confirmedItems.some((item) => item.type === "gasto")
+    ) {
+      setSaveError(
+        "Completa un gasto real en esta nota para resolver la compra pendiente.",
+      );
+      return;
+    }
 
     const now = new Date().toISOString();
     const newTransactions = confirmedItems.map((item) => ({
@@ -764,14 +879,32 @@ export function FinancialNotesModule({
         userId,
         updatedNote,
         newTransactions,
+        linkedPendingPurchase
+          ? { pendingPurchaseId: linkedPendingPurchase.id }
+          : {},
       );
+      if (linkedPendingPurchase) {
+        setPendingPurchases((current) =>
+          current.filter((purchase) => purchase.id !== linkedPendingPurchase.id),
+        );
+        setSelectedPendingPurchaseId("");
+        const currentUrl = new URL(window.location.href);
+        currentUrl.searchParams.delete("pendingPurchase");
+        window.history.replaceState({}, "", currentUrl);
+      }
       onTransactionsChange((current) => [...newTransactions, ...current]);
-      setNotes((current) =>
-        current.map((note) =>
+      const nextNote = createEmptyNote(selectedFolder);
+      setNotes((current) => [
+        nextNote,
+        ...current.map((note) =>
           note.id === selectedNote.id ? updatedNote : note,
         ),
-      );
+      ]);
+      setSelectedNoteId(nextNote.id);
+      setMobileNotesView("editor");
+      setQuickCaptureOpen(false);
       setSyncStatus("saved");
+      requestAnimationFrame(() => editorRef.current?.focus());
     } catch (error) {
       setSyncStatus("error");
       setSaveError((error as Error).message);
@@ -855,6 +988,13 @@ export function FinancialNotesModule({
           </p>
         ) : null}
       </div>
+
+      <PendingPurchasesPanel
+        busyPurchaseId={busyPendingPurchaseId}
+        purchases={pendingPurchases}
+        selectedPurchaseId={selectedPendingPurchaseId}
+        onRegister={(purchase) => void registerPendingPurchase(purchase)}
+      />
 
       <nav
         aria-label="Vista de Notas"

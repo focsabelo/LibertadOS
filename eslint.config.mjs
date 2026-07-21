@@ -17,6 +17,7 @@ const eslintConfig = defineConfig([
     ".impeccable/**",
     ".tmp/**",
     ".worktrees/**",
+    "supabase/functions/**",
   ]),
 ]);
 

@@ -1304,7 +1304,6 @@ type PortfolioCase = {
   targetPercent?: number;
   status?: "sobrepeso" | "bajo_peso" | "alineado";
   policyMonthlyContributionTarget?: number;
-  policyRebalanceTolerancePercent?: number;
 };
 
 type WealthRoadmapCase = {
@@ -1501,7 +1500,6 @@ const portfolioCases: PortfolioCase[] = [
     currentSource: "snapshot",
     status: "alineado",
     policyMonthlyContributionTarget: 1800,
-    policyRebalanceTolerancePercent: 5,
   },
   {
     name: "Bot especulacion cuenta como clase de activo derivada",
@@ -1745,6 +1743,19 @@ for (const testCase of portfolioCases) {
   runPortfolioCase(testCase);
 }
 
+assertEqual(
+  DEFAULT_TARGET_PORTFOLIO_SETTINGS.targets.etf_usa,
+  DEFAULT_TARGET_PORTFOLIO_SETTINGS.targets.etf_europa,
+  "La cartera objetivo reparte por igual ETF USA y ETF Europa",
+  "DEFAULT_TARGET_PORTFOLIO_SETTINGS.targets.etf_europa",
+);
+assertEqual(
+  DEFAULT_TARGET_PORTFOLIO_SETTINGS.targets.etf_usa,
+  DEFAULT_TARGET_PORTFOLIO_SETTINGS.targets.emergentes,
+  "La cartera objetivo reparte por igual los tres ETF",
+  "DEFAULT_TARGET_PORTFOLIO_SETTINGS.targets.emergentes",
+);
+
 const normalizedHiddenPortfolio = normalizeTargetPortfolioSettings({
   hiddenAssetClasses: ["oro", "bitcoin", "custom-ignorada"],
 });
@@ -1807,6 +1818,85 @@ assertEqual(
   "policy normalization fills income increase rule",
   "incomeIncreaseRule",
 );
+assertEqual(
+  Object.hasOwn(normalizedPolicy, "rebalanceTolerancePercent"),
+  false,
+  "policy normalization removes the obsolete imbalance tolerance",
+  "rebalanceTolerancePercent",
+);
+
+const customizablePolicy = normalizeInvestmentPolicySettings({
+  ruleTitles: {
+    monthlyContributionTarget: "Aporte automatico mensual",
+    bitcoinRule: "Bitcoin de largo plazo",
+  },
+  customRules: [
+    {
+      id: "liquidez-minima",
+      title: "Liquidez minima",
+      content: "Mantener seis meses de gastos antes de aumentar el riesgo.",
+    },
+  ],
+});
+
+assertEqual(
+  customizablePolicy.ruleTitles.monthlyContributionTarget,
+  "Aporte automatico mensual",
+  "policy normalization preserves edited numeric rule titles",
+  "ruleTitles.monthlyContributionTarget",
+);
+assertEqual(
+  customizablePolicy.ruleTitles.bitcoinRule,
+  "Bitcoin de largo plazo",
+  "policy normalization preserves edited rule titles",
+  "ruleTitles.bitcoinRule",
+);
+assertEqual(
+  customizablePolicy.ruleTitles.goldRule,
+  "Oro",
+  "policy normalization fills missing rule titles",
+  "ruleTitles.goldRule",
+);
+assertEqual(
+  customizablePolicy.customRules[0]?.title,
+  "Liquidez minima",
+  "policy normalization preserves custom rules",
+  "customRules[0].title",
+);
+
+const customizablePolicyAnalysis = analyzeInvestmentPolicy({
+  portfolio: analyzeTargetPortfolio(
+    {
+      ...DEFAULT_TARGET_PORTFOLIO_SETTINGS,
+      policy: customizablePolicy,
+    },
+    [],
+  ),
+});
+
+assertEqual(
+  customizablePolicyAnalysis.rules.find(
+    (rule) => rule.id === "monthly_contribution_target",
+  )?.label,
+  "Aporte automatico mensual",
+  "policy analysis uses edited numeric rule titles",
+  "monthly_contribution_target.label",
+);
+assertEqual(
+  customizablePolicyAnalysis.rules.find((rule) => rule.id === "bitcoin_rule")
+    ?.label,
+  "Bitcoin de largo plazo",
+  "policy analysis uses edited rule titles",
+  "bitcoin_rule.label",
+);
+assertEqual(
+  customizablePolicyAnalysis.rules.find(
+    (rule) => rule.id === "custom_liquidez-minima",
+  )?.detail,
+  "Mantener seis meses de gastos antes de aumentar el riesgo.",
+  "policy analysis includes custom rules",
+  "custom_liquidez-minima.detail",
+);
 
 const basePolicyAnalysis = analyzeInvestmentPolicy({
   portfolio: analyzeTargetPortfolio(DEFAULT_TARGET_PORTFOLIO_SETTINGS, []),
@@ -1836,6 +1926,12 @@ assertIncludes(
   "policy analysis includes 70/20/10 rule",
   "rules",
 );
+assertEqual(
+  basePolicyAnalysis.rules.some((rule) => rule.id === "rebalance_tolerance"),
+  false,
+  "policy analysis excludes the obsolete imbalance tolerance rule",
+  "rules",
+);
 
 const bitcoinHeavyPolicyAnalysis = analyzeInvestmentPolicy({
   portfolio: analyzeTargetPortfolio(
@@ -1844,17 +1940,13 @@ const bitcoinHeavyPolicyAnalysis = analyzeInvestmentPolicy({
   ),
 });
 
-assertIncludes(
-  bitcoinHeavyPolicyAnalysis.rules.map((rule) => rule.id),
-  "rebalance_bitcoin",
-  "bitcoin overweight creates policy warning",
-  "rules",
-);
 assertEqual(
-  bitcoinHeavyPolicyAnalysis.violatedRuleCount > 0,
-  true,
-  "bitcoin overweight is a high-priority policy violation",
-  "violatedRuleCount",
+  bitcoinHeavyPolicyAnalysis.rules.some((rule) =>
+    rule.id.startsWith("rebalance_"),
+  ),
+  false,
+  "portfolio imbalances no longer create tolerance-based policy rules",
+  "rules",
 );
 
 const hotDecisionPolicyContext: InvestmentPolicyDecisionContext = {
@@ -3345,14 +3437,6 @@ function runPortfolioCase(expected: PortfolioCase) {
     );
   }
 
-  if (expected.policyRebalanceTolerancePercent !== undefined) {
-    assertEqual(
-      analysis.policy.rebalanceTolerancePercent,
-      expected.policyRebalanceTolerancePercent,
-      expected.name,
-      "policy.rebalanceTolerancePercent",
-    );
-  }
 }
 
 function runWealthRoadmapCase(expected: WealthRoadmapCase) {

@@ -26,6 +26,7 @@ assertEqual(netflix.monthlyAmount, 15, "monthly amount is inferred");
 assertEqual(netflix.currency, "USD", "currency is inferred");
 assertEqual(netflix.category, "suscripciones", "subscription category is inferred");
 assertEqual(netflix.active, true, "new fixed expenses default to active");
+assertEqual(netflix.dueDay, undefined, "new fixed expenses have no due day by default");
 
 const rent = createFixedMonthlyExpenseDraft("Alquiler apartamento UYU 42000");
 
@@ -64,6 +65,7 @@ const row = fixedMonthlyExpenseToRow(userId, {
   monthlyAmount: 1800,
   currency: "UYU",
   active: false,
+  dueDay: 24,
   note: "Fibra optica",
   createdAt: "2026-06-20T12:00:00.000Z",
   updatedAt: "2026-06-20T12:00:00.000Z",
@@ -72,6 +74,7 @@ const row = fixedMonthlyExpenseToRow(userId, {
 assertEqual(row.user_id, userId, "row carries user_id");
 assertEqual(row.monthly_amount, 1800, "row uses database monthly_amount");
 assertEqual(row.is_active, false, "row uses database active flag");
+assertEqual(row.due_day, 24, "row uses database due day");
 
 const mapped = fixedMonthlyExpenseFromRow({
   id: row.id,
@@ -80,6 +83,7 @@ const mapped = fixedMonthlyExpenseFromRow({
   monthly_amount: row.monthly_amount,
   currency: row.currency,
   is_active: row.is_active,
+  due_day: row.due_day,
   note: row.note,
   created_at: row.created_at,
   updated_at: row.updated_at,
@@ -88,6 +92,14 @@ const mapped = fixedMonthlyExpenseFromRow({
 assertEqual(mapped.monthlyAmount, 1800, "mapped expense restores amount");
 assertEqual(mapped.active, false, "mapped expense restores active flag");
 assertEqual(mapped.note, "Fibra optica", "mapped expense restores note");
+assertEqual(mapped.dueDay, 24, "mapped expense restores due day");
+
+const invalidDueDay = fixedMonthlyExpenseFromRow({
+  ...row,
+  due_day: 45,
+});
+
+assertEqual(invalidDueDay.dueDay, undefined, "invalid stored due days are ignored");
 
 const totals = summarizeActiveFixedExpenses(
   [

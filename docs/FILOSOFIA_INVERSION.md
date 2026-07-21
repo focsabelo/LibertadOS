@@ -12,7 +12,9 @@ El numero de libertad financiera se calcula como 25 veces el gasto anual deseado
 numero de libertad financiera = gasto mensual deseado x 12 x 25
 ```
 
-El objetivo patrimonial de largo plazo es llegar a US$1.000.000.
+El numero de libertad calculado desde el gasto deseado es la meta principal. Por ejemplo, un gasto deseado de US$3.000 mensuales produce un numero de libertad de US$900.000.
+
+US$1.000.000 funciona como meta patrimonial ampliada de seguridad, no como un segundo numero de libertad que compite con la formula x25.
 
 Vivienda, transporte y comida son las palancas principales del gasto. Bajo la regla x25, reducir US$1 de gasto anual reduce US$25 del numero de libertad financiera; si el ahorro es mensual y permanente, el impacto anualizado debe calcularse como `ahorro mensual x 12 x 25`.
 
@@ -24,10 +26,10 @@ Los hitos de patrimonio deben respetar esta secuencia:
 2. Usar esos US$50.000 como garantia, no pignoracion, para comprar un inmueble apalancado, incluyendo la estrategia de Seccion 8 si aplica.
 3. Seguir invirtiendo aproximadamente US$250 mensuales.
 4. Comprar mas inmuebles hasta llegar a un minimo de 5 propiedades.
-5. Llegar a US$500.000 en capital de inversiones, medido contra capital invertido o productivo, no contra patrimonio neto total.
-6. Continuar hasta el objetivo de US$1.000.000 de patrimonio neto.
+5. Llegar a US$500.000 de patrimonio neto confirmado y habilitar la evaluacion de un retiro parcial.
+6. Continuar hasta la meta ampliada de US$1.000.000 de patrimonio neto.
 
-El retiro parcial no debe ser un hito base del roadmap. Si se evalua mas adelante, debe aparecer como decision o simulacion de flujo, no como permiso automatico para retirar capital.
+Al llegar a US$500.000, el retiro parcial debe aparecer como simulacion de flujo, nunca como permiso automatico para retirar capital. El escenario base puede mostrar un 5% anual del capital invertido y una reinversion del 20% del ingreso laboral, siempre editables y sujetos a confirmacion explicita como regla personal. El 5% no debe presentarse como una tasa segura o recomendada.
 
 La app debe separar siempre progreso real de simulaciones. Los hitos no deben presentarse como promesas de rentabilidad.
 

@@ -3,6 +3,11 @@
 import { useMemo, useState } from "react";
 import { currencyFormatter } from "@/components/libertad-dashboard/formatting";
 import { MetricCard } from "@/components/libertad-dashboard/shared-components";
+import type { ConfirmedFinancialTransaction } from "@/lib/financial-notes";
+import {
+  buildMonthlyExcelReport,
+  downloadMonthlyExcelReport,
+} from "@/lib/monthly-excel-export";
 import {
   compareMonthlyFinancialClosures,
   isMonthClosable,
@@ -16,6 +21,7 @@ type Props = {
   hasMonthData: boolean;
   savedClosure?: MonthlyFinancialClosure;
   previousClosure?: MonthlyFinancialClosure;
+  transactions: ConfirmedFinancialTransaction[];
   busy: boolean;
   error: string;
   onMonthChange: (monthKey: string) => void;
@@ -62,6 +68,7 @@ export function MonthlyFinancialClosurePanel({
   hasMonthData,
   savedClosure,
   previousClosure,
+  transactions,
   busy,
   error,
   onMonthChange,
@@ -76,6 +83,8 @@ export function MonthlyFinancialClosurePanel({
     useState<ConfirmationAction>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [manualEntryOpen, setManualEntryOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
   const reviewId = `monthly-closure-review-${selectedMonthKey}`;
 
   const isClosed = savedClosure?.status === "closed";
@@ -135,6 +144,27 @@ export function MonthlyFinancialClosurePanel({
     }
   }
 
+  async function exportMonthlyExcel() {
+    setExporting(true);
+    setExportError("");
+
+    try {
+      await downloadMonthlyExcelReport(
+        buildMonthlyExcelReport({
+          monthKey: selectedMonthKey,
+          closure: workingClosure,
+          transactions,
+        }),
+      );
+    } catch {
+      setExportError(
+        "No pudimos generar el Excel. Intentá nuevamente en unos segundos.",
+      );
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <section className="libertad-surface rounded-lg p-5 sm:p-6">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
@@ -171,16 +201,29 @@ export function MonthlyFinancialClosurePanel({
           </p>
         </div>
 
-        <label className="grid min-w-48 gap-1 text-sm font-medium text-stone-700">
-          Mes a revisar
-          <input
-            className="min-h-11 rounded-md border border-stone-300 bg-white px-3 text-stone-950 outline-none transition-colors focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15"
-            max={currentMonthKey()}
-            type="month"
-            value={selectedMonthKey}
-            onChange={(event) => onMonthChange(event.target.value)}
-          />
-        </label>
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-end lg:w-auto">
+          <label className="grid min-w-48 flex-1 gap-1 text-sm font-medium text-stone-700">
+            Mes a revisar
+            <input
+              className="min-h-11 rounded-md border border-stone-300 bg-white px-3 text-stone-950 outline-none transition-colors focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15"
+              max={currentMonthKey()}
+              type="month"
+              value={selectedMonthKey}
+              onChange={(event) => {
+                setExportError("");
+                onMonthChange(event.target.value);
+              }}
+            />
+          </label>
+          <button
+            className="min-h-11 rounded-md border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={!showClosureContent || exporting}
+            type="button"
+            onClick={exportMonthlyExcel}
+          >
+            {exporting ? "Generando…" : "Exportar Excel"}
+          </button>
+        </div>
       </div>
 
       {showClosureContent ? (
@@ -398,6 +441,15 @@ export function MonthlyFinancialClosurePanel({
           role="alert"
         >
           {error}
+        </p>
+      ) : null}
+
+      {exportError ? (
+        <p
+          className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm leading-6 text-red-900"
+          role="alert"
+        >
+          {exportError}
         </p>
       ) : null}
 

@@ -1,7 +1,14 @@
+import { existsSync, readFileSync } from "node:fs";
 import {
   confirmedTransactionsSummary,
   freedomNumber,
 } from "../src/lib/finance";
+
+function assert(condition: unknown, message: string): asserts condition {
+  if (!condition) {
+    throw new Error(message);
+  }
+}
 
 function assertEqual<T>(actual: T, expected: T, message: string) {
   if (actual !== expected) {
@@ -47,4 +54,33 @@ assertEqual(
   summary.confirmedFireNumber,
   freedomNumber(120),
   "active fixed expenses increase confirmed FIRE number",
+);
+
+const partialWithdrawalPanelPath =
+  "src/components/libertad-dashboard/partial-withdrawal-panel.tsx";
+const partialWithdrawalPanelSource = existsSync(partialWithdrawalPanelPath)
+  ? readFileSync(partialWithdrawalPanelPath, "utf8")
+  : "";
+const dashboardSource = readFileSync(
+  "src/components/libertad-dashboard.tsx",
+  "utf8",
+);
+const lazySectionsSource = readFileSync(
+  "src/components/libertad-dashboard/lazy-sections.tsx",
+  "utf8",
+);
+
+assert(
+  partialWithdrawalPanelSource.includes("Simulador de retiro parcial") &&
+    partialWithdrawalPanelSource.includes("Meta ampliada") &&
+    partialWithdrawalPanelSource.includes("Activar como regla de Politica") &&
+    partialWithdrawalPanelSource.includes("rentabilidad futura") &&
+    partialWithdrawalPanelSource.includes("no crea movimientos"),
+  "partial-withdrawal panel should expose the safe simulation and explicit policy activation",
+);
+assert(
+  dashboardSource.includes("<PartialWithdrawalPanel") &&
+    dashboardSource.includes("activatePartialWithdrawalPolicy") &&
+    lazySectionsSource.includes("partial-withdrawal-panel"),
+  "Libertad should lazy-load and connect the partial-withdrawal simulator",
 );

@@ -229,9 +229,9 @@ function PercentField({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="grid gap-2">
+    <label className="grid min-w-0 gap-2">
       <span className="text-xs font-semibold text-stone-600">{label}</span>
-      <div className={inputShellClass}>
+      <div className={`${inputShellClass} min-w-0 w-full`}>
         <input
           className={inputClass}
           inputMode="decimal"

@@ -494,11 +494,13 @@ Crear `.env.local` en la raiz del proyecto:
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=https://tu-proyecto.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=tu-anon-key
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=tu-clave-publica-vapid
 ```
 
 Reglas:
 
 - usar solo `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` en codigo de cliente;
+- exponer al cliente solo `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, nunca la clave VAPID privada;
 - no poner `service_role` en el frontend;
 - no commitear `.env`, `.env.local`, secretos, API keys privadas o credenciales reales;
 - mantener `.env.example` sin valores reales.
@@ -515,6 +517,7 @@ Variables necesarias:
 
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `NEXT_PUBLIC_VAPID_PUBLIC_KEY`
 
 Aplicarlas al entorno correspondiente (`Production`, `Preview` y/o `Development`) y redeployar para que Next.js lea los valores nuevos.
 
@@ -540,6 +543,10 @@ Las migraciones estan en `supabase/migrations`:
 - `20260621180000_add_confirmed_transaction_usd_conversion.sql`
 - `20260705120000_create_monthly_financial_closures.sql`
 - `20260705130000_add_financial_note_movement_date.sql`
+- `20260706120000_create_life_wheel.sql`
+- `20260706130000_create_annual_goals.sql`
+- `20260721130000_create_push_notifications.sql`
+- `20260721150000_create_pending_apple_pay_purchases.sql`
 
 Para ejecutarlas manualmente:
 
@@ -552,6 +559,140 @@ Para ejecutarlas manualmente:
 7. Recargar la app.
 
 Si se agrega una migracion nueva, tambien hay que ejecutarla en Supabase.
+
+## Notificaciones Push
+
+Libertad OS usa Web Push estandar, no un proveedor externo. La app instalada
+recibe avisos aunque este cerrada mediante un service worker; Supabase Cron
+invoca una Edge Function que evalua acciones pendientes y envia con VAPID.
+
+### Requisitos
+
+- La aplicacion debe estar desplegada con HTTPS.
+- En iPhone se requiere iOS 16.4 o posterior y agregar Libertad OS a la pantalla
+  de inicio antes de solicitar el permiso.
+- En Android se recomienda instalar la PWA desde el menu del navegador.
+- El permiso se solicita desde `Configuracion -> Notificaciones` al tocar
+  `Activar notificaciones`.
+
+### 1. Generar VAPID
+
+Generar el par una sola vez en un entorno seguro:
+
+```bash
+npx web-push generate-vapid-keys
+```
+
+Configurar la clave publica como `NEXT_PUBLIC_VAPID_PUBLIC_KEY` en Vercel. No
+guardar la clave privada en `.env.example`, Git ni variables `NEXT_PUBLIC_*`.
+
+### 2. Configurar secretos de la Edge Function
+
+Con la CLI de Supabase vinculada al proyecto:
+
+```bash
+supabase secrets set VAPID_PUBLIC_KEY=clave-publica
+supabase secrets set VAPID_PRIVATE_KEY=clave-privada
+supabase secrets set VAPID_SUBJECT=mailto:tu-email@example.com
+supabase secrets set PUSH_CRON_SECRET=secreto-largo-aleatorio
+```
+
+Supabase proporciona automaticamente `SUPABASE_URL`, `SUPABASE_ANON_KEY` y
+`SUPABASE_SERVICE_ROLE_KEY` dentro de la Edge Function.
+
+### 3. Configurar Vault para Cron
+
+En Supabase SQL Editor, sustituir solo los valores de ejemplo:
+
+```sql
+select vault.create_secret(
+  'https://tu-project-ref.supabase.co',
+  'project_url'
+);
+
+select vault.create_secret(
+  'tu-supabase-publishable-key',
+  'publishable_key'
+);
+
+select vault.create_secret(
+  'el-mismo-secreto-largo-aleatorio',
+  'push_cron_secret'
+);
+```
+
+Los nombres `project_url`, `publishable_key` y `push_cron_secret` deben
+coincidir exactamente con la migracion.
+
+### 4. Aplicar esquema y desplegar
+
+Ejecutar en Supabase SQL Editor:
+
+```text
+supabase/migrations/20260721130000_create_push_notifications.sql
+supabase/migrations/20260721150000_create_pending_apple_pay_purchases.sql
+```
+
+Luego desplegar la funcion:
+
+```bash
+supabase functions deploy manage-apple-pay-key --no-verify-jwt
+supabase functions deploy apple-pay-webhook --no-verify-jwt
+supabase functions deploy send-push-reminders --no-verify-jwt
+```
+
+La funcion no queda abierta: valida manualmente la sesion del usuario para
+pruebas y `x-cron-secret` para ejecuciones programadas.
+
+### 5. Verificar Cron y dispositivos
+
+Confirmar que el trabajo se ejecuta cada cinco minutos (`*/5 * * * *`) y
+revisar sus ultimas ejecuciones:
+
+```sql
+select jobid, jobname, schedule, active
+from cron.job
+where jobname = 'libertad-push-reminders';
+
+select status, return_message, start_time, end_time
+from cron.job_run_details
+order by start_time desc
+limit 20;
+```
+
+Prueba final:
+
+1. Desplegar Vercel con `NEXT_PUBLIC_VAPID_PUBLIC_KEY`.
+2. Instalar Libertad OS en un iPhone y un Android.
+3. Iniciar sesion y activar notificaciones en cada dispositivo.
+4. Usar `Enviar notificacion de prueba`.
+5. Cerrar la app y confirmar la llegada en ambos dispositivos.
+
+La pantalla bloqueada solo recibe un resumen de acciones pendientes. No se
+envian montos, patrimonio, nombres de notas ni texto financiero privado.
+
+### 6. Conectar el Atajo de Apple Pay
+
+Despues de aplicar la migracion y desplegar las tres Edge Functions:
+
+1. Abrir `Configuracion -> Apple Pay` en Libertad OS.
+2. Tocar `Generar clave` y copiar la URL y la clave. La clave se muestra una
+   sola vez y no debe compartirse.
+3. En Atajos, crear una automatizacion personal para una transaccion de Apple
+   Pay y elegir ejecucion inmediata.
+4. Agregar `Generar UUID` y obtener la fecha actual en formato ISO 8601.
+5. Agregar `Obtener contenido de URL`, usar metodo `POST` y enviar un cuerpo
+   JSON con `event_id` y `occurred_at`.
+6. Agregar el encabezado `Authorization` con valor `Bearer <clave>`.
+
+El Atajo realiza una unica solicitud por pago. `amount`, `currency` y
+`merchant` pueden omitirse. Libertad OS crea la compra pendiente, recuerda
+cada dos horas entre las 08:00 y las 00:00 de Montevideo y detiene los avisos
+solo cuando el gasto de la nota vinculada se confirma.
+
+Para revocar un iPhone perdido o una clave expuesta, usar `Revocar clave` o
+`Reemplazar clave` en el mismo panel. La clave anterior deja de funcionar de
+inmediato.
 
 ## Comandos De Verificacion
 

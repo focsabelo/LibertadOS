@@ -241,6 +241,7 @@ function FixedExpenseListRow({
           <span className="libertad-number font-semibold text-stone-900">
             {formatCurrencyAmount(expense.currency, expense.monthlyAmount)}
           </span>
+          {expense.dueDay ? ` - vence el dia ${expense.dueDay}` : ""}
         </p>
         {expense.note ? (
           <p className="mt-1 line-clamp-2 text-xs leading-5 text-stone-500">
@@ -372,6 +373,30 @@ function FixedExpenseEditRow({
               </option>
             ))}
           </select>
+        </label>
+        <label className="grid gap-2">
+          <span className="text-sm font-medium text-stone-700">
+            Dia de vencimiento
+          </span>
+          <input
+            autoComplete="off"
+            className="libertad-field h-11 rounded-md px-3 text-sm font-semibold text-stone-950"
+            inputMode="numeric"
+            max="31"
+            min="1"
+            name={`fixed-expense-due-day-${expense.id}`}
+            placeholder="Sin aviso"
+            type="number"
+            value={draft.dueDay ?? ""}
+            onChange={(event) =>
+              onChange({
+                ...draft,
+                dueDay: event.target.value
+                  ? Math.min(31, Math.max(1, Number(event.target.value)))
+                  : undefined,
+              })
+            }
+          />
         </label>
       </div>
 

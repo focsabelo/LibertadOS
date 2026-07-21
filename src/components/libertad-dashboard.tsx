@@ -61,10 +61,14 @@ import {
   normalizeBotOpera24hsInvestment,
   normalizeOwnedBusinesses,
   normalizeTargetPortfolioSettings,
+  PARTIAL_WITHDRAWAL_POLICY_RULE_ID,
   toMonthKey,
+  upsertPartialWithdrawalPolicyRule,
   type BotOpera24hsInvestment,
   type FreedomInputs,
   type IncomeIncreaseRuleSettings,
+  type InvestmentPolicyCustomRule,
+  type InvestmentPolicyRuleKey,
   type InvestmentPolicySettings,
   type OwnedBusiness,
   type PortfolioAssetClass,
@@ -101,6 +105,7 @@ import {
 } from "@/lib/supabase-persistence";
 import { fetchDailyUsdQuote } from "@/lib/daily-usd-quote";
 import {
+  ApplePaySettingsPanel,
   FinancialMarginPanel,
   FinancialNotesModule,
   FireLeversPanel,
@@ -110,7 +115,9 @@ import {
   LifeWheelPanel,
   MonthlyFinancialClosurePanel,
   MonthlyReviewPanel,
+  NotificationSettingsPanel,
   OwnedBusinessesPanel,
+  PartialWithdrawalPanel,
   TargetPortfolioPanel,
   WealthAssetsPanel,
   WealthRoadmapPanel,
@@ -203,6 +210,14 @@ function nextBotOperaMonth(month?: string) {
   const nextMonth = new Date(Date.UTC(year, monthNumber, 1));
 
   return nextMonth.toISOString().slice(0, 7);
+}
+
+function createInvestmentPolicyRuleId() {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return crypto.randomUUID();
+  }
+
+  return `regla-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 const mainNavigationModules = primaryModules.filter(
@@ -863,7 +878,6 @@ export function LibertadDashboard() {
     const numericFields: (keyof InvestmentPolicySettings)[] = [
       "monthlyContributionTarget",
       "salaryInvestmentPercent",
-      "rebalanceTolerancePercent",
     ];
     const nextValue = numericFields.includes(key)
       ? Number.isFinite(Number(value))
@@ -884,6 +898,97 @@ export function LibertadDashboard() {
 
   function markInvestmentPolicyReviewed() {
     updateInvestmentPolicy("lastReviewedAt", new Date().toISOString());
+  }
+
+  function updateInvestmentPolicyRuleTitle(
+    key: InvestmentPolicyRuleKey,
+    value: string,
+  ) {
+    setPortfolioSettings((current) =>
+      normalizeTargetPortfolioSettings({
+        ...current,
+        policy: {
+          ...current.policy,
+          ruleTitles: {
+            ...current.policy.ruleTitles,
+            [key]: value,
+          },
+        },
+      }),
+    );
+  }
+
+  function addInvestmentPolicyCustomRule() {
+    const id = createInvestmentPolicyRuleId();
+
+    setPortfolioSettings((current) =>
+      normalizeTargetPortfolioSettings({
+        ...current,
+        policy: {
+          ...current.policy,
+          customRules: [
+            ...current.policy.customRules,
+            {
+              id,
+              title: "Nueva regla",
+              content: "",
+            },
+          ],
+        },
+      }),
+    );
+
+    return id;
+  }
+
+  function updateInvestmentPolicyCustomRule(
+    id: string,
+    key: keyof Pick<InvestmentPolicyCustomRule, "title" | "content">,
+    value: string,
+  ) {
+    setPortfolioSettings((current) =>
+      normalizeTargetPortfolioSettings({
+        ...current,
+        policy: {
+          ...current.policy,
+          customRules: current.policy.customRules.map((rule) =>
+            rule.id === id ? { ...rule, [key]: value } : rule,
+          ),
+        },
+      }),
+    );
+  }
+
+  function removeInvestmentPolicyCustomRule(id: string) {
+    setPortfolioSettings((current) =>
+      normalizeTargetPortfolioSettings({
+        ...current,
+        policy: {
+          ...current.policy,
+          customRules: current.policy.customRules.filter(
+            (rule) => rule.id !== id,
+          ),
+        },
+      }),
+    );
+  }
+
+  function activatePartialWithdrawalPolicy(
+    annualWithdrawalPercent: number,
+    workReinvestmentPercent: number,
+  ) {
+    setPortfolioSettings((current) =>
+      normalizeTargetPortfolioSettings({
+        ...current,
+        policy: {
+          ...current.policy,
+          customRules: upsertPartialWithdrawalPolicyRule(
+            current.policy.customRules,
+            { annualWithdrawalPercent, workReinvestmentPercent },
+          ),
+        },
+      }),
+    );
   }
 
   function updateBotOperaField(
@@ -1102,6 +1207,7 @@ export function LibertadDashboard() {
       monthlyAmount: expense.monthlyAmount,
       currency: expense.currency,
       active: expense.active,
+      dueDay: expense.dueDay,
       note: expense.note,
     });
     setFixedExpenseError("");
@@ -1727,8 +1833,12 @@ export function LibertadDashboard() {
               <InvestmentPolicyPanel
                 portfolio={targetPortfolio}
                 policy={targetPortfolio.policy}
+                onCustomRuleAdd={addInvestmentPolicyCustomRule}
+                onCustomRuleChange={updateInvestmentPolicyCustomRule}
+                onCustomRuleRemove={removeInvestmentPolicyCustomRule}
                 onMarkReviewed={markInvestmentPolicyReviewed}
                 onPolicyChange={updateInvestmentPolicy}
+                onRuleTitleChange={updateInvestmentPolicyRuleTitle}
               />
               <IncomeIncreasePanel
                 analysis={incomeIncreaseAnalysis}
@@ -1839,6 +1949,16 @@ export function LibertadDashboard() {
                 </div>
               </section>
 
+              <PartialWithdrawalPanel
+                investedCapital={effectiveInputs.investedCapital}
+                monthlyWorkIncome={effectiveInputs.estimatedMonthlyIncome}
+                netWorth={effectiveInputs.netWorth}
+                policyActive={targetPortfolio.policy.customRules.some(
+                  (rule) => rule.id === PARTIAL_WITHDRAWAL_POLICY_RULE_ID,
+                )}
+                onActivatePolicy={activatePartialWithdrawalPolicy}
+              />
+
               <FireLeversPanel summary={transactionSummary} />
             </section>
           ) : null}
@@ -1865,6 +1985,7 @@ export function LibertadDashboard() {
                 previousClosure={previousMonthlyClosure}
                 savedClosure={selectedMonthlyClosure}
                 selectedMonthKey={selectedClosureMonth}
+                transactions={confirmedTransactions}
                 onClose={handleCloseMonthlyClosure}
                 onMonthChange={(monthKey) => {
                   if (/^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey)) {
@@ -1892,6 +2013,8 @@ export function LibertadDashboard() {
 
           {activeSection === "configuracion" ? (
             <>
+              <NotificationSettingsPanel supabase={supabase} userId={userId} />
+              <ApplePaySettingsPanel supabase={supabase} />
               <section className="libertad-surface rounded-lg p-5 sm:p-6">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div className="max-w-3xl">

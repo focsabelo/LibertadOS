@@ -35,6 +35,7 @@ export type FixedMonthlyExpense = {
   monthlyAmount: number;
   currency: FixedMonthlyExpenseCurrency;
   active: boolean;
+  dueDay?: number;
   note: string;
   createdAt: string;
   updatedAt: string;
@@ -126,6 +127,7 @@ export function createFixedMonthlyExpenseDraft(
     monthlyAmount,
     currency,
     active: true,
+    dueDay: undefined,
     note: "",
   };
 }
@@ -154,6 +156,7 @@ export function fixedMonthlyExpenseDraftToRow(
     monthly_amount: normalized.monthlyAmount,
     currency: normalized.currency,
     is_active: normalized.active,
+    due_day: normalized.dueDay ?? null,
     note: normalized.note,
   };
 }
@@ -169,6 +172,7 @@ export function fixedMonthlyExpenseFromRow(row: JsonRecord): FixedMonthlyExpense
     monthlyAmount: normalizeAmount(Number(row.monthly_amount ?? 0)),
     currency: normalizeCurrency(String(row.currency ?? "")),
     active: Boolean(row.is_active),
+    dueDay: normalizeDueDay(row.due_day),
     note: String(row.note ?? ""),
     createdAt,
     updatedAt,
@@ -250,6 +254,7 @@ export function normalizeFixedMonthlyExpenseDraft(
     monthlyAmount: normalizeAmount(expense.monthlyAmount),
     currency: normalizeCurrency(expense.currency),
     active: Boolean(expense.active),
+    dueDay: normalizeDueDay(expense.dueDay),
     note: expense.note.trim(),
   };
 }
@@ -334,6 +339,11 @@ function normalizeCurrency(currency?: string) {
 
 function normalizeAmount(amount: number) {
   return Number.isFinite(amount) ? Math.max(0, amount) : 0;
+}
+
+function normalizeDueDay(value: unknown) {
+  const day = Number(value);
+  return Number.isInteger(day) && day >= 1 && day <= 31 ? day : undefined;
 }
 
 function roundToTwo(amount: number) {

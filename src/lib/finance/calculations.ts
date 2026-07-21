@@ -15,7 +15,10 @@ import type {
   TargetPortfolioSettings,
   TargetPortfolioSettingsInput,
   PolicyChangeFriction,
+  InvestmentPolicyCustomRule,
+  InvestmentPolicyRuleKey,
   InvestmentPolicySettings,
+  InvestmentPolicySettingsInput,
   InvestmentPolicyRuleStatus,
   InvestmentPolicyWarning,
   InvestmentPolicyDecisionContext,
@@ -373,7 +376,7 @@ export function analyzeInvestmentPolicy({
   addRule(
     policyNumberRule(
       "monthly_contribution_target",
-      "Aporte mensual objetivo",
+      policyRuleLabel(policy, "monthlyContributionTarget"),
       policy.monthlyContributionTarget,
       "Definir un aporte mensual objetivo.",
     ),
@@ -381,23 +384,15 @@ export function analyzeInvestmentPolicy({
   addRule(
     policyNumberRule(
       "salary_investment_percent",
-      "Porcentaje de salario",
+      policyRuleLabel(policy, "salaryInvestmentPercent"),
       policy.salaryInvestmentPercent,
       "Definir que parte del ingreso se invierte.",
     ),
   );
   addRule(
-    policyNumberRule(
-      "rebalance_tolerance",
-      "Tolerancia de rebalanceo",
-      policy.rebalanceTolerancePercent,
-      "Definir tolerancia antes de rebalancear.",
-    ),
-  );
-  addRule(
     policyTextRule(
       "automatic_investment_rule",
-      "Inversion automatica",
+      policyRuleLabel(policy, "automaticInvestmentRule"),
       policy.automaticInvestmentRule,
       "Escribir regla para invertir sin depender de motivacion.",
     ),
@@ -405,7 +400,7 @@ export function analyzeInvestmentPolicy({
   addRule(
     policyTextRule(
       "index_core_rule",
-      "Indices primero",
+      policyRuleLabel(policy, "indexCoreRule"),
       policy.indexCoreRule,
       "Escribir regla para priorizar cartera indexada simple.",
     ),
@@ -413,7 +408,7 @@ export function analyzeInvestmentPolicy({
   addRule(
     policyTextRule(
       "income_increase_rule",
-      "Aumentos 70/20/10",
+      policyRuleLabel(policy, "incomeIncreaseRule"),
       policy.incomeIncreaseRule,
       "Escribir regla para aumentos de ingreso.",
     ),
@@ -421,7 +416,7 @@ export function analyzeInvestmentPolicy({
   addRule(
     policyTextRule(
       "weekly_review_rule",
-      "Revision semanal",
+      policyRuleLabel(policy, "weeklyReviewRule"),
       policy.weeklyReviewRule,
       "Escribir regla de revision semanal.",
     ),
@@ -429,7 +424,7 @@ export function analyzeInvestmentPolicy({
   addRule(
     policyTextRule(
       "drawdown_rule",
-      "Caidas fuertes",
+      policyRuleLabel(policy, "drawdownRule"),
       policy.drawdownRule,
       "Escribir regla ante caidas fuertes.",
     ),
@@ -437,7 +432,7 @@ export function analyzeInvestmentPolicy({
   addRule(
     policyTextRule(
       "strong_rally_rule",
-      "Subidas fuertes",
+      policyRuleLabel(policy, "strongRallyRule"),
       policy.strongRallyRule,
       "Escribir regla ante subidas fuertes.",
     ),
@@ -445,7 +440,7 @@ export function analyzeInvestmentPolicy({
   addRule(
     policyTextRule(
       "bitcoin_rule",
-      "Bitcoin",
+      policyRuleLabel(policy, "bitcoinRule"),
       policy.bitcoinRule,
       "Escribir regla para BTC.",
     ),
@@ -453,7 +448,7 @@ export function analyzeInvestmentPolicy({
   addRule(
     policyTextRule(
       "gold_rule",
-      "Oro",
+      policyRuleLabel(policy, "goldRule"),
       policy.goldRule,
       "Escribir regla para oro.",
     ),
@@ -461,7 +456,7 @@ export function analyzeInvestmentPolicy({
   addRule(
     policyTextRule(
       "individual_stocks_rule",
-      "Acciones individuales",
+      policyRuleLabel(policy, "individualStocksRule"),
       policy.individualStocksRule,
       "Escribir regla para acciones individuales.",
     ),
@@ -469,7 +464,7 @@ export function analyzeInvestmentPolicy({
   addRule(
     policyTextRule(
       "real_estate_rule",
-      "Inmuebles",
+      policyRuleLabel(policy, "realEstateRule"),
       policy.realEstateRule,
       "Escribir regla para inmuebles.",
     ),
@@ -477,25 +472,14 @@ export function analyzeInvestmentPolicy({
   addRule(
     policyTextRule(
       "no_touch_rule",
-      "No tocar el plan",
+      policyRuleLabel(policy, "noTouchRule"),
       policy.noTouchRule,
       "Escribir regla para no cambiar el plan en caliente.",
     ),
   );
 
-  if (portfolio.totalCurrentAmount > 0) {
-    for (const asset of portfolio.assets) {
-      if (Math.abs(asset.imbalancePercent) <= policy.rebalanceTolerancePercent) {
-        continue;
-      }
-
-      addRule({
-        id: `rebalance_${asset.assetClass}`,
-        label: `Desbalance ${asset.label}`,
-        status: asset.assetClass === "bitcoin" ? "violada" : "advertencia",
-        detail: `${asset.label} esta fuera de la tolerancia definida.`,
-      });
-    }
+  for (const customRule of policy.customRules) {
+    addRule(policyCustomRule(customRule));
   }
 
   if (decisionHasImpulse(decision)) {
@@ -672,7 +656,7 @@ function normalizeTargetPortfolioCustomAssets(
 }
 
 export function normalizeInvestmentPolicySettings(
-  settings: Partial<InvestmentPolicySettings> = {},
+  settings: InvestmentPolicySettingsInput = {},
 ): InvestmentPolicySettings {
   const defaultPolicy = DEFAULT_TARGET_PORTFOLIO_SETTINGS
     .policy as InvestmentPolicySettings;
@@ -707,10 +691,6 @@ export function normalizeInvestmentPolicySettings(
     ),
     salaryInvestmentPercent: clampPercent(
       settings.salaryInvestmentPercent ?? defaultPolicy.salaryInvestmentPercent,
-    ),
-    rebalanceTolerancePercent: clampPercent(
-      settings.rebalanceTolerancePercent ??
-        defaultPolicy.rebalanceTolerancePercent,
     ),
     rebalanceFrequency,
     automaticInvestmentRule: normalizeTextSetting(
@@ -755,9 +735,64 @@ export function normalizeInvestmentPolicySettings(
       settings.noTouchRule,
       defaultPolicy.noTouchRule,
     ),
+    ruleTitles: normalizeInvestmentPolicyRuleTitles(
+      settings.ruleTitles,
+      defaultPolicy.ruleTitles,
+    ),
+    customRules: normalizeInvestmentPolicyCustomRules(settings.customRules),
     lastReviewedAt: normalizeOptionalDate(settings.lastReviewedAt),
     changeFriction,
   };
+}
+
+function normalizeInvestmentPolicyRuleTitles(
+  titles: Partial<Record<InvestmentPolicyRuleKey, string>> | undefined,
+  defaults: Record<InvestmentPolicyRuleKey, string>,
+) {
+  const normalized = { ...defaults };
+
+  for (const key of Object.keys(defaults) as InvestmentPolicyRuleKey[]) {
+    if (typeof titles?.[key] === "string") {
+      normalized[key] = titles[key];
+    }
+  }
+
+  return normalized;
+}
+
+function normalizeInvestmentPolicyCustomRules(value: unknown) {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  const usedIds = new Set<string>();
+
+  return value.flatMap((candidate, index): InvestmentPolicyCustomRule[] => {
+    if (!candidate || typeof candidate !== "object") {
+      return [];
+    }
+
+    const rule = candidate as Partial<InvestmentPolicyCustomRule>;
+    const rawId = typeof rule.id === "string" ? rule.id.trim() : "";
+    const baseId = rawId || `regla-${index + 1}`;
+    let id = baseId;
+    let suffix = 2;
+
+    while (usedIds.has(id)) {
+      id = `${baseId}-${suffix}`;
+      suffix += 1;
+    }
+
+    usedIds.add(id);
+
+    return [
+      {
+        id,
+        title: typeof rule.title === "string" ? rule.title : "",
+        content: typeof rule.content === "string" ? rule.content : "",
+      },
+    ];
+  });
 }
 
 function policyNumberRule(
@@ -782,6 +817,43 @@ function policyTextRule(
   return normalizedValue.length > 0
     ? { id, label, status: "alineada", detail: normalizedValue }
     : { id, label, status: "violada", detail: missing };
+}
+
+function policyRuleLabel(
+  policy: InvestmentPolicySettings,
+  key: InvestmentPolicyRuleKey,
+) {
+  return policy.ruleTitles[key].trim() || "Regla sin titulo";
+}
+
+function policyCustomRule(
+  rule: InvestmentPolicyCustomRule,
+): InvestmentPolicyRuleStatus {
+  const title = rule.title.trim();
+  const content = rule.content.trim();
+
+  if (!title) {
+    return {
+      id: `custom_${rule.id}`,
+      label: "Regla sin titulo",
+      status: "violada",
+      detail: "Escribir un titulo para esta regla.",
+    };
+  }
+
+  return content
+    ? {
+        id: `custom_${rule.id}`,
+        label: title,
+        status: "alineada",
+        detail: content,
+      }
+    : {
+        id: `custom_${rule.id}`,
+        label: title,
+        status: "violada",
+        detail: "Completar el contenido de esta regla.",
+      };
 }
 
 function decisionHasImpulse(decision?: InvestmentPolicyDecisionContext) {

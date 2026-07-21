@@ -1167,14 +1167,16 @@ function LifeWheelLoading() {
 }
 
 function SaveStateLabel({ state }: { state: SaveState }) {
+  if (state === "idle") {
+    return null;
+  }
+
   const label =
     state === "saving"
       ? "Guardando…"
       : state === "saved"
         ? "Guardado"
-        : state === "error"
-          ? "Sin sincronizar"
-          : "Sin cambios";
+        : "Sin sincronizar";
 
   return (
     <span

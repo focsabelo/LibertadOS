@@ -1,5 +1,8 @@
 import { buildPortfolioAllocationModel } from "../src/components/libertad-dashboard/portfolio-allocation-model";
-import type { TargetPortfolioAnalysis } from "../src/lib/finance";
+import {
+  DEFAULT_TARGET_PORTFOLIO_SETTINGS,
+  type TargetPortfolioAnalysis,
+} from "../src/lib/finance";
 
 function assert(condition: boolean, message: string) {
   if (!condition) {
@@ -41,9 +44,9 @@ function analysisWithTargets(
   return {
     assets,
     policy: {
+      ...DEFAULT_TARGET_PORTFOLIO_SETTINGS.policy,
       monthlyContributionTarget: 0,
       salaryInvestmentPercent: 0,
-      rebalanceTolerancePercent: 5,
       rebalanceFrequency: "mensual",
       automaticInvestmentRule: "",
       indexCoreRule: "",

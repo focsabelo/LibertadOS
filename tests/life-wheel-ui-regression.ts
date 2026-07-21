@@ -31,3 +31,9 @@ assert(
   !panelSource.includes("Sin evaluar"),
   "an active or setup wheel should never invent an unrated status",
 );
+assert(
+  !panelSource.includes("Sin cambios") &&
+    panelSource.includes('if (state === "idle")') &&
+    panelSource.includes("return null"),
+  "the life wheel should stay visually quiet when there is no save activity",
+);

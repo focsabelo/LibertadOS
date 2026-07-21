@@ -54,9 +54,9 @@ export const PORTFOLIO_ASSET_CLASSES: readonly {
 
 export const DEFAULT_TARGET_PORTFOLIO_SETTINGS: TargetPortfolioSettings = {
   targets: {
-    etf_usa: 40,
-    etf_europa: 20,
-    emergentes: 15,
+    etf_usa: 25,
+    etf_europa: 25,
+    emergentes: 25,
     oro: 10,
     bitcoin: 5,
     bienes_raices: 5,
@@ -76,7 +76,6 @@ export const DEFAULT_TARGET_PORTFOLIO_SETTINGS: TargetPortfolioSettings = {
   policy: {
     monthlyContributionTarget: 1800,
     salaryInvestmentPercent: 20,
-    rebalanceTolerancePercent: 5,
     rebalanceFrequency: "trimestral",
     automaticInvestmentRule:
       "Invertir mediante transferencia automatica apenas entra el dinero; no depender de motivacion ni fuerza de voluntad.",
@@ -98,6 +97,22 @@ export const DEFAULT_TARGET_PORTFOLIO_SETTINGS: TargetPortfolioSettings = {
       "Inmuebles despues de construir capital: evaluar garantia, deuda, flujo, TAE y margen mensual.",
     noTouchRule:
       "No tocar el plan por panico, FOMO o comparacion sin esperar 48 horas.",
+    ruleTitles: {
+      monthlyContributionTarget: "Aporte mensual objetivo",
+      salaryInvestmentPercent: "Porcentaje de salario",
+      automaticInvestmentRule: "Inversion automatica",
+      indexCoreRule: "Indices primero",
+      incomeIncreaseRule: "Aumentos 70/20/10",
+      weeklyReviewRule: "Revision semanal",
+      drawdownRule: "Caidas fuertes",
+      strongRallyRule: "Subidas fuertes",
+      bitcoinRule: "Bitcoin",
+      goldRule: "Oro",
+      individualStocksRule: "Acciones individuales",
+      realEstateRule: "Inmuebles",
+      noTouchRule: "No tocar el plan",
+    },
+    customRules: [],
     lastReviewedAt: undefined,
     changeFriction: "review",
   },

@@ -63,6 +63,21 @@ type DashboardSettingsInputs = Partial<FreedomInputs> & {
   ownedBusinesses?: unknown;
 };
 
+type PersistedPortfolioTargets = Partial<TargetPortfolioSettings["targets"]> & {
+  customAssets?: unknown;
+  hiddenAssetClasses?: unknown;
+};
+
+const LEGACY_UNEQUAL_ETF_TARGETS: TargetPortfolioSettings["targets"] = {
+  etf_usa: 40,
+  etf_europa: 20,
+  emergentes: 15,
+  oro: 10,
+  bitcoin: 5,
+  bienes_raices: 5,
+  bot_especulacion: 5,
+};
+
 export type DashboardData = {
   inputs: FreedomInputs;
   wealthAssets: WealthAsset[];
@@ -135,10 +150,7 @@ export function normalizeDashboardData(rows: {
     onboarding_seen: boolean;
   }> | null;
   portfolio?: Partial<{
-    targets: Partial<TargetPortfolioSettings["targets"]> & {
-      customAssets?: unknown;
-      hiddenAssetClasses?: unknown;
-    };
+    targets: PersistedPortfolioTargets;
     manual_amounts: Partial<TargetPortfolioSettings["manualAmounts"]>;
     policy: Partial<InvestmentPolicySettings>;
   }> | null;
@@ -183,7 +195,7 @@ export function normalizeDashboardData(rows: {
         : legacyManualWealthAssets,
     ownedBusinesses: normalizedOwnedBusinesses,
     portfolioSettings: normalizeTargetPortfolioSettings({
-      targets: rows.portfolio?.targets as TargetPortfolioSettings["targets"],
+      targets: migrateLegacyUnequalEtfTargets(rows.portfolio?.targets),
       manualAmounts: rows.portfolio
         ?.manual_amounts as TargetPortfolioSettings["manualAmounts"],
       hiddenAssetClasses: rows.portfolio?.targets?.hiddenAssetClasses,
@@ -259,6 +271,31 @@ function normalizeFreedomInputs(
       inputs?.expectedAnnualReturn,
       defaults.expectedAnnualReturn,
     ),
+  };
+}
+
+function migrateLegacyUnequalEtfTargets(
+  targets: PersistedPortfolioTargets | undefined,
+) {
+  if (!targets) {
+    return targets;
+  }
+
+  const isLegacyDefault = Object.entries(LEGACY_UNEQUAL_ETF_TARGETS).every(
+    ([assetClass, targetPercent]) =>
+      targets[assetClass as keyof TargetPortfolioSettings["targets"]] ===
+      targetPercent,
+  );
+
+  if (!isLegacyDefault) {
+    return targets;
+  }
+
+  return {
+    ...targets,
+    etf_usa: DEFAULT_TARGET_PORTFOLIO_SETTINGS.targets.etf_usa,
+    etf_europa: DEFAULT_TARGET_PORTFOLIO_SETTINGS.targets.etf_europa,
+    emergentes: DEFAULT_TARGET_PORTFOLIO_SETTINGS.targets.emergentes,
   };
 }
 
@@ -522,7 +559,7 @@ export async function loadFixedMonthlyExpenses(
   const { data, error } = await supabase
     .from("fixed_monthly_expenses")
     .select(
-      "id, name, category, monthly_amount, currency, is_active, note, created_at, updated_at",
+      "id, name, category, monthly_amount, currency, is_active, due_day, note, created_at, updated_at",
     )
     .eq("user_id", userId)
     .order("is_active", { ascending: false })
@@ -547,7 +584,7 @@ export async function createFixedMonthlyExpense(
       ...fixedMonthlyExpenseDraftToRow(expense),
     })
     .select(
-      "id, name, category, monthly_amount, currency, is_active, note, created_at, updated_at",
+      "id, name, category, monthly_amount, currency, is_active, due_day, note, created_at, updated_at",
     )
     .single();
 
@@ -569,7 +606,7 @@ export async function updateFixedMonthlyExpense(
     .eq("id", expense.id)
     .eq("user_id", userId)
     .select(
-      "id, name, category, monthly_amount, currency, is_active, note, created_at, updated_at",
+      "id, name, category, monthly_amount, currency, is_active, due_day, note, created_at, updated_at",
     )
     .single();
 
@@ -665,18 +702,26 @@ export async function confirmFinancialNoteWithTransactions(
   userId: string,
   note: FinancialNote,
   transactions: ConfirmedFinancialTransaction[],
+  options: { pendingPurchaseId?: string } = {},
 ) {
   if (transactions.length === 0) {
     throw new Error("No hay movimientos confirmables para guardar.");
   }
 
-  const { error } = await supabase.rpc("confirm_financial_note", {
+  const rpcName = options.pendingPurchaseId
+    ? "confirm_financial_note_and_resolve_purchase"
+    : "confirm_financial_note";
+  const payload = {
     ...financialNoteRpcPayload(note),
     p_user_id: userId,
     p_transactions: transactions.map((transaction) =>
       transactionToRow(userId, transaction),
     ),
-  });
+    ...(options.pendingPurchaseId
+      ? { p_purchase_id: options.pendingPurchaseId }
+      : {}),
+  };
+  const { error } = await supabase.rpc(rpcName, payload);
 
   if (error) {
     throw actionError(

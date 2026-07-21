@@ -9,6 +9,29 @@ export type FreedomInputs = {
   expectedAnnualReturn: number;
 };
 
+export type PartialWithdrawalInputs = {
+  netWorth: number;
+  investedCapital: number;
+  monthlyWorkIncome: number;
+  annualWithdrawalPercent?: number;
+  workReinvestmentPercent?: number;
+};
+
+export type PartialWithdrawalAnalysis = {
+  evaluationMilestone: number;
+  extendedWealthGoal: number;
+  isEvaluationUnlocked: boolean;
+  distanceToEvaluationMilestone: number;
+  withdrawalBase: number;
+  annualWithdrawalPercent: number;
+  annualWithdrawal: number;
+  monthlyWithdrawal: number;
+  workReinvestmentPercent: number;
+  monthlyWorkReinvestment: number;
+  annualWorkReinvestment: number;
+  extendedGoalProgressPercent: number;
+};
+
 export type WealthAssetCategory =
   | "vivienda"
   | "vehiculo"
@@ -465,7 +488,7 @@ export type TargetPortfolioSettings = {
   manualAmounts: Record<PortfolioAssetClass, number>;
   customAssets: TargetPortfolioCustomAsset[];
   hiddenAssetClasses: PortfolioAssetClass[];
-  policy?: Partial<InvestmentPolicySettings>;
+  policy: InvestmentPolicySettings;
 };
 
 export type TargetPortfolioSettingsInput = {
@@ -473,15 +496,35 @@ export type TargetPortfolioSettingsInput = {
   manualAmounts?: Partial<Record<PortfolioAssetClass, number>>;
   customAssets?: TargetPortfolioCustomAsset[];
   hiddenAssetClasses?: unknown;
-  policy?: Partial<InvestmentPolicySettings>;
+  policy?: InvestmentPolicySettingsInput;
 };
 
 export type PolicyChangeFriction = "none" | "review" | "wait_48h";
 
+export type InvestmentPolicyRuleKey =
+  | "monthlyContributionTarget"
+  | "salaryInvestmentPercent"
+  | "automaticInvestmentRule"
+  | "indexCoreRule"
+  | "incomeIncreaseRule"
+  | "weeklyReviewRule"
+  | "drawdownRule"
+  | "strongRallyRule"
+  | "bitcoinRule"
+  | "goldRule"
+  | "individualStocksRule"
+  | "realEstateRule"
+  | "noTouchRule";
+
+export type InvestmentPolicyCustomRule = {
+  id: string;
+  title: string;
+  content: string;
+};
+
 export type InvestmentPolicySettings = {
   monthlyContributionTarget: number;
   salaryInvestmentPercent: number;
-  rebalanceTolerancePercent: number;
   rebalanceFrequency: "mensual" | "trimestral" | "semestral" | "anual";
   automaticInvestmentRule: string;
   indexCoreRule: string;
@@ -494,8 +537,18 @@ export type InvestmentPolicySettings = {
   individualStocksRule: string;
   realEstateRule: string;
   noTouchRule: string;
+  ruleTitles: Record<InvestmentPolicyRuleKey, string>;
+  customRules: InvestmentPolicyCustomRule[];
   lastReviewedAt?: string;
   changeFriction: PolicyChangeFriction;
+};
+
+export type InvestmentPolicySettingsInput = Omit<
+  Partial<InvestmentPolicySettings>,
+  "ruleTitles" | "customRules"
+> & {
+  ruleTitles?: Partial<Record<InvestmentPolicyRuleKey, string>>;
+  customRules?: InvestmentPolicyCustomRule[];
 };
 
 export type InvestmentPolicyRuleStatus = {

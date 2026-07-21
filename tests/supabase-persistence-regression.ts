@@ -276,6 +276,36 @@ assert(
   "missing roadmap simulation starts empty",
 );
 
+const migratedLegacyEtfTargets = normalizeDashboardData({
+  portfolio: {
+    targets: {
+      etf_usa: 40,
+      etf_europa: 20,
+      emergentes: 15,
+      oro: 10,
+      bitcoin: 5,
+      bienes_raices: 5,
+      bot_especulacion: 5,
+    },
+  },
+});
+
+assertEqual(
+  migratedLegacyEtfTargets.portfolioSettings.targets.etf_usa,
+  25,
+  "legacy default portfolio migrates ETF USA to equal allocation",
+);
+assertEqual(
+  migratedLegacyEtfTargets.portfolioSettings.targets.etf_europa,
+  25,
+  "legacy default portfolio migrates ETF Europa to equal allocation",
+);
+assertEqual(
+  migratedLegacyEtfTargets.portfolioSettings.targets.emergentes,
+  25,
+  "legacy default portfolio migrates emerging markets to equal allocation",
+);
+
 const normalizedCustomPortfolio = normalizeDashboardData({
   portfolio: {
     targets: {
@@ -557,6 +587,26 @@ async function runAsyncCases() {
     confirmationSupabase.calls[0].args.p_movement_date,
     "2026-06-19",
     "confirm note sends the visible movement date",
+  );
+
+  const pendingConfirmationSupabase = createRpcOnlySupabase();
+  const pendingPurchaseId = "00000000-0000-4000-8000-000000000099";
+  await confirmFinancialNoteWithTransactions(
+    pendingConfirmationSupabase.client,
+    userId,
+    note,
+    [transaction],
+    { pendingPurchaseId },
+  );
+  assertEqual(
+    pendingConfirmationSupabase.calls[0].name,
+    "confirm_financial_note_and_resolve_purchase",
+    "linked notes use the atomic pending-purchase RPC",
+  );
+  assertEqual(
+    pendingConfirmationSupabase.calls[0].args.p_purchase_id,
+    pendingPurchaseId,
+    "linked confirmation sends only its pending purchase id",
   );
 
   const failedConfirmationSupabase = createRpcOnlySupabase(
