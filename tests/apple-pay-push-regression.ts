@@ -125,6 +125,77 @@ assert(
   "pending-purchase queries are only accepted for Notes",
 );
 
+const applePaySettingsPath =
+  "src/components/libertad-dashboard/apple-pay-settings-panel.tsx";
+const pendingPanelPath =
+  "src/components/financial-notes/pending-purchases-panel.tsx";
+assert(existsSync(applePaySettingsPath), "Apple Pay settings panel exists");
+assert(existsSync(pendingPanelPath), "pending purchases panel exists");
+
+const settingsSource = readFileSync(applePaySettingsPath, "utf8");
+for (const label of [
+  "Apple Pay",
+  "Generar clave",
+  "Reemplazar clave",
+  "Revocar clave",
+  "Se muestra una sola vez",
+  "Copiar URL",
+  "UUID",
+  "fecha actual",
+  "POST",
+  "Authorization",
+  "Bearer",
+]) {
+  assert(settingsSource.includes(label), `Apple Pay settings includes ${label}`);
+}
+assert(
+  settingsSource.includes("rotateApplePayKey") &&
+    settingsSource.includes("revokeApplePayKey") &&
+    !settingsSource.includes("localStorage"),
+  "settings rotate or revoke without persisting the plaintext secret",
+);
+
+const pendingPanelSource = readFileSync(pendingPanelPath, "utf8");
+assert(
+  pendingPanelSource.includes("Compras pendientes") &&
+    pendingPanelSource.includes("Registrar en Notas"),
+  "Notes exposes the required pending-purchase action",
+);
+assert(
+  !pendingPanelSource.includes("Descartar") &&
+    !pendingPanelSource.includes("Marcar como resuelto"),
+  "pending purchases have no manual resolution shortcut",
+);
+
+const notesSource = readFileSync("src/components/financial-notes-module.tsx", "utf8");
+for (const required of [
+  "PendingPurchasesPanel",
+  "loadPendingPurchases",
+  "pendingPurchaseNoteDraft",
+  "createPendingPurchaseNote",
+  "pendingPurchaseId",
+  "linkedNoteId",
+]) {
+  assert(notesSource.includes(required), `Notes integration includes ${required}`);
+}
+assert(
+  notesSource.includes('searchParams.get("pendingPurchase")'),
+  "Notes selects a purchase from the push deep link",
+);
+
+const lazySource = readFileSync(
+  "src/components/libertad-dashboard/lazy-sections.tsx",
+  "utf8",
+);
+const dashboardSource = readFileSync("src/components/libertad-dashboard.tsx", "utf8");
+assert(
+  lazySource.includes("ApplePaySettingsPanel") &&
+    dashboardSource.includes("<ApplePaySettingsPanel") &&
+    dashboardSource.indexOf("<NotificationSettingsPanel") <
+      dashboardSource.indexOf("<ApplePaySettingsPanel"),
+  "Configuration loads Apple Pay controls after notifications",
+);
+
 async function run() {
   equal(
     await sha256Hex("abc"),
