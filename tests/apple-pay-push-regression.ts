@@ -87,6 +87,44 @@ for (const functionName of ["manage-apple-pay-key", "apple-pay-webhook"]) {
   );
 }
 
+const senderSource = readFileSync(
+  "supabase/functions/send-push-reminders/index.ts",
+  "utf8",
+);
+for (const required of [
+  "sendPendingPurchaseReminders",
+  "loadDuePendingPurchases",
+  "pendingPurchaseReminderKey",
+  "completePendingPurchaseReminder",
+  "releasePendingPurchaseReminder",
+]) {
+  assert(senderSource.includes(required), `scheduled sender includes ${required}`);
+}
+assert(
+  senderSource.includes("Tenes una compra pendiente de registrar") &&
+    senderSource.includes("/?pendingPurchase=") &&
+    senderSource.includes("#notas") &&
+    senderSource.includes("tag: reminderKey"),
+  "pending push uses private copy and a direct Notes link",
+);
+assert(
+  !senderSource.includes("purchase.merchant") &&
+    !senderSource.includes("purchase.amount"),
+  "pending push never interpolates financial fields",
+);
+
+const workerSource = readFileSync("public/sw.js", "utf8");
+assert(
+  workerSource.includes("pendingPurchase") &&
+    workerSource.includes("UUID_PATTERN") &&
+    workerSource.includes("searchParams"),
+  "service worker validates the pending-purchase deep link",
+);
+assert(
+  workerSource.includes('parsed.hash === "#notas"'),
+  "pending-purchase queries are only accepted for Notes",
+);
+
 async function run() {
   equal(
     await sha256Hex("abc"),
