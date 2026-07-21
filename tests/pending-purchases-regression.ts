@@ -58,3 +58,14 @@ const note = pendingPurchaseNoteDraft(
 equal(note.folder, "Gastos", "pending purchases create expense notes");
 assert(note.body.includes("1250.5 UYU") && note.body.includes("Almacen"), "known fields prefill the note");
 assert(note.confirmedTransactionIds.length === 0, "templates never self-confirm");
+
+const nearMidnightNote = pendingPurchaseNoteDraft(
+  { ...purchase, occurredAt: "2026-07-22T01:30:00.000Z" },
+  "00000000-0000-4000-8000-000000000031",
+  new Date("2026-07-22T02:00:00Z"),
+);
+equal(
+  nearMidnightNote.movementDate,
+  "2026-07-21",
+  "note movement date follows Montevideo rather than UTC",
+);

@@ -100,12 +100,16 @@ export function pendingPurchaseNoteDraft(
     ? "Compra con Apple Pay.\nMonto: [completar]\nComercio: [completar]"
     : `Gaste ${amount} ${currency} en ${merchant} con Apple Pay.`;
   const timestamp = now.toISOString();
+  const movementDate = zonedDateTimeParts(
+    new Date(purchase.occurredAt),
+    "America/Montevideo",
+  );
 
   return {
     id: noteId,
     folder: "Gastos",
     currency,
-    movementDate: purchase.occurredAt.slice(0, 10),
+    movementDate: dateKeyFromParts(movementDate),
     title: "Compra con Apple Pay",
     body,
     createdAt: timestamp,
@@ -113,6 +117,10 @@ export function pendingPurchaseNoteDraft(
     analysis: [],
     confirmedTransactionIds: [],
   };
+}
+
+function dateKeyFromParts({ year, month, day }: ZonedDateTimeParts) {
+  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
 function zonedDateTimeParts(date: Date, timeZone: string): ZonedDateTimeParts {
