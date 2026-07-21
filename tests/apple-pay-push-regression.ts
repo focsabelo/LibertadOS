@@ -1,0 +1,137 @@
+import { existsSync, readFileSync } from "node:fs";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  loadApplePayKeyStatus,
+  revokeApplePayKey,
+  rotateApplePayKey,
+} from "../src/lib/apple-pay-key-client";
+import { sha256Hex } from "../src/lib/pending-purchases";
+
+function assert(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
+
+function equal(actual: unknown, expected: unknown, message: string) {
+  if (actual !== expected) {
+    throw new Error(`${message}: expected ${String(expected)}, received ${String(actual)}`);
+  }
+}
+
+for (const directory of ["manage-apple-pay-key", "apple-pay-webhook"]) {
+  const sourcePath = `supabase/functions/${directory}/index.ts`;
+  const configPath = `supabase/functions/${directory}/deno.json`;
+  assert(existsSync(sourcePath), `${directory} source exists`);
+  assert(existsSync(configPath), `${directory} pins Deno dependencies`);
+  const config = readFileSync(configPath, "utf8");
+  assert(
+    config.includes("npm:@supabase/supabase-js@2.108.2"),
+    `${directory} pins the approved Supabase version`,
+  );
+}
+
+const manageSource = readFileSync(
+  "supabase/functions/manage-apple-pay-key/index.ts",
+  "utf8",
+);
+assert(manageSource.includes("auth.getUser"), "key management validates the JWT");
+assert(
+  manageSource.includes("crypto.getRandomValues(new Uint8Array(32))"),
+  "rotated keys contain 256 random bits",
+);
+assert(manageSource.includes('sha256Hex(secret)'), "plaintext keys are hashed");
+for (const action of ["status", "rotate", "revoke"]) {
+  assert(manageSource.includes(`"${action}"`), `management supports ${action}`);
+}
+assert(
+  /action === "rotate"[\s\S]*secret/.test(manageSource) &&
+    !/action === "status"[\s\S]{0,350}secret,/.test(manageSource),
+  "only rotation returns the plaintext secret",
+);
+
+const webhookSource = readFileSync(
+  "supabase/functions/apple-pay-webhook/index.ts",
+  "utf8",
+);
+for (const required of [
+  "Authorization",
+  "sha256Hex",
+  "revoked_at",
+  "event_id",
+  "occurred_at",
+  "nextPendingPurchaseReminderAt",
+  "pending_purchases",
+  "23505",
+]) {
+  assert(webhookSource.includes(required), `webhook includes ${required}`);
+}
+for (const status of [201, 200, 401, 422]) {
+  assert(webhookSource.includes(String(status)), `webhook handles HTTP ${status}`);
+}
+assert(
+  !webhookSource.includes("body.user_id") &&
+    !webhookSource.includes("body.status") &&
+    !webhookSource.includes("body.next_reminder_at"),
+  "shortcut cannot choose owner, state or schedule",
+);
+assert(
+  !manageSource.includes("console.log") && !webhookSource.includes("console.log"),
+  "Apple Pay functions never log secrets or financial request bodies",
+);
+
+const supabaseConfig = readFileSync("supabase/config.toml", "utf8");
+for (const functionName of ["manage-apple-pay-key", "apple-pay-webhook"]) {
+  assert(
+    supabaseConfig.includes(`[functions.${functionName}]`) &&
+      supabaseConfig.includes("verify_jwt = false"),
+    `${functionName} performs its own authorization`,
+  );
+}
+
+async function run() {
+  equal(
+    await sha256Hex("abc"),
+    "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "SHA-256 helper returns lowercase hex",
+  );
+
+  const actions: string[] = [];
+  const client = {
+    functions: {
+      async invoke(_name: string, options: { body: { action: string } }) {
+        actions.push(options.body.action);
+        if (options.body.action === "rotate") {
+          return {
+            data: {
+              active: true,
+              tokenHint: "abc123",
+              webhookUrl: "https://example.supabase.co/functions/v1/apple-pay-webhook",
+              secret: "one-time-secret",
+            },
+            error: null,
+          };
+        }
+        return {
+          data: {
+            active: options.body.action === "status",
+            tokenHint: options.body.action === "status" ? "abc123" : undefined,
+            webhookUrl: "https://example.supabase.co/functions/v1/apple-pay-webhook",
+          },
+          error: null,
+        };
+      },
+    },
+  } as unknown as SupabaseClient;
+
+  const status = await loadApplePayKeyStatus(client);
+  const rotated = await rotateApplePayKey(client);
+  const revoked = await revokeApplePayKey(client);
+  equal(actions.join(","), "status,rotate,revoke", "client sends exact actions");
+  equal(status.active, true, "status normalizes active credentials");
+  equal(rotated.secret, "one-time-secret", "rotation exposes its one-time secret");
+  equal(revoked.active, false, "revocation clears active state");
+}
+
+void run().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
