@@ -171,7 +171,7 @@ export function MonthlyFinancialClosurePanel({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-xl font-semibold text-stone-950">
-              Cierre mensual
+              Cierre de {formatMonth(selectedMonthKey)}
             </h2>
             <span
               className={`inline-flex min-h-8 items-center rounded-md border px-2.5 text-sm font-semibold ${
@@ -192,12 +192,11 @@ export function MonthlyFinancialClosurePanel({
             </span>
           </div>
           <p className="mt-1 text-xs text-stone-500">
-            {formatMonth(selectedMonthKey)}
             {workingClosure.closedAt
-              ? ` · confirmado ${formatDate(workingClosure.closedAt)}`
+              ? `Confirmado ${formatDate(workingClosure.closedAt)}`
               : !showClosureContent
-                ? " · sin actividad registrada"
-                : " · todavia no forma parte del historial"}
+                ? "Sin actividad registrada"
+                : "Todavia no forma parte del historial"}
           </p>
         </div>
 
