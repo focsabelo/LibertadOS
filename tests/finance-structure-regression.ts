@@ -69,3 +69,9 @@ assert(
     !investmentPolicyPanel.includes("Reglas editables"),
   "investment policy UI should edit each rule inline without a separate editor",
 );
+assert(
+  investmentPolicyPanel.includes("onRuleRemove") &&
+    investmentPolicyPanel.includes("removeConfirmationOpen") &&
+    investmentPolicyPanel.includes("Eliminar regla"),
+  "every editable investment policy rule should offer confirmed removal",
+);

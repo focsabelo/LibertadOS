@@ -29,11 +29,11 @@ const closure: MonthlyFinancialClosure = {
     extraIncome: 1_000,
     monthlyIncome: 3_000,
     monthlyExpenses: 100,
-    monthlyResult: 2_900,
-    savingRate: 96.67,
+    monthlyResult: 2_700,
+    savingRate: 90,
     investmentAmount: 500,
-    debtAdded: 0,
-    debtBalance: 0,
+    debtAdded: 200,
+    debtBalance: 200,
     netWorth: 20_000,
     investedCapital: 12_000,
     freedomNumber: 300_000,
@@ -184,8 +184,66 @@ assertEqual(
 
 const movements = report.sheets.find((sheet) => sheet.name === "Movimientos");
 const impulses = report.sheets.find((sheet) => sheet.name === "Impulsos");
+const summary = report.sheets.find((sheet) => sheet.name === "Resumen");
 
-assert(movements && impulses, "the remaining detail sheets should exist");
+assert(summary && movements && impulses, "the monthly summary and detail sheets should exist");
+assertEqual(
+  summary.headers.join(","),
+  "Mes,Lo que entró,Lo que salió,Resultado del mes,Tasa de ahorro",
+  "the summary should lead with a compact monthly flow",
+);
+assertEqual(
+  summary.rows[0]["Mes"],
+  "2026-06",
+  "the monthly flow should identify the selected month",
+);
+assertEqual(
+  summary.rows[0]["Lo que entró"],
+  3_000,
+  "the monthly flow should show total income",
+);
+assertEqual(
+  summary.rows[0]["Lo que salió"],
+  300,
+  "the monthly flow should combine expenses and debt pressure",
+);
+assertEqual(
+  summary.rows[0]["Resultado del mes"],
+  2_700,
+  "the monthly flow should preserve the confirmed monthly result",
+);
+assertEqual(
+  summary.rows[0]["Tasa de ahorro"],
+  90,
+  "the monthly flow should preserve the confirmed saving rate",
+);
+assert(
+  "detailRows" in summary && Array.isArray(summary.detailRows),
+  "the summary should retain a separate financial detail section",
+);
+const summaryDetails = summary.detailRows as Array<
+  Record<string, string | number | boolean>
+>;
+assertEqual(
+  summaryDetails.find((row) => row.Métrica === "Ingreso base")?.Valor,
+  2_000,
+  "the financial detail should preserve the base income",
+);
+assertEqual(
+  summaryDetails.find((row) => row.Métrica === "Inversión del mes")?.Valor,
+  500,
+  "investments should stay separate from monthly outflows",
+);
+assertEqual(
+  summaryDetails.find((row) => row.Métrica === "Patrimonio al cierre")?.Valor,
+  20_000,
+  "the financial detail should preserve closing net worth",
+);
+assertEqual(
+  summaryDetails.find((row) => row.Métrica === "Nota del mes")?.Valor,
+  "Buen mes, sin aumentar el gasto base.",
+  "the financial detail should preserve the monthly note",
+);
 assert(
   !movements.headers.includes("Categoría") &&
     !impulses.headers.includes("Categoría"),
@@ -269,7 +327,7 @@ async function verifyWorkbook() {
     "the workbook XML should register the three category-free sheets",
   );
   assert(
-    sharedStringsXml.includes("Métrica") &&
+    sharedStringsXml.includes("Lo que entró") &&
       sharedStringsXml.includes("Gasté 4000 en una cena impulsiva") &&
       !sharedStringsXml.includes(">Categoría<"),
     "the XLSX should preserve note text without category headers",

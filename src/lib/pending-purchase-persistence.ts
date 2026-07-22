@@ -1,10 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { FinancialNote } from "./financial-notes";
 import {
   pendingPurchaseFromRow,
   type PendingPurchase,
+  type PendingPurchaseNoteInput,
   type PendingPurchaseRow,
-} from "./pending-purchases";
+} from "./pending-purchases.ts";
 
 const PENDING_PURCHASE_COLUMNS = [
   "id",
@@ -45,7 +45,7 @@ export async function createPendingPurchaseNote(
   supabase: SupabaseClient,
   userId: string,
   purchaseId: string,
-  note: FinancialNote,
+  note: PendingPurchaseNoteInput,
 ) {
   const { data, error } = await supabase.rpc("create_pending_purchase_note", {
     p_user_id: userId,

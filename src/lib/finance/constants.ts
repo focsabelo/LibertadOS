@@ -113,6 +113,7 @@ export const DEFAULT_TARGET_PORTFOLIO_SETTINGS: TargetPortfolioSettings = {
       noTouchRule: "No tocar el plan",
     },
     customRules: [],
+    deletedRuleKeys: [],
     lastReviewedAt: undefined,
     changeFriction: "review",
   },

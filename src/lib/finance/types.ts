@@ -539,6 +539,7 @@ export type InvestmentPolicySettings = {
   noTouchRule: string;
   ruleTitles: Record<InvestmentPolicyRuleKey, string>;
   customRules: InvestmentPolicyCustomRule[];
+  deletedRuleKeys: InvestmentPolicyRuleKey[];
   lastReviewedAt?: string;
   changeFriction: PolicyChangeFriction;
 };

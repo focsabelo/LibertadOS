@@ -9,6 +9,7 @@ export type MonthlyExcelSheet = {
   name: "Resumen" | "Movimientos" | "Impulsos";
   headers: string[];
   rows: Array<Record<string, MonthlyExcelCell>>;
+  detailRows?: Array<Record<string, MonthlyExcelCell>>;
 };
 
 export type MonthlyExcelReport = {
@@ -47,8 +48,18 @@ export function buildMonthlyExcelReport({
     sheets: [
       {
         name: "Resumen",
-        headers: ["Métrica", "Valor", "Unidad"],
-        rows: buildSummaryRows(closure, monthTransactions.length),
+        headers: [
+          "Mes",
+          "Lo que entró",
+          "Lo que salió",
+          "Resultado del mes",
+          "Tasa de ahorro",
+        ],
+        rows: buildSummaryRows(closure),
+        detailRows: buildSummaryDetailRows(
+          closure,
+          monthTransactions.length,
+        ),
       },
       {
         name: "Movimientos",
@@ -91,12 +102,18 @@ export async function createMonthlyExcelBlob(report: MonthlyExcelReport) {
   );
 
   const sheets = report.sheets.map((sheet) => ({
-    data: toSheetData(sheet),
+    data:
+      sheet.name === "Resumen"
+        ? toSummarySheetData(sheet)
+        : toSheetData(sheet),
     sheet: sheet.name,
-    stickyRowsCount: 1,
-    columns: sheet.headers.map((header) => ({
-      width: columnWidth(sheet, header),
-    })),
+    stickyRowsCount: sheet.name === "Resumen" ? 2 : 1,
+    columns:
+      sheet.name === "Resumen"
+        ? [20, 18, 18, 20, 18].map((width) => ({ width }))
+        : sheet.headers.map((header) => ({
+            width: columnWidth(sheet, header),
+          })),
   }));
 
   return writeExcelFile(sheets, {
@@ -158,6 +175,122 @@ function toSheetData(sheet: MonthlyExcelSheet): SheetData {
   return [header, ...rows];
 }
 
+function toSummarySheetData(sheet: MonthlyExcelSheet): SheetData {
+  const flow = sheet.rows[0] ?? {};
+  const result = Number(flow["Resultado del mes"] ?? 0);
+  const title = `Resumen mensual · ${formatMonthLabel(String(flow.Mes ?? ""))}`;
+  const titleRow: Cell[] = [
+    {
+      value: title,
+      columnSpan: 5,
+      fontSize: 14,
+      fontWeight: "bold",
+      backgroundColor: "#064E3B",
+      textColor: "#FFFFFF",
+      alignVertical: "center",
+      height: 30,
+    },
+  ];
+  const flowHeader = sheet.headers.map(
+    (value): Cell => ({
+      value,
+      fontWeight: "bold",
+      backgroundColor: "#1C1917",
+      textColor: "#FFFFFF",
+      align: "center",
+      alignVertical: "center",
+      wrap: true,
+      height: 30,
+    }),
+  );
+  const flowValues: Cell[] = sheet.headers.map((header) => {
+    const value = flow[header] ?? "";
+    const isSavingsRate = header === "Tasa de ahorro";
+    const isResult = header === "Resultado del mes";
+
+    return {
+      value,
+      format:
+        typeof value === "number"
+          ? isSavingsRate
+            ? '0.00"%"'
+            : "#,##0.00"
+          : undefined,
+      fontWeight: isResult ? "bold" : undefined,
+      backgroundColor:
+        isResult && result >= 0
+          ? "#ECFDF5"
+          : isResult
+            ? "#FEF2F2"
+            : "#FFFFFF",
+      textColor:
+        isResult && result >= 0
+          ? "#065F46"
+          : isResult
+            ? "#991B1B"
+            : "#1C1917",
+      align: typeof value === "number" ? "right" : "center",
+      alignVertical: "center",
+      height: 26,
+    };
+  });
+  const detailTitle: Cell[] = [
+    {
+      value: "Detalle financiero",
+      columnSpan: 5,
+      fontWeight: "bold",
+      backgroundColor: "#E7E5E4",
+      textColor: "#1C1917",
+      height: 24,
+      alignVertical: "center",
+    },
+  ];
+  const detailHeader: Cell[] = [
+    detailHeaderCell("Métrica"),
+    detailHeaderCell("Valor"),
+    detailHeaderCell("Unidad"),
+  ];
+  const detailRows = (sheet.detailRows ?? []).map((row): Cell[] => {
+    const value = row.Valor ?? "";
+    const unit = row.Unidad ?? "";
+
+    return [
+      { value: row.Métrica ?? "", fontWeight: "bold", textColor: "#44403C" },
+      {
+        value,
+        format:
+          typeof value === "number"
+            ? unit === "%"
+              ? '0.00"%"'
+              : "#,##0.00"
+            : undefined,
+        align: typeof value === "number" ? "right" : "left",
+        wrap: true,
+      },
+      { value: unit, textColor: "#78716C" },
+    ];
+  });
+
+  return [
+    titleRow,
+    flowHeader,
+    flowValues,
+    [],
+    detailTitle,
+    detailHeader,
+    ...detailRows,
+  ];
+}
+
+function detailHeaderCell(value: string): Cell {
+  return {
+    value,
+    fontWeight: "bold",
+    backgroundColor: "#F5F5F4",
+    textColor: "#44403C",
+  };
+}
+
 function columnWidth(sheet: MonthlyExcelSheet, header: string) {
   const longestValue = sheet.rows.reduce((longest, row) => {
     const length = String(row[header] ?? "").length;
@@ -167,40 +300,85 @@ function columnWidth(sheet: MonthlyExcelSheet, header: string) {
   return Math.min(42, Math.max(12, longestValue + 2));
 }
 
-function buildSummaryRows(
+function buildSummaryRows(closure: MonthlyFinancialClosure) {
+  const summary = closure.summary;
+
+  return [
+    {
+      Mes: closure.monthKey,
+      "Lo que entró": summary.monthlyIncome,
+      "Lo que salió": roundToTwo(
+        summary.monthlyExpenses + summary.debtAdded,
+      ),
+      "Resultado del mes": summary.monthlyResult,
+      "Tasa de ahorro": summary.savingRate,
+    },
+  ];
+}
+
+function buildSummaryDetailRows(
   closure: MonthlyFinancialClosure,
   movementCount: number,
 ) {
   const summary = closure.summary;
 
   return [
-    summaryRow("Mes", closure.monthKey, ""),
-    summaryRow(
+    summaryDetailRow(
       "Estado del cierre",
       closure.status === "closed" ? "Cerrado" : "Borrador",
       "",
     ),
-    summaryRow("Versión", closure.version, ""),
-    summaryRow("Movimientos confirmados", movementCount, "registros"),
-    summaryRow("Ingreso base", summary.baseMonthlyIncome, "USD"),
-    summaryRow("Ingresos adicionales", summary.extraIncome, "USD"),
-    summaryRow("Ingreso mensual", summary.monthlyIncome, "USD"),
-    summaryRow("Gastos mensuales", summary.monthlyExpenses, "USD"),
-    summaryRow("Resultado mensual", summary.monthlyResult, "USD"),
-    summaryRow("Tasa de ahorro", summary.savingRate, "%"),
-    summaryRow("Inversión del mes", summary.investmentAmount, "USD"),
-    summaryRow("Nueva deuda", summary.debtAdded, "USD"),
-    summaryRow("Deuda total", summary.debtBalance, "USD"),
-    summaryRow("Patrimonio", summary.netWorth, "USD"),
-    summaryRow("Capital invertido", summary.investedCapital, "USD"),
-    summaryRow("Número de libertad", summary.freedomNumber, "USD"),
-    summaryRow("Progreso hacia libertad", summary.freedomProgressPercent, "%"),
-    summaryRow("Nota del mes", closure.note || "Sin nota", ""),
+    summaryDetailRow("Versión", closure.version, ""),
+    summaryDetailRow("Movimientos confirmados", movementCount, "registros"),
+    summaryDetailRow("Ingreso base", summary.baseMonthlyIncome, "USD"),
+    summaryDetailRow("Ingresos adicionales", summary.extraIncome, "USD"),
+    summaryDetailRow("Gastos mensuales", summary.monthlyExpenses, "USD"),
+    summaryDetailRow("Nueva deuda", summary.debtAdded, "USD"),
+    summaryDetailRow("Inversión del mes", summary.investmentAmount, "USD"),
+    summaryDetailRow("Deuda total", summary.debtBalance, "USD"),
+    summaryDetailRow("Patrimonio al cierre", summary.netWorth, "USD"),
+    summaryDetailRow("Capital invertido", summary.investedCapital, "USD"),
+    summaryDetailRow("Número de libertad", summary.freedomNumber, "USD"),
+    summaryDetailRow(
+      "Progreso hacia libertad",
+      summary.freedomProgressPercent,
+      "%",
+    ),
+    summaryDetailRow("Nota del mes", closure.note || "Sin nota", ""),
   ];
 }
 
-function summaryRow(metric: string, value: MonthlyExcelCell, unit: string) {
+function summaryDetailRow(
+  metric: string,
+  value: MonthlyExcelCell,
+  unit: string,
+) {
   return { Métrica: metric, Valor: value, Unidad: unit };
+}
+
+function formatMonthLabel(monthKey: string) {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(monthKey);
+
+  if (!match) {
+    return monthKey;
+  }
+
+  const months = [
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "septiembre",
+    "octubre",
+    "noviembre",
+    "diciembre",
+  ];
+
+  return `${months[Number(match[2]) - 1]} ${match[1]}`;
 }
 
 function movementRow(transaction: ConfirmedFinancialTransaction) {

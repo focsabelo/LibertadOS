@@ -91,6 +91,44 @@ const senderSource = readFileSync(
   "supabase/functions/send-push-reminders/index.ts",
   "utf8",
 );
+for (const [sourcePath, imports] of Object.entries({
+  "src/lib/pending-purchase-persistence.ts": ["./pending-purchases.ts"],
+  "src/lib/notification-persistence.ts": ["./notification-reminders.ts"],
+})) {
+  const source = readFileSync(sourcePath, "utf8");
+  for (const importPath of imports) {
+    assert(
+      source.includes(`from "${importPath}"`),
+      `${sourcePath} uses explicit TypeScript extensions for Deno bundling`,
+    );
+  }
+}
+const pendingPurchaseSource = readFileSync(
+  "src/lib/pending-purchases.ts",
+  "utf8",
+);
+assert(
+  pendingPurchaseSource.includes("export type PendingPurchaseNoteDraft") &&
+    !pendingPurchaseSource.includes('from "./financial-notes'),
+  "Edge-compatible pending-purchase helpers do not load the frontend Notes module tree",
+);
+const pendingPersistenceSource = readFileSync(
+  "src/lib/pending-purchase-persistence.ts",
+  "utf8",
+);
+assert(
+  pendingPersistenceSource.includes("type PendingPurchaseNoteInput") &&
+    !pendingPersistenceSource.includes('from "./financial-notes'),
+  "pending-purchase persistence uses the isolated analyzed-note input type",
+);
+const senderConfig = readFileSync(
+  "supabase/functions/send-push-reminders/deno.json",
+  "utf8",
+);
+assert(
+  !senderConfig.includes('"../../../src/lib/notification-reminders":'),
+  "the sender does not duplicate TypeScript extensions through its import map",
+);
 for (const required of [
   "sendPendingPurchaseReminders",
   "loadDuePendingPurchases",

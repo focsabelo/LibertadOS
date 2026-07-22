@@ -20,6 +20,7 @@ import {
   inputShellClass,
 } from "@/components/libertad-dashboard/form-styles";
 import { MetricCard } from "@/components/libertad-dashboard/shared-components";
+import { SectionSubnavigation } from "@/components/libertad-dashboard/section-subnavigation";
 import {
   baseFinancialInputKeys,
   fields,
@@ -29,6 +30,7 @@ import {
 } from "@/components/libertad-dashboard/types";
 import { useDashboardAutosave } from "@/components/libertad-dashboard/use-dashboard-autosave";
 import { useDashboardSectionNavigation } from "@/components/libertad-dashboard/use-dashboard-section-navigation";
+import { useSectionSubnavigation } from "@/components/libertad-dashboard/use-section-subnavigation";
 import type { ConfirmedFinancialTransaction } from "@/lib/financial-notes";
 import {
   createFixedMonthlyExpenseDraft,
@@ -112,7 +114,7 @@ import {
   FixedMonthlyExpensesPanel,
   IncomeIncreasePanel,
   InvestmentPolicyPanel,
-  LifeWheelPanel,
+  LifeSectionPanel,
   MonthlyFinancialClosurePanel,
   MonthlyReviewPanel,
   NotificationSettingsPanel,
@@ -123,6 +125,41 @@ import {
   WealthRoadmapPanel,
   WeeklyExecutionPanel,
 } from "@/components/libertad-dashboard/lazy-sections";
+
+const POLICY_SUBSECTION_IDS = ["reglas", "aumentos"] as const;
+const POLICY_SUBSECTIONS = [
+  { id: "reglas", label: "Reglas" },
+  { id: "aumentos", label: "Aumentos" },
+] as const;
+
+const FREEDOM_SUBSECTION_IDS = ["objetivo", "retiro", "palancas"] as const;
+const FREEDOM_SUBSECTIONS = [
+  { id: "objetivo", label: "Objetivo" },
+  { id: "retiro", label: "Retiro parcial" },
+  { id: "palancas", label: "Palancas" },
+] as const;
+
+const REVIEW_SUBSECTION_IDS = ["mes", "cierre", "semana"] as const;
+const REVIEW_SUBSECTIONS = [
+  { id: "mes", label: "Mes" },
+  { id: "cierre", label: "Cierre" },
+  { id: "semana", label: "Semana" },
+] as const;
+
+const SETTINGS_SUBSECTION_IDS = [
+  "datos",
+  "patrimonio",
+  "gastos",
+  "notificaciones",
+  "apple-pay",
+] as const;
+const SETTINGS_SUBSECTIONS = [
+  { id: "datos", label: "Datos" },
+  { id: "patrimonio", label: "Patrimonio" },
+  { id: "gastos", label: "Gastos fijos" },
+  { id: "notificaciones", label: "Notificaciones" },
+  { id: "apple-pay", label: "Apple Pay" },
+] as const;
 
 
 function sortFixedMonthlyExpenses(expenses: FixedMonthlyExpense[]) {
@@ -281,6 +318,34 @@ export function LibertadDashboard() {
   const currentUserIdRef = useRef<string | null>(null);
   const userId = session?.user.id ?? null;
   const { activeSection, selectSection } = useDashboardSectionNavigation();
+  const { activeItem: policySubsection, selectItem: selectPolicySubsection } =
+    useSectionSubnavigation({
+      defaultItem: "reglas",
+      items: POLICY_SUBSECTION_IDS,
+      sectionId: "politica",
+    });
+  const {
+    activeItem: freedomSubsection,
+    selectItem: selectFreedomSubsection,
+  } = useSectionSubnavigation({
+    defaultItem: "objetivo",
+    items: FREEDOM_SUBSECTION_IDS,
+    sectionId: "palancas",
+  });
+  const { activeItem: reviewSubsection, selectItem: selectReviewSubsection } =
+    useSectionSubnavigation({
+      defaultItem: "mes",
+      items: REVIEW_SUBSECTION_IDS,
+      sectionId: "revision",
+    });
+  const {
+    activeItem: settingsSubsection,
+    selectItem: selectSettingsSubsection,
+  } = useSectionSubnavigation({
+    defaultItem: "datos",
+    items: SETTINGS_SUBSECTION_IDS,
+    sectionId: "configuracion",
+  });
   const [advancedMenuOpen, setAdvancedMenuOpen] = useState(false);
   const advancedMenuRef = useRef<HTMLDivElement>(null);
   const advancedMenuButtonRef = useRef<HTMLButtonElement>(null);
@@ -967,6 +1032,20 @@ export function LibertadDashboard() {
           ...current.policy,
           customRules: current.policy.customRules.filter(
             (rule) => rule.id !== id,
+          ),
+        },
+      }),
+    );
+  }
+
+  function removeInvestmentPolicyRule(key: InvestmentPolicyRuleKey) {
+    setPortfolioSettings((current) =>
+      normalizeTargetPortfolioSettings({
+        ...current,
+        policy: {
+          ...current.policy,
+          deletedRuleKeys: Array.from(
+            new Set([...current.policy.deletedRuleKeys, key]),
           ),
         },
       }),
@@ -1794,7 +1873,7 @@ export function LibertadDashboard() {
           ) : null}
 
           {activeSection === "vida" ? (
-            <LifeWheelPanel supabase={supabase} userId={userId} />
+            <LifeSectionPanel supabase={supabase} userId={userId} />
           ) : null}
 
           {activeSection === "cartera" ? (
@@ -1830,28 +1909,52 @@ export function LibertadDashboard() {
 
           {activeSection === "politica" ? (
             <section className="grid gap-5">
-              <InvestmentPolicyPanel
-                portfolio={targetPortfolio}
-                policy={targetPortfolio.policy}
-                onCustomRuleAdd={addInvestmentPolicyCustomRule}
-                onCustomRuleChange={updateInvestmentPolicyCustomRule}
-                onCustomRuleRemove={removeInvestmentPolicyCustomRule}
-                onMarkReviewed={markInvestmentPolicyReviewed}
-                onPolicyChange={updateInvestmentPolicy}
-                onRuleTitleChange={updateInvestmentPolicyRuleTitle}
+              <SectionSubnavigation
+                activeItem={policySubsection}
+                items={POLICY_SUBSECTIONS}
+                label="Política"
+                sectionId="politica"
+                onSelect={selectPolicySubsection}
               />
-              <IncomeIncreasePanel
-                analysis={incomeIncreaseAnalysis}
-                settings={incomeIncreaseRule}
-                onOpenNotes={() => selectSection("notas")}
-                onSettingsChange={updateIncomeIncreaseRule}
-              />
+              <div id={`politica-${policySubsection}-view`}>
+                {policySubsection === "reglas" ? (
+                  <InvestmentPolicyPanel
+                    portfolio={targetPortfolio}
+                    policy={targetPortfolio.policy}
+                    onCustomRuleAdd={addInvestmentPolicyCustomRule}
+                    onCustomRuleChange={updateInvestmentPolicyCustomRule}
+                    onCustomRuleRemove={removeInvestmentPolicyCustomRule}
+                    onMarkReviewed={markInvestmentPolicyReviewed}
+                    onPolicyChange={updateInvestmentPolicy}
+                    onRuleRemove={removeInvestmentPolicyRule}
+                    onRuleTitleChange={updateInvestmentPolicyRuleTitle}
+                  />
+                ) : (
+                  <IncomeIncreasePanel
+                    analysis={incomeIncreaseAnalysis}
+                    settings={incomeIncreaseRule}
+                    onOpenNotes={() => selectSection("notas")}
+                    onSettingsChange={updateIncomeIncreaseRule}
+                  />
+                )}
+              </div>
             </section>
           ) : null}
 
           {activeSection === "palancas" ? (
             <section className="grid gap-5">
-              <section className="libertad-surface rounded-lg p-5 sm:p-6">
+              <SectionSubnavigation
+                activeItem={freedomSubsection}
+                items={FREEDOM_SUBSECTIONS}
+                label="Libertad"
+                sectionId="palancas"
+                onSelect={selectFreedomSubsection}
+              />
+              {freedomSubsection === "objetivo" ? (
+              <section
+                className="libertad-surface rounded-lg p-5 sm:p-6"
+                id="palancas-objetivo-view"
+              >
                 <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-emerald-800">
@@ -1948,29 +2051,51 @@ export function LibertadDashboard() {
                   />
                 </div>
               </section>
+              ) : null}
 
-              <PartialWithdrawalPanel
-                investedCapital={effectiveInputs.investedCapital}
-                monthlyWorkIncome={effectiveInputs.estimatedMonthlyIncome}
-                netWorth={effectiveInputs.netWorth}
-                policyActive={targetPortfolio.policy.customRules.some(
-                  (rule) => rule.id === PARTIAL_WITHDRAWAL_POLICY_RULE_ID,
-                )}
-                onActivatePolicy={activatePartialWithdrawalPolicy}
-              />
+              {freedomSubsection === "retiro" ? (
+                <div id="palancas-retiro-view">
+                  <PartialWithdrawalPanel
+                    investedCapital={effectiveInputs.investedCapital}
+                    monthlyWorkIncome={effectiveInputs.estimatedMonthlyIncome}
+                    netWorth={effectiveInputs.netWorth}
+                    policyActive={targetPortfolio.policy.customRules.some(
+                      (rule) => rule.id === PARTIAL_WITHDRAWAL_POLICY_RULE_ID,
+                    )}
+                    onActivatePolicy={activatePartialWithdrawalPolicy}
+                  />
+                </div>
+              ) : null}
 
-              <FireLeversPanel summary={transactionSummary} />
+              {freedomSubsection === "palancas" ? (
+                <div id="palancas-palancas-view">
+                  <FireLeversPanel summary={transactionSummary} />
+                </div>
+              ) : null}
             </section>
           ) : null}
 
           {activeSection === "revision" ? (
             <section className="grid gap-5">
-              <MonthlyReviewPanel
-                analysis={monthlyReview}
-                confirmedMonthlyIncome={inputs.estimatedMonthlyIncome}
-                transactions={confirmedTransactions}
+              <SectionSubnavigation
+                activeItem={reviewSubsection}
+                items={REVIEW_SUBSECTIONS}
+                label="Revisión"
+                sectionId="revision"
+                onSelect={selectReviewSubsection}
               />
-              <MonthlyFinancialClosurePanel
+              {reviewSubsection === "mes" ? (
+                <div id="revision-mes-view">
+                  <MonthlyReviewPanel
+                    analysis={monthlyReview}
+                    confirmedMonthlyIncome={inputs.estimatedMonthlyIncome}
+                    transactions={confirmedTransactions}
+                  />
+                </div>
+              ) : null}
+              {reviewSubsection === "cierre" ? (
+                <div id="revision-cierre-view">
+                  <MonthlyFinancialClosurePanel
                 key={`${selectedClosureMonth}-${
                   selectedMonthlyClosure?.updatedAt ??
                   generatedMonthlyClosure.sourceTransactionCutoff
@@ -1994,13 +2119,19 @@ export function LibertadDashboard() {
                   }
                 }}
                 onReopen={handleReopenMonthlyClosure}
-                onSaveDraft={handleSaveMonthlyClosureDraft}
-              />
-              <WeeklyExecutionPanel
-                analysis={weeklyExecution}
-                onOpenNotes={() => selectSection("notas")}
-                onToggleItem={toggleWeeklyExecutionItem}
-              />
+                    onSaveDraft={handleSaveMonthlyClosureDraft}
+                  />
+                </div>
+              ) : null}
+              {reviewSubsection === "semana" ? (
+                <div id="revision-semana-view">
+                  <WeeklyExecutionPanel
+                    analysis={weeklyExecution}
+                    onOpenNotes={() => selectSection("notas")}
+                    onToggleItem={toggleWeeklyExecutionItem}
+                  />
+                </div>
+              ) : null}
             </section>
           ) : null}
 
@@ -2012,10 +2143,32 @@ export function LibertadDashboard() {
           ) : null}
 
           {activeSection === "configuracion" ? (
-            <>
-              <NotificationSettingsPanel supabase={supabase} userId={userId} />
-              <ApplePaySettingsPanel supabase={supabase} />
-              <section className="libertad-surface rounded-lg p-5 sm:p-6">
+            <section className="grid gap-5">
+              <SectionSubnavigation
+                activeItem={settingsSubsection}
+                items={SETTINGS_SUBSECTIONS}
+                label="Configuración"
+                sectionId="configuracion"
+                onSelect={selectSettingsSubsection}
+              />
+              {settingsSubsection === "notificaciones" ? (
+                <div id="configuracion-notificaciones-view">
+                  <NotificationSettingsPanel
+                    supabase={supabase}
+                    userId={userId}
+                  />
+                </div>
+              ) : null}
+              {settingsSubsection === "apple-pay" ? (
+                <div id="configuracion-apple-pay-view">
+                  <ApplePaySettingsPanel supabase={supabase} />
+                </div>
+              ) : null}
+              {settingsSubsection === "datos" ? (
+              <section
+                className="libertad-surface rounded-lg p-5 sm:p-6"
+                id="configuracion-datos-view"
+              >
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div className="max-w-3xl">
                     <h2 className="text-xl font-semibold text-stone-950">
@@ -2109,34 +2262,43 @@ export function LibertadDashboard() {
                     ))}
                 </div>
               </section>
+              ) : null}
 
-              <WealthAssetsPanel
-                assets={wealthAssets}
-                summary={wealthAssetsSummary}
-                onAdd={addWealthAsset}
-                onChange={updateWealthAsset}
-                onRemove={removeWealthAsset}
-              />
+              {settingsSubsection === "patrimonio" ? (
+                <div id="configuracion-patrimonio-view">
+                  <WealthAssetsPanel
+                    assets={wealthAssets}
+                    summary={wealthAssetsSummary}
+                    onAdd={addWealthAsset}
+                    onChange={updateWealthAsset}
+                    onRemove={removeWealthAsset}
+                  />
+                </div>
+              ) : null}
 
-              <FixedMonthlyExpensesPanel
-                actionStatus={fixedExpenseStatus}
-                draftText={fixedExpenseDraftText}
-                editingExpenseId={editingFixedExpenseId}
-                editDraft={fixedExpenseEditDraft}
-                error={fixedExpenseError}
-                expenses={fixedMonthlyExpenses}
-                loading={dataLoading && !hasLoaded}
-                uyuPerUsdRate={uyuPerUsdRate}
-                onCancelEdit={() => setEditingFixedExpenseId("")}
-                onCreate={handleCreateFixedExpense}
-                onDelete={removeFixedExpense}
-                onDraftTextChange={setFixedExpenseDraftText}
-                onEditDraftChange={setFixedExpenseEditDraft}
-                onSaveEdit={saveEditedFixedExpense}
-                onStartEdit={startEditingFixedExpense}
-                onToggle={toggleFixedExpense}
-              />
-            </>
+              {settingsSubsection === "gastos" ? (
+                <div id="configuracion-gastos-view">
+                  <FixedMonthlyExpensesPanel
+                    actionStatus={fixedExpenseStatus}
+                    draftText={fixedExpenseDraftText}
+                    editingExpenseId={editingFixedExpenseId}
+                    editDraft={fixedExpenseEditDraft}
+                    error={fixedExpenseError}
+                    expenses={fixedMonthlyExpenses}
+                    loading={dataLoading && !hasLoaded}
+                    uyuPerUsdRate={uyuPerUsdRate}
+                    onCancelEdit={() => setEditingFixedExpenseId("")}
+                    onCreate={handleCreateFixedExpense}
+                    onDelete={removeFixedExpense}
+                    onDraftTextChange={setFixedExpenseDraftText}
+                    onEditDraftChange={setFixedExpenseEditDraft}
+                    onSaveEdit={saveEditedFixedExpense}
+                    onStartEdit={startEditingFixedExpense}
+                    onToggle={toggleFixedExpense}
+                  />
+                </div>
+              ) : null}
+            </section>
           ) : null}
 
           {activeSection === "roadmap" ? (

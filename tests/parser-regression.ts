@@ -1825,6 +1825,48 @@ assertEqual(
   "rebalanceTolerancePercent",
 );
 
+const policyWithDeletedRule = normalizeInvestmentPolicySettings({
+  bitcoinRule: "Regla personalizada que debe borrarse.",
+  deletedRuleKeys: ["bitcoinRule", "bitcoinRule"],
+  ruleTitles: { bitcoinRule: "BTC personalizado" },
+});
+const policyWithDeletedRuleAnalysis = analyzeInvestmentPolicy({
+  portfolio: analyzeTargetPortfolio(
+    {
+      ...DEFAULT_TARGET_PORTFOLIO_SETTINGS,
+      policy: policyWithDeletedRule,
+    },
+    [],
+  ),
+});
+
+assertEqual(
+  policyWithDeletedRule.deletedRuleKeys.length,
+  1,
+  "policy normalization preserves deleted rules without duplicates",
+  "deletedRuleKeys",
+);
+assertEqual(
+  policyWithDeletedRule.bitcoinRule,
+  "",
+  "deleted policy rules discard their saved content",
+  "bitcoinRule",
+);
+assertEqual(
+  policyWithDeletedRule.ruleTitles.bitcoinRule,
+  DEFAULT_TARGET_PORTFOLIO_SETTINGS.policy.ruleTitles.bitcoinRule,
+  "deleted policy rules discard their edited title",
+  "ruleTitles.bitcoinRule",
+);
+assertEqual(
+  policyWithDeletedRuleAnalysis.rules.some(
+    (rule) => rule.id === "bitcoin_rule",
+  ),
+  false,
+  "deleted policy rules no longer participate in analysis",
+  "rules",
+);
+
 const customizablePolicy = normalizeInvestmentPolicySettings({
   ruleTitles: {
     monthlyContributionTarget: "Aporte automatico mensual",

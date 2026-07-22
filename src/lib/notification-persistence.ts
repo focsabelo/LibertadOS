@@ -7,7 +7,7 @@ import {
   type NotificationReminderType,
   type NotificationResolution,
   type NotificationSnapshot,
-} from "./notification-reminders";
+} from "./notification-reminders.ts";
 
 type JsonRecord = Record<string, unknown>;
 

@@ -373,7 +373,17 @@ export function analyzeInvestmentPolicy({
     });
   }
 
-  addRule(
+  function addConfiguredRule(
+    key: InvestmentPolicyRuleKey,
+    rule: InvestmentPolicyRuleStatus,
+  ) {
+    if (!policy.deletedRuleKeys.includes(key)) {
+      addRule(rule);
+    }
+  }
+
+  addConfiguredRule(
+    "monthlyContributionTarget",
     policyNumberRule(
       "monthly_contribution_target",
       policyRuleLabel(policy, "monthlyContributionTarget"),
@@ -381,7 +391,8 @@ export function analyzeInvestmentPolicy({
       "Definir un aporte mensual objetivo.",
     ),
   );
-  addRule(
+  addConfiguredRule(
+    "salaryInvestmentPercent",
     policyNumberRule(
       "salary_investment_percent",
       policyRuleLabel(policy, "salaryInvestmentPercent"),
@@ -389,7 +400,8 @@ export function analyzeInvestmentPolicy({
       "Definir que parte del ingreso se invierte.",
     ),
   );
-  addRule(
+  addConfiguredRule(
+    "automaticInvestmentRule",
     policyTextRule(
       "automatic_investment_rule",
       policyRuleLabel(policy, "automaticInvestmentRule"),
@@ -397,7 +409,8 @@ export function analyzeInvestmentPolicy({
       "Escribir regla para invertir sin depender de motivacion.",
     ),
   );
-  addRule(
+  addConfiguredRule(
+    "indexCoreRule",
     policyTextRule(
       "index_core_rule",
       policyRuleLabel(policy, "indexCoreRule"),
@@ -405,7 +418,8 @@ export function analyzeInvestmentPolicy({
       "Escribir regla para priorizar cartera indexada simple.",
     ),
   );
-  addRule(
+  addConfiguredRule(
+    "incomeIncreaseRule",
     policyTextRule(
       "income_increase_rule",
       policyRuleLabel(policy, "incomeIncreaseRule"),
@@ -413,7 +427,8 @@ export function analyzeInvestmentPolicy({
       "Escribir regla para aumentos de ingreso.",
     ),
   );
-  addRule(
+  addConfiguredRule(
+    "weeklyReviewRule",
     policyTextRule(
       "weekly_review_rule",
       policyRuleLabel(policy, "weeklyReviewRule"),
@@ -421,7 +436,8 @@ export function analyzeInvestmentPolicy({
       "Escribir regla de revision semanal.",
     ),
   );
-  addRule(
+  addConfiguredRule(
+    "drawdownRule",
     policyTextRule(
       "drawdown_rule",
       policyRuleLabel(policy, "drawdownRule"),
@@ -429,7 +445,8 @@ export function analyzeInvestmentPolicy({
       "Escribir regla ante caidas fuertes.",
     ),
   );
-  addRule(
+  addConfiguredRule(
+    "strongRallyRule",
     policyTextRule(
       "strong_rally_rule",
       policyRuleLabel(policy, "strongRallyRule"),
@@ -437,7 +454,8 @@ export function analyzeInvestmentPolicy({
       "Escribir regla ante subidas fuertes.",
     ),
   );
-  addRule(
+  addConfiguredRule(
+    "bitcoinRule",
     policyTextRule(
       "bitcoin_rule",
       policyRuleLabel(policy, "bitcoinRule"),
@@ -445,7 +463,8 @@ export function analyzeInvestmentPolicy({
       "Escribir regla para BTC.",
     ),
   );
-  addRule(
+  addConfiguredRule(
+    "goldRule",
     policyTextRule(
       "gold_rule",
       policyRuleLabel(policy, "goldRule"),
@@ -453,7 +472,8 @@ export function analyzeInvestmentPolicy({
       "Escribir regla para oro.",
     ),
   );
-  addRule(
+  addConfiguredRule(
+    "individualStocksRule",
     policyTextRule(
       "individual_stocks_rule",
       policyRuleLabel(policy, "individualStocksRule"),
@@ -461,7 +481,8 @@ export function analyzeInvestmentPolicy({
       "Escribir regla para acciones individuales.",
     ),
   );
-  addRule(
+  addConfiguredRule(
+    "realEstateRule",
     policyTextRule(
       "real_estate_rule",
       policyRuleLabel(policy, "realEstateRule"),
@@ -469,7 +490,8 @@ export function analyzeInvestmentPolicy({
       "Escribir regla para inmuebles.",
     ),
   );
-  addRule(
+  addConfiguredRule(
+    "noTouchRule",
     policyTextRule(
       "no_touch_rule",
       policyRuleLabel(policy, "noTouchRule"),
@@ -682,64 +704,100 @@ export function normalizeInvestmentPolicySettings(
   )
     ? (settings.changeFriction as PolicyChangeFriction)
     : defaultPolicy.changeFriction;
+  const deletedRuleKeys = normalizeDeletedInvestmentPolicyRuleKeys(
+    settings.deletedRuleKeys,
+    defaultPolicy.ruleTitles,
+  );
 
   return {
-    monthlyContributionTarget: Math.max(
-      0,
-      settings.monthlyContributionTarget ??
-        defaultPolicy.monthlyContributionTarget,
-    ),
-    salaryInvestmentPercent: clampPercent(
-      settings.salaryInvestmentPercent ?? defaultPolicy.salaryInvestmentPercent,
-    ),
+    monthlyContributionTarget: deletedRuleKeys.includes(
+      "monthlyContributionTarget",
+    )
+      ? 0
+      : Math.max(
+          0,
+          settings.monthlyContributionTarget ??
+            defaultPolicy.monthlyContributionTarget,
+        ),
+    salaryInvestmentPercent: deletedRuleKeys.includes("salaryInvestmentPercent")
+      ? 0
+      : clampPercent(
+          settings.salaryInvestmentPercent ??
+            defaultPolicy.salaryInvestmentPercent,
+        ),
     rebalanceFrequency,
-    automaticInvestmentRule: normalizeTextSetting(
-      settings.automaticInvestmentRule,
-      defaultPolicy.automaticInvestmentRule,
-    ),
-    indexCoreRule: normalizeTextSetting(
-      settings.indexCoreRule,
-      defaultPolicy.indexCoreRule,
-    ),
-    incomeIncreaseRule: normalizeTextSetting(
-      settings.incomeIncreaseRule,
-      defaultPolicy.incomeIncreaseRule,
-    ),
-    weeklyReviewRule: normalizeTextSetting(
-      settings.weeklyReviewRule,
-      defaultPolicy.weeklyReviewRule,
-    ),
-    drawdownRule: normalizeTextSetting(
-      settings.drawdownRule,
-      defaultPolicy.drawdownRule,
-    ),
-    strongRallyRule: normalizeTextSetting(
-      settings.strongRallyRule,
-      defaultPolicy.strongRallyRule,
-    ),
-    bitcoinRule: normalizeTextSetting(
-      settings.bitcoinRule,
-      defaultPolicy.bitcoinRule,
-    ),
-    goldRule: normalizeTextSetting(settings.goldRule, defaultPolicy.goldRule),
-    individualStocksRule:
-      normalizeTextSetting(
-        settings.individualStocksRule,
-        defaultPolicy.individualStocksRule,
-      ),
-    realEstateRule: normalizeTextSetting(
-      settings.realEstateRule,
-      defaultPolicy.realEstateRule,
-    ),
-    noTouchRule: normalizeTextSetting(
-      settings.noTouchRule,
-      defaultPolicy.noTouchRule,
-    ),
+    automaticInvestmentRule: deletedRuleKeys.includes(
+      "automaticInvestmentRule",
+    )
+      ? ""
+      : normalizeTextSetting(
+          settings.automaticInvestmentRule,
+          defaultPolicy.automaticInvestmentRule,
+        ),
+    indexCoreRule: deletedRuleKeys.includes("indexCoreRule")
+      ? ""
+      : normalizeTextSetting(
+          settings.indexCoreRule,
+          defaultPolicy.indexCoreRule,
+        ),
+    incomeIncreaseRule: deletedRuleKeys.includes("incomeIncreaseRule")
+      ? ""
+      : normalizeTextSetting(
+          settings.incomeIncreaseRule,
+          defaultPolicy.incomeIncreaseRule,
+        ),
+    weeklyReviewRule: deletedRuleKeys.includes("weeklyReviewRule")
+      ? ""
+      : normalizeTextSetting(
+          settings.weeklyReviewRule,
+          defaultPolicy.weeklyReviewRule,
+        ),
+    drawdownRule: deletedRuleKeys.includes("drawdownRule")
+      ? ""
+      : normalizeTextSetting(
+          settings.drawdownRule,
+          defaultPolicy.drawdownRule,
+        ),
+    strongRallyRule: deletedRuleKeys.includes("strongRallyRule")
+      ? ""
+      : normalizeTextSetting(
+          settings.strongRallyRule,
+          defaultPolicy.strongRallyRule,
+        ),
+    bitcoinRule: deletedRuleKeys.includes("bitcoinRule")
+      ? ""
+      : normalizeTextSetting(
+          settings.bitcoinRule,
+          defaultPolicy.bitcoinRule,
+        ),
+    goldRule: deletedRuleKeys.includes("goldRule")
+      ? ""
+      : normalizeTextSetting(settings.goldRule, defaultPolicy.goldRule),
+    individualStocksRule: deletedRuleKeys.includes("individualStocksRule")
+      ? ""
+      : normalizeTextSetting(
+          settings.individualStocksRule,
+          defaultPolicy.individualStocksRule,
+        ),
+    realEstateRule: deletedRuleKeys.includes("realEstateRule")
+      ? ""
+      : normalizeTextSetting(
+          settings.realEstateRule,
+          defaultPolicy.realEstateRule,
+        ),
+    noTouchRule: deletedRuleKeys.includes("noTouchRule")
+      ? ""
+      : normalizeTextSetting(
+          settings.noTouchRule,
+          defaultPolicy.noTouchRule,
+        ),
     ruleTitles: normalizeInvestmentPolicyRuleTitles(
       settings.ruleTitles,
       defaultPolicy.ruleTitles,
+      deletedRuleKeys,
     ),
     customRules: normalizeInvestmentPolicyCustomRules(settings.customRules),
+    deletedRuleKeys,
     lastReviewedAt: normalizeOptionalDate(settings.lastReviewedAt),
     changeFriction,
   };
@@ -748,16 +806,37 @@ export function normalizeInvestmentPolicySettings(
 function normalizeInvestmentPolicyRuleTitles(
   titles: Partial<Record<InvestmentPolicyRuleKey, string>> | undefined,
   defaults: Record<InvestmentPolicyRuleKey, string>,
+  deletedRuleKeys: InvestmentPolicyRuleKey[],
 ) {
   const normalized = { ...defaults };
 
   for (const key of Object.keys(defaults) as InvestmentPolicyRuleKey[]) {
-    if (typeof titles?.[key] === "string") {
+    if (!deletedRuleKeys.includes(key) && typeof titles?.[key] === "string") {
       normalized[key] = titles[key];
     }
   }
 
   return normalized;
+}
+
+function normalizeDeletedInvestmentPolicyRuleKeys(
+  value: unknown,
+  defaults: Record<InvestmentPolicyRuleKey, string>,
+) {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  const validKeys = new Set(Object.keys(defaults));
+
+  return Array.from(
+    new Set(
+      value.filter(
+        (key): key is InvestmentPolicyRuleKey =>
+          typeof key === "string" && validKeys.has(key),
+      ),
+    ),
+  );
 }
 
 function normalizeInvestmentPolicyCustomRules(value: unknown) {

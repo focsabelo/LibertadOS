@@ -8,19 +8,34 @@ function assert(condition: unknown, message: string): asserts condition {
 }
 
 const panelPath = "src/components/libertad-dashboard/life-wheel-panel.tsx";
+const lifeSectionPath =
+  "src/components/libertad-dashboard/life-section-panel.tsx";
 
 assert(existsSync(panelPath), "the life wheel panel should exist");
+assert(existsSync(lifeSectionPath), "the Vida section shell should exist");
 
 const panelSource = readFileSync(panelPath, "utf8");
+const lifeSectionSource = readFileSync(lifeSectionPath, "utf8");
 const dashboardSource = readFileSync("src/components/libertad-dashboard.tsx", "utf8");
 const vidaModule = primaryModules.find((module) => module.id === "vida");
 
 assert(vidaModule?.label === "Vida", "primary navigation should expose Vida");
-assert(vidaModule?.description === "Rueda y metas", "Vida should explain its scope");
+assert(
+  vidaModule?.description === "Rueda, metas e Hijo",
+  "Vida should explain its expanded scope",
+);
 assert(
   dashboardSource.includes('activeSection === "vida"') &&
-    dashboardSource.includes("LifeWheelPanel"),
-  "the dashboard should render the life wheel section",
+    dashboardSource.includes("LifeSectionPanel") &&
+    lifeSectionSource.includes("LifeWheelPanel"),
+  "the dashboard should render the life wheel inside Vida",
+);
+assert(
+  lifeSectionSource.includes("Rueda y metas") &&
+    lifeSectionSource.includes("Hijo") &&
+    lifeSectionSource.includes('sectionId="vida"') &&
+    lifeSectionSource.includes("SectionSubnavigation"),
+  "Vida should expose its wheel and child-readiness subsections",
 );
 assert(panelSource.includes("Configura tu rueda"), "first use should require setup");
 assert(panelSource.includes("Activar rueda"), "setup should have an explicit activation");

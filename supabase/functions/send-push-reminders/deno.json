@@ -1,7 +1,6 @@
 {
   "imports": {
     "@supabase/supabase-js": "npm:@supabase/supabase-js@2.108.2",
-    "../../../src/lib/notification-reminders": "../../../src/lib/notification-reminders.ts",
     "web-push": "npm:web-push@3.6.7"
   },
   "compilerOptions": {

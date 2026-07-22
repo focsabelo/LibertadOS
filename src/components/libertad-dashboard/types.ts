@@ -82,7 +82,7 @@ export const primaryModules: {
   {
     id: "vida",
     label: "Vida",
-    description: "Rueda y metas",
+    description: "Rueda, metas e Hijo",
   },
   {
     id: "notas",

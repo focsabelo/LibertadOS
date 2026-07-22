@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+* El Excel del cierre mensual abre con un resumen compacto de lo que entró, lo que salió, el resultado y la tasa de ahorro, seguido por el detalle financiero, los movimientos y la revisión de impulsos.
+* Cada regla de Politica puede eliminarse desde su modo de edicion, con confirmacion y sin afectar las demas reglas.
+* Política, Libertad, Revisión y Configuración incorporan navegación interna para mostrar una tarea por vez y evitar páginas excesivamente largas, mientras los módulos de una sola función conservan su estructura directa.
+* Vida agrega la subsección Hijo con diez criterios privados y editables de preparación, opciones para agregar o eliminar puntos, progreso manual y un umbral que solo se completa cuando todos los checks están en verde, sin alterar datos ni cálculos financieros.
+* Corrige el empaquetado de las Edge Functions de Apple Pay para que Supabase pueda desplegarlas sin confundir el modulo de notas con su directorio interno.
 * Libertad OS recibe una sola solicitud del Atajo al pagar con Apple Pay, crea una compra pendiente privada y la recuerda cada dos horas entre las 08:00 y las 00:00 hasta confirmar su gasto en una nota vinculada.
 * Libertad OS agrega notificaciones Web Push reales para iPhone y Android: recuerda movimientos sin categorizar, vencimientos de gastos fijos, el aporte del dia 10, metas de ahorro, datos con 30 dias sin revision y la revision trimestral de cartera; agrupa avisos privados a las 12:00 de Uruguay y repite cada 2 dias solo mientras la accion siga pendiente.
 * Libertad mantiene el numero dinamico por gasto como meta principal, presenta US$1M como meta ampliada y agrega un simulador de retiro parcial desde US$500K que usa capital invertido, separa la reinversion laboral y solo persiste mediante activacion explicita como regla de Politica.

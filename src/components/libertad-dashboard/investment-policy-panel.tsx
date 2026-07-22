@@ -29,6 +29,7 @@ type InvestmentPolicyPanelProps = {
   onCustomRuleRemove: (id: string) => void;
   onMarkReviewed: () => void;
   onPolicyChange: (key: keyof InvestmentPolicySettings, value: string) => void;
+  onRuleRemove: (key: InvestmentPolicyRuleKey) => void;
   onRuleTitleChange: (key: InvestmentPolicyRuleKey, value: string) => void;
 };
 
@@ -40,6 +41,7 @@ export function InvestmentPolicyPanel({
   onCustomRuleRemove,
   onMarkReviewed,
   onPolicyChange,
+  onRuleRemove,
   onRuleTitleChange,
 }: InvestmentPolicyPanelProps) {
   const analysis = analyzeInvestmentPolicy({ portfolio });
@@ -114,6 +116,7 @@ export function InvestmentPolicyPanel({
         onCustomRuleChange={onCustomRuleChange}
         onCustomRuleRemove={onCustomRuleRemove}
         onPolicyChange={onPolicyChange}
+        onRuleRemove={onRuleRemove}
         onRuleTitleChange={onRuleTitleChange}
       />
     </section>
@@ -150,6 +153,7 @@ function PolicyRules({
   onCustomRuleChange,
   onCustomRuleRemove,
   onPolicyChange,
+  onRuleRemove,
   onRuleTitleChange,
 }: {
   analysis: InvestmentPolicyAnalysis;
@@ -162,6 +166,7 @@ function PolicyRules({
   ) => void;
   onCustomRuleRemove: (id: string) => void;
   onPolicyChange: (key: keyof InvestmentPolicySettings, value: string) => void;
+  onRuleRemove: (key: InvestmentPolicyRuleKey) => void;
   onRuleTitleChange: (key: InvestmentPolicyRuleKey, value: string) => void;
 }) {
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
@@ -172,7 +177,7 @@ function PolicyRules({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h3 className="text-xl font-semibold text-stone-950">
-            Cumplimiento
+            Reglas financieras
           </h3>
           <p className="mt-1 text-sm leading-6 text-stone-600">
             Revisa cada regla y editala directamente en su tarjeta.
@@ -254,6 +259,10 @@ function PolicyRules({
             onEdit={() => setEditingRuleId(rule.id)}
             onFinish={() => setEditingRuleId(null)}
             onPolicyChange={onPolicyChange}
+            onRuleRemove={(key) => {
+              onRuleRemove(key);
+              setEditingRuleId(null);
+            }}
             onRuleTitleChange={onRuleTitleChange}
           />
         ))}
@@ -271,6 +280,7 @@ function RuleStatusCard({
   onEdit,
   onFinish,
   onPolicyChange,
+  onRuleRemove,
   onRuleTitleChange,
 }: {
   editing: boolean;
@@ -285,8 +295,10 @@ function RuleStatusCard({
   onEdit: () => void;
   onFinish: () => void;
   onPolicyChange: (key: keyof InvestmentPolicySettings, value: string) => void;
+  onRuleRemove: (key: InvestmentPolicyRuleKey) => void;
   onRuleTitleChange: (key: InvestmentPolicyRuleKey, value: string) => void;
 }) {
+  const [removeConfirmationOpen, setRemoveConfirmationOpen] = useState(false);
   const fieldKey = analysisRuleKeys[rule.id];
   const customRule = policy.customRules.find(
     (candidate) => `custom_${candidate.id}` === rule.id,
@@ -364,24 +376,58 @@ function RuleStatusCard({
             </label>
           )}
 
-          <div className="flex items-center justify-end gap-2">
-            {customRule ? (
+          {removeConfirmationOpen ? (
+            <div className="rounded-md border border-red-200 bg-white/70 p-3">
+              <p className="text-sm font-semibold text-red-950">
+                ¿Eliminar esta regla?
+              </p>
+              <p className="mt-1 text-xs leading-5 text-red-800">
+                Dejara de formar parte de tu politica de inversion.
+              </p>
+              <div className="mt-3 flex items-center justify-end gap-2">
+                <button
+                  className="min-h-9 rounded-md px-3 text-xs font-semibold text-stone-700 transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-700"
+                  type="button"
+                  onClick={() => setRemoveConfirmationOpen(false)}
+                >
+                  Cancelar
+                </button>
+                <button
+                  className="min-h-9 rounded-md bg-red-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-red-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 active:translate-y-px"
+                  type="button"
+                  onClick={() => {
+                    if (fieldKey) {
+                      onRuleRemove(fieldKey);
+                    } else if (customRule) {
+                      onCustomRuleRemove(customRule.id);
+                    }
+                  }}
+                >
+                  Eliminar regla
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center justify-end gap-2">
               <button
                 className="min-h-9 rounded-md px-3 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 active:translate-y-px"
                 type="button"
-                onClick={() => onCustomRuleRemove(customRule.id)}
+                onClick={() => setRemoveConfirmationOpen(true)}
               >
                 Eliminar
               </button>
-            ) : null}
-            <button
-              className="min-h-9 rounded-md bg-stone-950 px-3 text-xs font-semibold text-white transition-colors hover:bg-stone-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 active:translate-y-px"
-              type="button"
-              onClick={onFinish}
-            >
-              Guardar
-            </button>
-          </div>
+              <button
+                className="min-h-9 rounded-md bg-stone-950 px-3 text-xs font-semibold text-white transition-colors hover:bg-stone-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 active:translate-y-px"
+                type="button"
+                onClick={() => {
+                  setRemoveConfirmationOpen(false);
+                  onFinish();
+                }}
+              >
+                Guardar
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <>

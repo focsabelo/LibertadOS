@@ -8,9 +8,9 @@ export const FinancialNotesModule = dynamic(() =>
   ),
   { loading: SectionLoading },
 );
-export const LifeWheelPanel = dynamic(() =>
-  import("@/components/libertad-dashboard/life-wheel-panel").then(
-    (module) => module.LifeWheelPanel,
+export const LifeSectionPanel = dynamic(() =>
+  import("@/components/libertad-dashboard/life-section-panel").then(
+    (module) => module.LifeSectionPanel,
   ),
   { loading: SectionLoading },
 );

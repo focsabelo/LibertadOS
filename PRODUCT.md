@@ -14,6 +14,8 @@ Libertad OS helps measure financial freedom, understand the impact of spending a
 
 The `Vida` section broadens that direction without changing the financial model. It uses a manually evaluated life wheel, simple goals, and a separate annual-goals block to connect financial freedom with relationships, work, and health. Life-wheel states, visions, annual progress, and goals are private personal context and never become transactions, assumptions, or inputs to financial calculations.
 
+The `Hijo` subsection within `Vida` defines a private, manually confirmed readiness threshold for considering parenthood. Every criterion must be complete before the threshold is shown as reached. Its checks are personal context only: they never become transactions, assumptions, financial advice, medical clearance, or inputs to dashboard calculations.
+
 ## Investment Philosophy Source
 
 The user's personal investment philosophy lives in `docs/FILOSOFIA_INVERSION.md`. Use it as product context for financial behavior, investment sequencing, milestone meaning, lifestyle-inflation guardrails, debt framing, and tone. It complements this product brief; it does not override confirmed formulas, changelogged behavior, or explicit roadmap rules.

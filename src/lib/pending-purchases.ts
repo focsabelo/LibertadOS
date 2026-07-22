@@ -1,5 +1,3 @@
-import type { FinancialNote } from "./financial-notes";
-
 export type PendingPurchaseStatus = "pending" | "resolved";
 
 export type PendingPurchase = {
@@ -36,6 +34,31 @@ export type PendingPurchaseRow = {
   reminder_claimed_at?: string | null;
   linked_note_id?: string | null;
   resolved_at?: string | null;
+};
+
+export type PendingPurchaseNoteDraft = {
+  id: string;
+  folder: "Gastos";
+  currency: string;
+  movementDate: string;
+  title: "Compra con Apple Pay";
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+  analysis: [];
+  confirmedTransactionIds: string[];
+};
+
+export type PendingPurchaseNoteInput = {
+  id: string;
+  folder: string;
+  currency: string;
+  movementDate?: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+  analysis: unknown[];
 };
 
 type ZonedDateTimeParts = {
@@ -103,7 +126,7 @@ export function pendingPurchaseNoteDraft(
   purchase: PendingPurchase,
   noteId: string,
   now = new Date(),
-): FinancialNote {
+): PendingPurchaseNoteDraft {
   const currency = purchase.currency || "UYU";
   const amount = purchase.amount;
   const merchant = purchase.merchant || "[completar]";
