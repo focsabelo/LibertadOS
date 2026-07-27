@@ -4,6 +4,7 @@ import {
   pendingPurchaseNoteDraft,
   pendingPurchaseReminderKey,
 } from "../src/lib/pending-purchases";
+import { listenForPendingPurchaseRefresh } from "../src/lib/pending-purchase-refresh";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -69,3 +70,30 @@ equal(
   "2026-07-21",
   "note movement date follows Montevideo rather than UTC",
 );
+
+const refreshWindow = new EventTarget();
+const refreshDocument = Object.assign(new EventTarget(), {
+  visibilityState: "hidden" as DocumentVisibilityState,
+});
+let refreshCount = 0;
+const stopListeningForRefresh = listenForPendingPurchaseRefresh({
+  windowTarget: refreshWindow,
+  documentTarget: refreshDocument,
+  onRefresh: () => {
+    refreshCount += 1;
+  },
+});
+
+refreshWindow.dispatchEvent(new Event("focus"));
+equal(refreshCount, 1, "returning to the app refreshes pending purchases");
+
+refreshDocument.dispatchEvent(new Event("visibilitychange"));
+equal(refreshCount, 1, "a hidden app does not refresh pending purchases");
+
+refreshDocument.visibilityState = "visible";
+refreshDocument.dispatchEvent(new Event("visibilitychange"));
+equal(refreshCount, 2, "a visible app refreshes pending purchases");
+
+stopListeningForRefresh();
+refreshWindow.dispatchEvent(new Event("focus"));
+equal(refreshCount, 2, "unmounted Notes stops refreshing pending purchases");

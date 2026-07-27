@@ -41,6 +41,7 @@ import {
   pendingPurchaseNoteDraft,
   type PendingPurchase,
 } from "@/lib/pending-purchases";
+import { listenForPendingPurchaseRefresh } from "@/lib/pending-purchase-refresh";
 import { fetchDailyUsdQuote } from "@/lib/daily-usd-quote";
 import type { InvestmentDestinationOption } from "@/lib/investment-destinations";
 import {
@@ -301,6 +302,57 @@ export function FinancialNotesModule({
 
     return () => window.cancelAnimationFrame(frame);
   }, [hasLoaded, selectedPendingPurchaseId]);
+
+  useEffect(() => {
+    if (!hasLoaded) return;
+
+    let isMounted = true;
+    let refreshInFlight = false;
+
+    async function refreshPendingPurchases() {
+      if (refreshInFlight) return;
+      refreshInFlight = true;
+
+      try {
+        const loadedPendingPurchases = await loadPendingPurchases(
+          supabase,
+          userId,
+        );
+        if (!isMounted) return;
+
+        setPendingPurchases(loadedPendingPurchases);
+        const requestedPurchaseId = new URL(
+          window.location.href,
+        ).searchParams.get("pendingPurchase");
+        setSelectedPendingPurchaseId((current) => {
+          const preferredId = requestedPurchaseId || current;
+          return loadedPendingPurchases.some(
+            (purchase) => purchase.id === preferredId,
+          )
+            ? preferredId
+            : "";
+        });
+        setLoadError("");
+      } catch (error) {
+        if (isMounted) {
+          setLoadError((error as Error).message);
+        }
+      } finally {
+        refreshInFlight = false;
+      }
+    }
+
+    const stopListening = listenForPendingPurchaseRefresh({
+      windowTarget: window,
+      documentTarget: document,
+      onRefresh: () => void refreshPendingPurchases(),
+    });
+
+    return () => {
+      isMounted = false;
+      stopListening();
+    };
+  }, [hasLoaded, supabase, userId]);
 
   useEffect(() => {
     let isMounted = true;

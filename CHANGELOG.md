@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Corrige la sincronizacion de las compras pendientes de Apple Pay al volver a Libertad OS, para que el recordatorio aparezca en Notas sin recargar manualmente la app.
+
 * El cierre mensual identifica el mes y el año directamente en el título para evitar confundirlo con el período actual.
 * El Excel del cierre mensual abre con un resumen compacto de lo que entró, lo que salió, el resultado y la tasa de ahorro, seguido por el detalle financiero, los movimientos y la revisión de impulsos.
 * Cada regla de Politica puede eliminarse desde su modo de edicion, con confirmacion y sin afectar las demas reglas.
