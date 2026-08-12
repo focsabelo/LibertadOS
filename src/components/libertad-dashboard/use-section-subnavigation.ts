@@ -42,7 +42,6 @@ export function useSectionSubnavigation<T extends string>({
   function selectItem(item: T) {
     setActiveItem(item);
     window.history.pushState(null, "", `#${sectionId}-${item}`);
-    window.dispatchEvent(new Event("hashchange"));
   }
 
   return { activeItem, selectItem };

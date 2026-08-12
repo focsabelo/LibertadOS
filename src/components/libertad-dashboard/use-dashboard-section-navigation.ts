@@ -61,7 +61,6 @@ export function useDashboardSectionNavigation() {
   function selectSection(section: AppSection) {
     setActiveSection(section);
     window.history.pushState(null, "", `#${section}`);
-    window.dispatchEvent(new Event("hashchange"));
   }
 
   return { activeSection, selectSection };

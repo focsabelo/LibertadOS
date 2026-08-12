@@ -32,6 +32,10 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 .next-dev.*.log
+.codex-dev-server*.log
+
+# supabase local tooling state
+supabase/.temp/
 
 # env files (can opt-in for committing if needed)
 .env*

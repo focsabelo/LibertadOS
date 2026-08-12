@@ -16,6 +16,8 @@ The `Vida` section broadens that direction without changing the financial model.
 
 The `Hijo` subsection within `Vida` defines a private, manually confirmed readiness threshold for considering parenthood. Every criterion must be complete before the threshold is shown as reached. Its checks are personal context only: they never become transactions, assumptions, financial advice, medical clearance, or inputs to dashboard calculations.
 
+The `Bolsa` subsection within `Inversiones` provides a private manual view of ETF and stock positions. It calculates current value, cost basis, unrealized gain or loss, return, position weight, and regional allocation from explicitly saved USD inputs. These analytics do not automatically change net worth, invested capital, or the freedom number, preventing duplicate accounting.
+
 ## Investment Philosophy Source
 
 The user's personal investment philosophy lives in `docs/FILOSOFIA_INVERSION.md`. Use it as product context for financial behavior, investment sequencing, milestone meaning, lifestyle-inflation guardrails, debt framing, and tone. It complements this product brief; it does not override confirmed formulas, changelogged behavior, or explicit roadmap rules.

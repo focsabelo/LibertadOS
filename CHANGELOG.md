@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* Libertad agrega una seccion de Trayectorias financieras posibles, separada del Roadmap y la Politica: la primera alternativa simula acumular US$450.000 invertidos, distribuir 60% en ETFs de distribucion, 15% en otras inversiones y 25% en el sector inmobiliario, y vivir de un rendimiento anual editable que comienza en 5%.
+
+* Inversiones agrega una subseccion Bolsa para registrar manualmente ETFs y acciones en USD, ver valor actual, costo, ganancia o perdida, rendimiento, composicion en una dona, peso por posicion y distribucion regional, con persistencia privada y sin alterar automaticamente el patrimonio.
+
 * Corrige la sincronizacion de las compras pendientes de Apple Pay al volver a Libertad OS, para que el recordatorio aparezca en Notas sin recargar manualmente la app.
 
 * El cierre mensual identifica el mes y el año directamente en el título para evitar confundirlo con el período actual.

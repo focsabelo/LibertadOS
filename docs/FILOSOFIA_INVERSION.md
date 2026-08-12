@@ -33,6 +33,18 @@ Al llegar a US$500.000, el retiro parcial debe aparecer como simulacion de flujo
 
 La app debe separar siempre progreso real de simulaciones. Los hitos no deben presentarse como promesas de rentabilidad.
 
+## Trayectorias financieras posibles
+
+Las trayectorias posibles son escenarios alternativos para explorar sin reemplazar el camino patrimonial principal, el Roadmap confirmado ni las reglas de Politica.
+
+Una trayectoria posible consiste en:
+
+1. Mantener una fase de acumulacion hasta alcanzar US$450.000 de capital invertido confirmado.
+2. Desde ese hito, pasar a una fase de distribucion con 60% en ETFs de distribucion, 15% en otras inversiones y 25% en el sector inmobiliario.
+3. Usar para vivir el rendimiento que genere esa cartera distribuida. La vista puede comenzar con un supuesto editable de 5% anual.
+
+Antes de alcanzar el hito, la app puede anticipar la distribucion sobre US$450.000. Despues, puede calcularla sobre el capital invertido confirmado. Esta trayectoria nunca debe comprar, vender, retirar capital ni modificar datos reales automaticamente, y el 5% no debe presentarse como una rentabilidad segura o garantizada.
+
 ## Filosofia de inversion
 
 Invertir es paciencia, tiempo, diversificacion, interes compuesto y evitar errores grandes.

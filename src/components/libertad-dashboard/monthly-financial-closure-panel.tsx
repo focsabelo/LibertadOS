@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { currencyFormatter } from "@/components/libertad-dashboard/formatting";
 import { MetricCard } from "@/components/libertad-dashboard/shared-components";
 import type { ConfirmedFinancialTransaction } from "@/lib/financial-notes";
@@ -86,6 +86,14 @@ export function MonthlyFinancialClosurePanel({
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
   const reviewId = `monthly-closure-review-${selectedMonthKey}`;
+
+  // Re-sync the working copy whenever the source closure changes (month
+  // change, async load, draft regenerated, etc.) without remounting.
+  const sourceVersion = savedClosure?.updatedAt ?? selectedMonthKey;
+  useEffect(() => {
+    setWorkingClosure(sourceClosure);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sourceVersion]);
 
   const isClosed = savedClosure?.status === "closed";
   const canClose = isMonthClosable(selectedMonthKey);

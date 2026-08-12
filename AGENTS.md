@@ -60,7 +60,9 @@ Use `PRODUCT.md` as the product source of truth when product intent, scope, or t
 - Do not bypass RLS from client-side code or allow private data access without a session.
 - Every user-created record must be associated with the authenticated user.
 - Schema changes must live in `supabase/migrations`.
-- If a migration is added, tell the user it must be run in Supabase.
+- Whenever a migration is added or changed, apply it automatically to the linked Supabase project as part of the same task using the Supabase CLI or the available Supabase tooling.
+- After applying migrations, verify that the remote migration state is current and report the applied migration files.
+- Never stop at telling the user to run a migration manually. If automatic application is genuinely blocked by a missing project link, authentication, permissions, or unavailable tooling, report the exact blocker and the migration that remains pending without claiming it was applied.
 
 ## Financial & Notes Rules
 

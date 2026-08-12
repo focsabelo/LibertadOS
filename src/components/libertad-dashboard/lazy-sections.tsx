@@ -20,6 +20,12 @@ export const TargetPortfolioPanel = dynamic(() =>
   ),
   { loading: SectionLoading },
 );
+export const StockPortfolioPanel = dynamic(() =>
+  import("@/components/libertad-dashboard/stock-portfolio-panel").then(
+    (module) => module.StockPortfolioPanel,
+  ),
+  { loading: SectionLoading },
+);
 export const OwnedBusinessesPanel = dynamic(() =>
   import("@/components/libertad-dashboard/owned-businesses-panel").then(
     (module) => module.OwnedBusinessesPanel,
@@ -47,6 +53,12 @@ export const FireLeversPanel = dynamic(() =>
 export const PartialWithdrawalPanel = dynamic(() =>
   import("@/components/libertad-dashboard/partial-withdrawal-panel").then(
     (module) => module.PartialWithdrawalPanel,
+  ),
+  { loading: SectionLoading },
+);
+export const FinancialTrajectoriesPanel = dynamic(() =>
+  import("@/components/libertad-dashboard/financial-trajectories-panel").then(
+    (module) => module.FinancialTrajectoriesPanel,
   ),
   { loading: SectionLoading },
 );

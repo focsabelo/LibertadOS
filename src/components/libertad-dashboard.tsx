@@ -108,6 +108,7 @@ import {
 import { fetchDailyUsdQuote } from "@/lib/daily-usd-quote";
 import {
   ApplePaySettingsPanel,
+  FinancialTrajectoriesPanel,
   FinancialMarginPanel,
   FinancialNotesModule,
   FireLeversPanel,
@@ -120,6 +121,7 @@ import {
   NotificationSettingsPanel,
   OwnedBusinessesPanel,
   PartialWithdrawalPanel,
+  StockPortfolioPanel,
   TargetPortfolioPanel,
   WealthAssetsPanel,
   WealthRoadmapPanel,
@@ -132,9 +134,21 @@ const POLICY_SUBSECTIONS = [
   { id: "aumentos", label: "Aumentos" },
 ] as const;
 
-const FREEDOM_SUBSECTION_IDS = ["objetivo", "retiro", "palancas"] as const;
+const INVESTMENT_SUBSECTION_IDS = ["objetivo", "bolsa"] as const;
+const INVESTMENT_SUBSECTIONS = [
+  { id: "objetivo", label: "Cartera objetivo" },
+  { id: "bolsa", label: "Bolsa" },
+] as const;
+
+const FREEDOM_SUBSECTION_IDS = [
+  "objetivo",
+  "trayectorias",
+  "retiro",
+  "palancas",
+] as const;
 const FREEDOM_SUBSECTIONS = [
   { id: "objetivo", label: "Objetivo" },
+  { id: "trayectorias", label: "Trayectorias" },
   { id: "retiro", label: "Retiro parcial" },
   { id: "palancas", label: "Palancas" },
 ] as const;
@@ -324,6 +338,14 @@ export function LibertadDashboard() {
       items: POLICY_SUBSECTION_IDS,
       sectionId: "politica",
     });
+  const {
+    activeItem: investmentSubsection,
+    selectItem: selectInvestmentSubsection,
+  } = useSectionSubnavigation({
+    defaultItem: "objetivo",
+    items: INVESTMENT_SUBSECTION_IDS,
+    sectionId: "cartera",
+  });
   const {
     activeItem: freedomSubsection,
     selectItem: selectFreedomSubsection,
@@ -1877,24 +1899,67 @@ export function LibertadDashboard() {
           ) : null}
 
           {activeSection === "cartera" ? (
-            <TargetPortfolioPanel
-              analysis={targetPortfolio}
-              botAnalysis={botOperaAnalysis}
-              botInvestment={botOperaInvestment}
-              hiddenAssetClasses={portfolioSettings.hiddenAssetClasses}
-              manualAmounts={portfolioSettings.manualAmounts}
-              onBotFieldChange={updateBotOperaField}
-              onBotMonthlyResultChange={updateBotOperaMonthlyResult}
-              onBotMonthAdd={addBotOperaMonth}
-              onBotMonthRemove={removeBotOperaMonth}
-              onCustomAssetAdd={addPortfolioCustomAsset}
-              onCustomAssetChange={updatePortfolioCustomAsset}
-              onCustomAssetRemove={removePortfolioCustomAsset}
-              onBaseAssetRemove={removePortfolioBaseAsset}
-              onBaseAssetRestore={restorePortfolioBaseAsset}
-              onManualAmountChange={updatePortfolioManualAmount}
-              onTargetChange={updatePortfolioTarget}
-            />
+            <section className="grid gap-5">
+              <SectionSubnavigation
+                activeItem={investmentSubsection}
+                items={INVESTMENT_SUBSECTIONS}
+                label="Inversiones"
+                sectionId="cartera"
+                onSelect={selectInvestmentSubsection}
+              />
+              <div id={`cartera-${investmentSubsection}-view`}>
+                {investmentSubsection === "objetivo" ? (
+                  <>
+                  <div className="libertad-surface rounded-lg p-5 sm:p-6">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-emerald-800">
+                          Numero de libertad financiera
+                        </p>
+                        <p className="libertad-number mt-2 break-words text-4xl font-semibold leading-tight text-stone-950 sm:text-5xl">
+                          {currencyFormatter.format(600000)}
+                        </p>
+                        <p className="mt-2 max-w-xl text-sm leading-6 text-stone-600">
+                          Gasto mensual deseado &times; 12 &times; 25.
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="text-sm font-medium text-stone-600">Progreso</p>
+                        <p className="libertad-number mt-1 text-2xl font-semibold text-stone-950">
+                          {percentFormatter.format(metrics.completed)}%
+                        </p>
+                        <p className="mt-1 text-xs text-stone-500">
+                          {hasProgressCalculation
+                            ? `${currencyFormatter.format(metrics.currentFreedomCapital)} / ${currencyFormatter.format(600000)}`
+                            : "Sin calcular"}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <TargetPortfolioPanel
+                    analysis={targetPortfolio}
+                    botAnalysis={botOperaAnalysis}
+                    botInvestment={botOperaInvestment}
+                    hiddenAssetClasses={portfolioSettings.hiddenAssetClasses}
+                    manualAmounts={portfolioSettings.manualAmounts}
+                    onBotFieldChange={updateBotOperaField}
+                    onBotMonthlyResultChange={updateBotOperaMonthlyResult}
+                    onBotMonthAdd={addBotOperaMonth}
+                    onBotMonthRemove={removeBotOperaMonth}
+                    onCustomAssetAdd={addPortfolioCustomAsset}
+                    onCustomAssetChange={updatePortfolioCustomAsset}
+                    onCustomAssetRemove={removePortfolioCustomAsset}
+                    onBaseAssetRemove={removePortfolioBaseAsset}
+                    onBaseAssetRestore={restorePortfolioBaseAsset}
+                    onManualAmountChange={updatePortfolioManualAmount}
+                    onTargetChange={updatePortfolioTarget}
+                  />
+                  </>
+                ) : (
+                  <StockPortfolioPanel supabase={supabase} userId={userId} />
+                )}
+              </div>
+            </section>
           ) : null}
 
           {activeSection === "negocios" ? (
@@ -2053,6 +2118,14 @@ export function LibertadDashboard() {
               </section>
               ) : null}
 
+              {freedomSubsection === "trayectorias" ? (
+                <div id="palancas-trayectorias-view">
+                  <FinancialTrajectoriesPanel
+                    investedCapital={effectiveInputs.investedCapital}
+                  />
+                </div>
+              ) : null}
+
               {freedomSubsection === "retiro" ? (
                 <div id="palancas-retiro-view">
                   <PartialWithdrawalPanel
@@ -2097,8 +2170,7 @@ export function LibertadDashboard() {
                 <div id="revision-cierre-view">
                   <MonthlyFinancialClosurePanel
                 key={`${selectedClosureMonth}-${
-                  selectedMonthlyClosure?.updatedAt ??
-                  generatedMonthlyClosure.sourceTransactionCutoff
+                  selectedMonthlyClosure?.id ?? "draft"
                 }`}
                 busy={monthlyClosureStatus === "saving"}
                 error={monthlyClosureError}
