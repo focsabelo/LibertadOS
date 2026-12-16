@@ -440,7 +440,9 @@ function DetectedItemCard({
 
       {blocked ? (
         <div className="mt-2 rounded-md border border-amber-100 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950">
-          {missingInvestmentDestination
+          {item.money.conversionStatus === "missing"
+            ? "Falta la cotización a USD. Revisá la moneda y el importe antes de confirmar."
+            : missingInvestmentDestination
             ? "Elegí dónde invertiste antes de confirmar."
             : "No se guarda en Notas. Solo gastos, compras grandes, ingresos extra o inversiones reales con destino pasan al dashboard."}
         </div>

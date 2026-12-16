@@ -524,7 +524,7 @@ export async function loadFinancialNotes(
       pendingReconfirmation: row.pending_reconfirmation,
     } as FinancialNote;
 
-    return note.confirmedTransactionIds.length > 0
+    return note.confirmedTransactionIds.length > 0 || note.analysis.length > 0
       ? note
       : {
           ...note,
@@ -706,6 +706,12 @@ export async function confirmFinancialNoteWithTransactions(
 ) {
   if (transactions.length === 0) {
     throw new Error("No hay movimientos confirmables para guardar.");
+  }
+  if (transactions.some((item) =>
+    item.intent !== "real" || item.ignored || !Number.isFinite(item.amount) ||
+    item.amount <= 0 || item.money.conversionStatus === "missing"
+  )) {
+    throw new Error("Revisá los movimientos y sus cotizaciones antes de confirmar.");
   }
 
   const rpcName = options.pendingPurchaseId

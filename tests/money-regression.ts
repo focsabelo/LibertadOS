@@ -4,7 +4,7 @@ import {
   usdAmountForCalculation,
 } from "../src/lib/money";
 import { analyzeFinancialNote } from "../src/lib/financial-notes";
-import { confirmedTransactionsSummary } from "../src/lib/finance";
+import { confirmedTransactionsSummary, selectUsdDashboardData } from "../src/lib/finance";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) {
@@ -149,5 +149,14 @@ const summary = confirmedTransactionsSummary([
 
 assertEqual(summary.confirmedExpenses, 25, "Summary consumes Money USD amount");
 assertEqual(summary.netWorthDelta, -25, "Summary uses Money for net worth delta");
+
+const dashboard = selectUsdDashboardData(
+  [fallbackNoteItem, analyzeFinancialNote("Gasté 100 EUR en comida")[0]],
+  [{ active: true, monthlyAmount: 50, currency: "ARS" }],
+);
+assertEqual(dashboard.missingCurrencies.join(","), "EUR,ARS", "Show excluded currencies");
+assertEqual(confirmedTransactionsSummary(dashboard.confirmedTransactions, {
+  fixedMonthlyExpenses: dashboard.fixedMonthlyExpenses,
+}).confirmedExpenses, 25, "Unsupported currencies do not break valid USD totals");
 
 console.log("Money regression tests passed");

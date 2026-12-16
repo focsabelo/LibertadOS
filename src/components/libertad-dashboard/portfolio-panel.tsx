@@ -8,6 +8,7 @@ import {
   PORTFOLIO_ASSET_CLASSES,
   type BotOpera24hsInvestment,
   type PortfolioAssetClass,
+  type TargetPortfolioAsset,
   type TargetPortfolioCustomAsset,
   type TargetPortfolioSettings,
 } from "@/lib/finance";
@@ -193,8 +194,8 @@ export function TargetPortfolioPanel({
             Asignacion actual
           </p>
           <p className="mt-1 text-sm leading-6 text-stone-600">
-            Carga el capital base de cada posicion. Los aportes confirmados
-            desde Notas se suman automaticamente al total.
+            Cargá el capital base sin incluir los aportes ya confirmados en Notas.
+            Si invertiste desde una cuenta registrada, actualizá su saldo en Patrimonio.
           </p>
         </div>
         <button
@@ -639,6 +640,23 @@ function BotSummaryValue({
   );
 }
 
+const balanceFormatter = new Intl.NumberFormat("es-UY", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 2,
+});
+
+function PortfolioBalance({ asset }: { asset: TargetPortfolioAsset }) {
+  if (asset.movementAmount === 0) return null;
+  return (
+    <p className="libertad-number mt-1 text-xs leading-5 text-stone-700">
+      Base {balanceFormatter.format(asset.snapshotAmount)} + movimientos{" "}
+      {balanceFormatter.format(asset.movementAmount)} ={" "}
+      <strong>{balanceFormatter.format(asset.currentAmount)}</strong>
+    </p>
+  );
+}
+
 function PortfolioAssetRow({
   asset,
   manualAmount,
@@ -675,6 +693,7 @@ function PortfolioAssetRow({
             Actual {percentFormatter.format(asset.currentPercent)}% vs objetivo{" "}
             {percentFormatter.format(asset.targetPercent)}%.
           </p>
+          <PortfolioBalance asset={asset} />
         </div>
 
         <label className="grid min-w-0 gap-2">
@@ -782,6 +801,7 @@ function PortfolioCustomAssetRow({
             Actual {percentFormatter.format(asset.currentPercent)}% vs objetivo{" "}
             {percentFormatter.format(asset.targetPercent)}%.
           </p>
+          <PortfolioBalance asset={asset} />
         </div>
 
         <label className="grid min-w-0 gap-2">

@@ -46,8 +46,9 @@ export function WealthAssetsPanel({
             Activos patrimoniales
           </h2>
           <p className="mt-1 text-sm leading-6 text-stone-600">
-            Casa, auto, efectivo u otros activos. Suman al patrimonio; solo los
-            marcados como productivos suman al capital de inversiones.
+            Registrá acá tu casa, auto, efectivo y saldos bancarios. Actualizá
+            los saldos manualmente y evitá repetir inversiones ya cargadas en
+            la cartera. Solo los activos productivos suman al capital invertido.
           </p>
         </div>
         <button

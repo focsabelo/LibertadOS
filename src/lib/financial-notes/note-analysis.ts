@@ -62,6 +62,8 @@ export function isConfirmable(
 
   return (
     item.intent === "real" &&
+    item.money.conversionStatus !== "missing" &&
+    Number.isFinite(item.amount) &&
     confirmableType &&
     item.amount > 0 &&
     !item.ignored

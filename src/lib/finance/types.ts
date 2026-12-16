@@ -100,14 +100,13 @@ export type OwnedBusinessesSummary = {
 };
 
 export type EffectiveInputsTransactionSummary = {
-  netWorthDelta: number;
   investedDelta: number;
   debtDelta?: number;
-  monthlyNetResult?: number;
   recurringMonthlyExpenses: number;
 };
 
 export type ConfirmedSummaryTransaction = {
+  sourceText?: string;
   type: string;
   amount: number;
   currency?: string;
@@ -122,6 +121,8 @@ export type ConfirmedSummaryTransaction = {
 };
 
 export type ConfirmedTransactionsSummary = EffectiveInputsTransactionSummary & {
+  /** Historical transaction flow only. Never add it to recorded balances. */
+  netWorthDelta: number;
   confirmedExpenses: number;
   monthlyConfirmedExpenses: number;
   annualConfirmedExpenses: number;

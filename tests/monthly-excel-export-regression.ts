@@ -37,7 +37,8 @@ const closure: MonthlyFinancialClosure = {
     netWorth: 20_000,
     investedCapital: 12_000,
     freedomNumber: 300_000,
-    freedomProgressPercent: 6.67,
+    freedomProgressPercent: 4,
+    netWorthProgressPercent: 6.67,
   },
   wealthSnapshot: [],
   portfolioSnapshot: [],
@@ -81,6 +82,7 @@ const report = buildMonthlyExcelReport({
   monthKey: "2026-06",
   closure,
   transactions: [
+    transaction({ id: "late", confirmedAt: "2026-07-02T12:00:00Z" }),
     transaction({
       id: "expense-1",
       type: "gasto",
@@ -182,6 +184,9 @@ assertEqual(
   "the workbook should omit category analysis",
 );
 
+const missingDetail = buildMonthlyExcelReport({ monthKey: closure.monthKey, closure, transactions: [] });
+assert(missingDetail.sheets[0].detailRows?.some((row) => row.Métrica === "Revisar movimientos"),
+  "Warn when historical movements are no longer available");
 const movements = report.sheets.find((sheet) => sheet.name === "Movimientos");
 const impulses = report.sheets.find((sheet) => sheet.name === "Impulsos");
 const summary = report.sheets.find((sheet) => sheet.name === "Resumen");
@@ -224,6 +229,8 @@ assert(
 const summaryDetails = summary.detailRows as Array<
   Record<string, string | number | boolean>
 >;
+assertEqual(summaryDetails.find((row) => row.Métrica === "Progreso hacia la libertad")?.Valor, 4, "export invested progress");
+assertEqual(summaryDetails.find((row) => row.Métrica === "Progreso patrimonial")?.Valor, 6.67, "export net worth progress");
 assertEqual(
   summaryDetails.find((row) => row.Métrica === "Ingreso base")?.Valor,
   2_000,

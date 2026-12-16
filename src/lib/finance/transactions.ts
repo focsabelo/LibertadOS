@@ -7,6 +7,29 @@ import { previousLocalMonthKey, toLocalMonthKey } from "../local-date";
 import type { UsdConvertedAmount } from "./types";
 import { normalizePositiveNumber } from "./utils";
 
+// Keep the original rows available for review and editing, even when they
+// cannot participate in the USD totals.
+export function selectUsdDashboardData<
+  T extends { money: Money; intent: string; ignored?: boolean; amount: number },
+  F extends { active: boolean; currency: string; monthlyAmount: number },
+>(transactions: T[], fixedExpenses: F[]) {
+  const missingCurrencies = new Set<string>();
+  const confirmedTransactions = transactions.filter((item) => {
+    if (item.intent !== "real" || !isRealTransaction(item)) return false;
+    if (item.money.conversionStatus !== "missing") return true;
+    missingCurrencies.add(item.money.currency);
+    return false;
+  });
+  const fixedMonthlyExpenses = fixedExpenses.filter((item) => {
+    if (!item.active) return false;
+    const money = createMoney({ amount: item.monthlyAmount, currency: item.currency });
+    if (money.conversionStatus !== "missing") return true;
+    missingCurrencies.add(money.currency);
+    return false;
+  });
+  return { confirmedTransactions, fixedMonthlyExpenses, missingCurrencies: [...missingCurrencies] };
+}
+
 export function isRealTransaction(transaction: {
   amount: number;
   ignored?: boolean;

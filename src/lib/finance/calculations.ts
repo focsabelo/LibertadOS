@@ -6,7 +6,6 @@ import type {
   ConfirmedTransactionsSummary,
   CoreExpenseCategory,
   FireLeversSummaryOptions,
-  MonthlyReviewAnalysis,
   PortfolioAssetClass,
   PortfolioCurrentSource,
   PortfolioBalanceStatus,
@@ -42,6 +41,8 @@ import {
   monthlyEquivalentExpense,
 } from "./fire";
 import {
+  isRealTransaction,
+  toMonthKey,
   transactionAmountForUsdAnalysis,
   transactionValueForUsdAnalysis,
 } from "./transactions";
@@ -70,28 +71,46 @@ export function calculateEffectiveInputs(
     : inputs.investedCapital + transactionSummary.investedDelta;
   const effectiveInvestmentCapital =
     portfolioInvestmentCapital + wealthAssetsSummary.investmentCapitalAmount;
-  const nonInvestmentNetWorth = hasExplicitWealthAssets
-    ? wealthAssetsSummary.netWorthAmount -
-      wealthAssetsSummary.investmentCapitalAmount
+  // Asset balances already include productive assets and their debts. Only
+  // add the separate portfolio once, never a month's income or expenses.
+  const netAssetsOutsidePortfolio = hasExplicitWealthAssets
+    ? wealthAssetsSummary.netWorthAmount
     : Math.max(0, inputs.netWorth - inputs.investedCapital);
 
   return {
     ...inputs,
-    netWorth:
-      nonInvestmentNetWorth +
-      effectiveInvestmentCapital +
-      (transactionSummary.monthlyNetResult ?? transactionSummary.netWorthDelta),
+    netWorth: netAssetsOutsidePortfolio + portfolioInvestmentCapital +
+      (transactionSummary.debtDelta ?? 0),
     investedCapital: effectiveInvestmentCapital,
     desiredMonthlySpend:
       inputs.desiredMonthlySpend + transactionSummary.recurringMonthlyExpenses,
   };
 }
 
-export function monthlyNetResultForEffectiveInputs({
-  monthlyIncome,
-  savingsAmount,
-}: Pick<MonthlyReviewAnalysis, "monthlyIncome" | "savingsAmount">) {
-  return monthlyIncome > 0 ? savingsAmount : 0;
+// Every payment affects cash flow. For the monthly projection, retain the
+// latest payment of each identical series, including parallel payments.
+function recurringProjectionIndexes(transactions: ConfirmedSummaryTransaction[]) {
+  const monthlyCounts = new Map<string, number>();
+  const latest = new Map<string, number>();
+  transactions.forEach((transaction, index) => {
+    if (transaction.type !== "gasto" || !transaction.recurring || !isRealTransaction(transaction)) return;
+    const source = transaction.sourceText?.trim().toLowerCase().replace(/\s+/g, " ");
+    const month = transaction.date && toMonthKey(transaction.date);
+    if (!month || !source) {
+      latest.set(String(index), index);
+      return;
+    }
+    const series = JSON.stringify([source, transaction.category, transaction.amount, transaction.currency]);
+    const key = series + month;
+    const occurrence = (monthlyCounts.get(key) ?? 0) + 1;
+    monthlyCounts.set(key, occurrence);
+    const slot = series + occurrence;
+    const prior = latest.get(slot);
+    if (prior === undefined || (transactions[prior].date ?? "") < (transaction.date ?? "")) {
+      latest.set(slot, index);
+    }
+  });
+  return new Set(latest.values());
 }
 
 export function confirmedTransactionsSummary(
@@ -100,8 +119,10 @@ export function confirmedTransactionsSummary(
 ): ConfirmedTransactionsSummary {
   const fixedExpenses = options.fixedMonthlyExpenses ?? [];
   const coveredFixedExpenseIndexes = new Set<number>();
+  const projected = recurringProjectionIndexes(transactions);
   const summary = transactions.reduce<ConfirmedTransactionsSummary>(
-    (summary, transaction) => {
+    (summary, transaction, index) => {
+      if (!isRealTransaction(transaction)) return summary;
       const amount = transactionAmountForUsdAnalysis(transaction);
 
       if (transaction.type === "gasto") {
@@ -111,7 +132,11 @@ export function confirmedTransactionsSummary(
 
       if (transaction.type === "deuda") {
         summary.netWorthDelta -= amount;
-        summary.debtDelta = (summary.debtDelta ?? 0) - amount;
+        const principal = transactionValueForUsdAnalysis(
+          transaction,
+          normalizePositiveNumber(transaction.debt?.principal ?? transaction.amount),
+        );
+        summary.debtDelta = (summary.debtDelta ?? 0) - principal;
         summary.confirmedExpenses += amount;
       }
 
@@ -124,6 +149,7 @@ export function confirmedTransactionsSummary(
       }
 
       if (transaction.type === "gasto" && transaction.recurring) {
+        if (!projected.has(index)) return summary;
         summary.recurringMonthlyExpenses += amount;
         consumeMatchingFixedExpense({
           transaction,

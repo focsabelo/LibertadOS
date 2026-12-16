@@ -80,13 +80,7 @@ type FinancialNotesModuleProps = {
   >;
 };
 
-type PendingNoteSave = {
-  note: FinancialNote;
-  mode: "draft" | "upsert";
-  clearTransactionsAfterSave?: boolean;
-};
-
-type PendingNoteAnalysis = PendingNoteSave;
+type PendingNoteSave = { note: FinancialNote };
 
 type NotesMobileView = "notes" | "editor" | "detected";
 
@@ -124,10 +118,11 @@ function reanalyzeDraftNotesWithQuote(
       ? note
       : {
           ...note,
-          analysis: analyzeFinancialNote(note.body, financialNoteAnalysisDate(note), {
-            defaultCurrency: note.currency,
-            dailyUsdQuote: quote,
-          }),
+          analysis: note.analysis.map((item) =>
+            item.currency === "UYU"
+              ? recalculateDetectedFinancialItem(item, { dailyUsdQuote: quote })
+              : item,
+          ),
         },
   );
 }
@@ -174,7 +169,7 @@ export function FinancialNotesModule({
   const noteAnalysisTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
-  const pendingNoteAnalysesRef = useRef<Map<string, PendingNoteAnalysis>>(
+  const pendingNoteAnalysesRef = useRef<Map<string, PendingNoteSave>>(
     new Map(),
   );
   const [pendingAnalysisIds, setPendingAnalysisIds] = useState<Set<string>>(
@@ -216,13 +211,13 @@ export function FinancialNotesModule({
 
       pendingSaves.forEach((pending) => {
         const request =
-          pending.mode === "draft"
+          pending.note.pendingReconfirmation
             ? saveFinancialNoteDraft(supabase, userId, pending.note)
             : upsertFinancialNote(supabase, userId, pending.note);
 
         void request
           .then(() => {
-            if (pending.clearTransactionsAfterSave) {
+            if (pending.note.pendingReconfirmation) {
               onTransactionsChange((current) =>
                 current.filter(
                   (transaction) => transaction.noteId !== pending.note.id,
@@ -469,7 +464,8 @@ export function FinancialNotesModule({
 
         if (
           pendingSaveCountRef.current === 0 &&
-          pendingNoteSavesRef.current.size === 0
+          pendingNoteSavesRef.current.size === 0 &&
+          pendingNoteAnalysesRef.current.size === 0
         ) {
           setSyncStatus("saved");
         }
@@ -484,12 +480,8 @@ export function FinancialNotesModule({
       });
   }
 
-  function scheduleNoteSave(
-    note: FinancialNote,
-    mode: PendingNoteSave["mode"],
-    options: Pick<PendingNoteSave, "clearTransactionsAfterSave"> = {},
-  ) {
-    pendingNoteSavesRef.current.set(note.id, { note, mode, ...options });
+  function scheduleNoteSave(note: FinancialNote) {
+    pendingNoteSavesRef.current.set(note.id, { note });
     setSyncStatus("saving");
     setSaveError("");
 
@@ -517,15 +509,11 @@ export function FinancialNotesModule({
 
     enqueueSave(async () => {
       for (const pending of pendingSaves) {
-        if (pending.mode === "draft") {
+        if (pending.note.pendingReconfirmation) {
           await saveFinancialNoteDraft(supabase, userId, pending.note);
-          if (pending.clearTransactionsAfterSave) {
-            onTransactionsChange((current) =>
-              current.filter(
-                (transaction) => transaction.noteId !== pending.note.id,
-              ),
-            );
-          }
+          onTransactionsChange((current) =>
+            current.filter((transaction) => transaction.noteId !== pending.note.id),
+          );
         } else {
           await upsertFinancialNote(supabase, userId, pending.note);
         }
@@ -537,12 +525,8 @@ export function FinancialNotesModule({
     pendingNoteSavesRef.current.delete(noteId);
   }
 
-  function scheduleNoteAnalysis(
-    note: FinancialNote,
-    mode: PendingNoteAnalysis["mode"],
-    options: Pick<PendingNoteAnalysis, "clearTransactionsAfterSave"> = {},
-  ) {
-    pendingNoteAnalysesRef.current.set(note.id, { note, mode, ...options });
+  function scheduleNoteAnalysis(note: FinancialNote) {
+    pendingNoteAnalysesRef.current.set(note.id, { note });
     setPendingAnalysisIds((current) => new Set(current).add(note.id));
     setSyncStatus("saving");
     setSaveError("");
@@ -572,7 +556,6 @@ export function FinancialNotesModule({
     }
 
     const analyzedNotes = pendingAnalyses.map((pending) => ({
-      pending,
       note: {
         ...pending.note,
         analysis: analyzeNoteBody(pending.note.body, pending.note),
@@ -596,11 +579,7 @@ export function FinancialNotesModule({
       return next;
     });
 
-    analyzedNotes.forEach(({ note, pending }) => {
-      scheduleNoteSave(note, pending.mode, {
-        clearTransactionsAfterSave: pending.clearTransactionsAfterSave,
-      });
-    });
+    analyzedNotes.forEach(({ note }) => scheduleNoteSave(note));
   }
 
   function cancelScheduledNoteAnalysis(noteId: string) {
@@ -705,8 +684,6 @@ export function FinancialNotesModule({
       return;
     }
 
-    const noteWasConfirmed =
-      (selectedNote?.confirmedTransactionIds.length ?? 0) > 0;
     const updatedNote: FinancialNote = {
       ...selectedNote,
       body,
@@ -722,24 +699,12 @@ export function FinancialNotesModule({
           : selectedNote.pendingReconfirmation,
     };
 
-    if (noteWasConfirmed) {
-      setNotes((current) =>
-        current.map((note) =>
-          note.id === selectedNoteId ? updatedNote : note,
-        ),
-      );
-      scheduleNoteAnalysis(updatedNote, "draft", {
-        clearTransactionsAfterSave: true,
-      });
-      return;
-    }
-
     setNotes((current) =>
       current.map((note) =>
         note.id === selectedNoteId ? updatedNote : note,
       ),
     );
-    scheduleNoteAnalysis(updatedNote, "upsert");
+    scheduleNoteAnalysis(updatedNote);
   }
 
   function appendQuickCapture(text: string) {
@@ -774,8 +739,6 @@ export function FinancialNotesModule({
     }
 
     cancelScheduledNoteAnalysis(selectedNote.id);
-    const noteWasConfirmed =
-      (selectedNote?.confirmedTransactionIds.length ?? 0) > 0;
     const updatedNote: FinancialNote = {
       ...selectedNote,
       currency,
@@ -788,24 +751,12 @@ export function FinancialNotesModule({
       updatedAt: new Date().toISOString(),
     };
 
-    if (noteWasConfirmed) {
-      setNotes((current) =>
-        current.map((note) =>
-          note.id === selectedNoteId ? updatedNote : note,
-        ),
-      );
-      scheduleNoteSave(updatedNote, "draft", {
-        clearTransactionsAfterSave: true,
-      });
-      return;
-    }
-
     setNotes((current) =>
       current.map((note) =>
         note.id === selectedNoteId ? updatedNote : note,
       ),
     );
-    scheduleNoteSave(updatedNote, "upsert");
+    scheduleNoteSave(updatedNote);
   }
 
   function updateSelectedNoteMovementDate(movementDate: string) {
@@ -834,9 +785,7 @@ export function FinancialNotesModule({
         note.id === selectedNoteId ? updatedNote : note,
       ),
     );
-    scheduleNoteSave(updatedNote, noteWasConfirmed ? "draft" : "upsert", {
-      clearTransactionsAfterSave: noteWasConfirmed,
-    });
+    scheduleNoteSave(updatedNote);
   }
 
   function updateDetectedItem(
@@ -847,8 +796,6 @@ export function FinancialNotesModule({
       return;
     }
 
-    const noteWasConfirmed =
-      (selectedNote?.confirmedTransactionIds.length ?? 0) > 0;
     const updatedNote: FinancialNote = {
       ...selectedNote,
       analysis: selectedNote.analysis.map((item) =>
@@ -864,28 +811,16 @@ export function FinancialNotesModule({
       updatedAt: new Date().toISOString(),
     };
 
-    if (noteWasConfirmed) {
-      setNotes((current) =>
-        current.map((note) =>
-          note.id === selectedNoteId ? updatedNote : note,
-        ),
-      );
-      scheduleNoteSave(updatedNote, "draft", {
-        clearTransactionsAfterSave: true,
-      });
-      return;
-    }
-
     setNotes((current) =>
       current.map((note) =>
         note.id === selectedNoteId ? updatedNote : note,
       ),
     );
-    scheduleNoteSave(updatedNote, "upsert");
+    scheduleNoteSave(updatedNote);
   }
 
   async function confirmDetectedItems() {
-    if (!selectedNote || noteAlreadyConfirmed || syncStatus === "saving") {
+    if (!selectedNote || noteAlreadyConfirmed || selectedAnalysisPending || syncStatus === "saving") {
       return;
     }
 
@@ -944,7 +879,10 @@ export function FinancialNotesModule({
         currentUrl.searchParams.delete("pendingPurchase");
         window.history.replaceState({}, "", currentUrl);
       }
-      onTransactionsChange((current) => [...newTransactions, ...current]);
+      onTransactionsChange((current) => [
+        ...newTransactions,
+        ...current.filter((transaction) => transaction.noteId !== selectedNote.id),
+      ]);
       const nextNote = createEmptyNote(selectedFolder);
       setNotes((current) => [
         nextNote,
@@ -1333,7 +1271,7 @@ export function FinancialNotesModule({
                         ? "bg-emerald-700 text-white hover:bg-emerald-800"
                         : "bg-stone-200 text-stone-600"
                     }`}
-                    disabled={confirmableCount === 0 || syncStatus === "saving"}
+                    disabled={confirmableCount === 0 || selectedAnalysisPending || syncStatus === "saving"}
                     type="button"
                     onClick={confirmDetectedItems}
                   >

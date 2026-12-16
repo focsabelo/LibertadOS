@@ -19,7 +19,6 @@ import {
   DEFAULT_WEALTH_MILESTONES,
   WEEKLY_EXECUTION_ITEMS,
   incomeRuleSuggestion,
-  monthlyNetResultForEffectiveInputs,
   normalizeOwnedBusinesses,
   normalizeIncomeIncreaseRuleSettings,
   normalizeInvestmentPolicySettings,
@@ -60,6 +59,38 @@ import {
   type DecisionModeType,
 } from "../src/lib/decision-mode";
 import { createMoney } from "../src/lib/money";
+import { createFixedMonthlyExpenseDraft } from "../src/lib/fixed-monthly-expenses";
+
+for (const phrase of [
+  "No cobré 500 de un cliente",
+  "No he gastado 500 en comida",
+  "Si gasto 400 en comida, me quedo sin saldo",
+  "Mañana gasto 300 en comida",
+  "No gasté 10 en comida y 20 en taxi",
+  "No gasté 10 en comida y 20 en taxi y 30 en vivienda",
+  "Quiero gastar 30 en comida y 40 en transporte",
+  "Gasté 15 EUR en comida",
+  "Gasté 15 ARS en comida",
+]) {
+  const items = analyzeFinancialNote(phrase);
+  assert(items.length > 0 && !items.some(isConfirmable), phrase);
+}
+const dated = analyzeFinancialNote("Gasté 40 en comida el 15/12/2026");
+assert(analyzeFinancialNote("Gasté 10% en comida").length === 0, "Un porcentaje aislado no es un gasto");
+assert(analyzeFinancialNote("Pagué 40 a las 15:30").length === 1, "La hora no genera gastos");
+assert(analyzeFinancialNote("No gasté 10 y pagué 20 en taxi").filter(isConfirmable).length === 1, "La negación termina con la acción nueva");
+assert(dated.length === 1 && dated[0].amount === 40 && dated[0].date === "2026-12-15", "Una fecha no es un importe");
+const mixedDays = analyzeFinancialNote("Ayer gasté 15 y hoy pagué 20", new Date(2026, 11, 1));
+assert(mixedDays[0].date === "2026-11-30" && mixedDays[1].date === "2026-12-01", "Cada movimiento conserva su día");
+assert(analyzeFinancialNote("Gasté 1.200.000 pesos")[0].amount === 1200000, "Importes con dos separadores");
+assert(createFixedMonthlyExpenseDraft("Alquiler 1.200.000 pesos").monthlyAmount === 1200000, "Fijos con dos separadores");
+const rent = ["10", "11", "12"].map((month) => ({
+  ...analyzeFinancialNote("Pagué 500 USD de alquiler mensual")[0],
+  date: `2026-${month}-01`,
+}));
+const rentSummary = confirmedTransactionsSummary(rent);
+assert(rentSummary.recurringMonthlyExpenses === 500 && rentSummary.confirmedExpenses === 1500, "Un alquiler, tres pagos");
+assert(confirmedTransactionsSummary([...rent, rent[2]]).recurringMonthlyExpenses === 1000, "Dos pagos en el mismo mes siguen separados");
 
 type ExpectedCase = {
   text: string;
@@ -1400,14 +1431,7 @@ type EffectiveInputsCase = {
     monthlyContribution: number;
     expectedAnnualReturn: number;
   };
-  transactionSummary: {
-    netWorthDelta: number;
-    investedDelta: number;
-    debtDelta?: number;
-    monthlyNetResult?: number;
-    recurringMonthlyExpenses: number;
-    expenseDelta: number;
-  };
+  transactionSummary: Parameters<typeof calculateEffectiveInputs>[1];
   investmentCapitalAmount?: number;
   wealthAssets?: Parameters<typeof analyzeWealthAssets>[0];
   netWorth: number;
@@ -2701,28 +2725,9 @@ assert(
   "Sueldo mensual confirmado aparece como senal visible en margen disponible",
 );
 
-assertEqual(
-  monthlyNetResultForEffectiveInputs({
-    monthlyIncome: 0,
-    savingsAmount: -9,
-  }),
-  0,
-  "Gasto sin ingreso confirmado no se aplica como perdida patrimonial",
-  "monthlyNetResult",
-);
-assertEqual(
-  monthlyNetResultForEffectiveInputs({
-    monthlyIncome: 2000,
-    savingsAmount: 1991,
-  }),
-  1991,
-  "Resultado mensual con ingreso confirmado alimenta patrimonio",
-  "monthlyNetResult",
-);
-
 const effectiveInputsCases: EffectiveInputsCase[] = [
   {
-    name: "Gastos bajan patrimonio y cartera manual suma inversion confirmada",
+    name: "El gasto recurrente ajusta la meta y la cartera manual suma la inversión una vez",
     inputs: {
       netWorth: 10000,
       investedCapital: 3000,
@@ -2732,13 +2737,10 @@ const effectiveInputsCases: EffectiveInputsCase[] = [
       expectedAnnualReturn: 7,
     },
     transactionSummary: {
-      netWorthDelta: -700,
       investedDelta: 200,
-      monthlyNetResult: -700,
       recurringMonthlyExpenses: 150,
-      expenseDelta: 700,
     },
-    netWorth: 9500,
+    netWorth: 10200,
     investedCapital: 3200,
     desiredMonthlySpend: 1350,
   },
@@ -2753,11 +2755,8 @@ const effectiveInputsCases: EffectiveInputsCase[] = [
       expectedAnnualReturn: 7,
     },
     transactionSummary: {
-      netWorthDelta: 0,
       investedDelta: 200,
-      monthlyNetResult: 0,
       recurringMonthlyExpenses: 0,
-      expenseDelta: 0,
     },
     investmentCapitalAmount: 5200,
     netWorth: 12200,
@@ -2765,7 +2764,7 @@ const effectiveInputsCases: EffectiveInputsCase[] = [
     desiredMonthlySpend: 1200,
   },
   {
-    name: "Patrimonio efectivo no queda debajo del capital de inversiones",
+    name: "El saldo no invertido se suma a la cartera",
     inputs: {
       netWorth: 1000,
       investedCapital: 0,
@@ -2775,11 +2774,8 @@ const effectiveInputsCases: EffectiveInputsCase[] = [
       expectedAnnualReturn: 7,
     },
     transactionSummary: {
-      netWorthDelta: 0,
       investedDelta: 0,
-      monthlyNetResult: 0,
       recurringMonthlyExpenses: 0,
-      expenseDelta: 0,
     },
     investmentCapitalAmount: 5200,
     netWorth: 6200,
@@ -2797,11 +2793,8 @@ const effectiveInputsCases: EffectiveInputsCase[] = [
       expectedAnnualReturn: 7,
     },
     transactionSummary: {
-      netWorthDelta: 0,
       investedDelta: 0,
-      monthlyNetResult: 0,
       recurringMonthlyExpenses: 0,
-      expenseDelta: 0,
     },
     investmentCapitalAmount: 5200,
     wealthAssets: [
@@ -2827,7 +2820,7 @@ const effectiveInputsCases: EffectiveInputsCase[] = [
     desiredMonthlySpend: 1200,
   },
   {
-    name: "Resultado mensual confirmado reemplaza flujo historico para patrimonio actual",
+    name: "El saldo de efectivo registrado prevalece sobre ingresos y gastos",
     inputs: {
       netWorth: 10000,
       investedCapital: 0,
@@ -2836,13 +2829,10 @@ const effectiveInputsCases: EffectiveInputsCase[] = [
       monthlyContribution: 500,
       expectedAnnualReturn: 7,
     },
-    transactionSummary: {
-      netWorthDelta: -5000,
-      investedDelta: 0,
-      monthlyNetResult: 250,
-      recurringMonthlyExpenses: 0,
-      expenseDelta: 0,
-    },
+    transactionSummary: confirmedTransactionsSummary([
+      { type: "ingreso", amount: 1500, intent: "real" },
+      { type: "gasto", amount: 1250, intent: "real" },
+    ]),
     wealthAssets: [
       {
         id: "cash",
@@ -2853,7 +2843,7 @@ const effectiveInputsCases: EffectiveInputsCase[] = [
         countsAsInvestmentCapital: false,
       },
     ],
-    netWorth: 1250,
+    netWorth: 1000,
     investedCapital: 0,
     desiredMonthlySpend: 1200,
   },
@@ -2867,13 +2857,9 @@ const effectiveInputsCases: EffectiveInputsCase[] = [
       monthlyContribution: 500,
       expectedAnnualReturn: 7,
     },
-    transactionSummary: {
-      netWorthDelta: -9,
-      investedDelta: 0,
-      monthlyNetResult: 0,
-      recurringMonthlyExpenses: 9,
-      expenseDelta: 0,
-    },
+    transactionSummary: confirmedTransactionsSummary([
+      { type: "gasto", amount: 9, recurring: true, intent: "real" },
+    ]),
     wealthAssets: [
       {
         id: "bot-asset",

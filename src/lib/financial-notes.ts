@@ -43,10 +43,11 @@ export function analyzeFinancialNote(
   options: AnalyzeFinancialNoteOptions = {},
 ) {
   const normalizedText = normalize(text);
-  const date = detectDate(normalizedText, today);
-  const currency = detectCurrency(normalizedText, options.defaultCurrency);
   const incomeBase = detectIncomeBase(normalizedText);
   const items: DetectedFinancialItem[] = [];
+  let previousIntent: TransactionIntent = "real";
+  let date = toLocalDateKey(today);
+  let currency = normalizeCurrencyCode(options.defaultCurrency);
 
   const segments = splitSegments(text);
 
@@ -57,7 +58,19 @@ export function analyzeFinancialNote(
       ? `${segment} ${nextSegment}`
       : segment;
     const normalizedSegmentContext = normalize(segmentContext);
-    const amountMatches = Array.from(segment.matchAll(localizedAmountPattern));
+    const continuation = /^(?:(?:usd|uyu|ars|eur|us\$|\$|€)\s*)?\d/.test(normalizedSegmentContext);
+    const ownIntent = detectIntent(normalizedSegmentContext);
+    if (!continuation || ownIntent !== "real") previousIntent = ownIntent;
+    if (!continuation || /\b(?:hoy|ayer)\b/.test(normalizedSegmentContext) || segment.match(calendarDatePattern)) {
+      date = detectDate(normalizedSegmentContext, today);
+    }
+    currency = detectCurrency(segment, continuation ? currency : options.defaultCurrency);
+    // Keep offsets aligned with sourceText for contextual checks.
+    const mask = (value: string) => " ".repeat(value.length);
+    const monetaryText = segment
+      .replace(calendarDatePattern, mask)
+      .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b|\d+(?:[.,]\d+)?\s*%/g, mask);
+    const amountMatches = Array.from(monetaryText.matchAll(localizedAmountPattern));
 
     for (const [matchIndex, match] of amountMatches.entries()) {
       if (shouldIgnoreNumberMatch(segment, match)) {
@@ -74,7 +87,8 @@ export function analyzeFinancialNote(
         buildItem({
           id: `det-${items.length + 1}`,
           amount,
-          currency: detectCurrency(segment, currency),
+          currency,
+          inheritedIntent: previousIntent,
           dailyUsdQuote: options.dailyUsdQuote,
           date,
           text: segment.trim(),
@@ -93,7 +107,7 @@ export function analyzeFinancialNote(
         buildItem({
           id: `det-${items.length + 1}`,
           amount: 0,
-          currency: detectCurrency(segment, currency),
+          currency,
           dailyUsdQuote: options.dailyUsdQuote,
           date,
           text: segment.trim(),
@@ -121,6 +135,7 @@ export function analyzeFinancialNote(
           id: `det-${items.length + 1}`,
           amount,
           currency,
+          inheritedIntent: previousIntent,
           dailyUsdQuote: options.dailyUsdQuote,
           date,
           text: segment.trim(),
@@ -208,6 +223,7 @@ export function recalculateDetectedFinancialItem(
 }
 
 function buildItem({
+  inheritedIntent,
   id,
   amount,
   currency,
@@ -217,6 +233,7 @@ function buildItem({
   normalizedText,
   indexHint,
 }: {
+  inheritedIntent?: TransactionIntent;
   id: string;
   amount: number;
   currency: string;
@@ -262,7 +279,7 @@ function buildItem({
   const impulse = detectImpulse(normalizedText, category, effectiveAmount, type);
   const coreExpense = ["vivienda", "transporte", "comida"].includes(category);
   const incomeIncrease = type === "ingreso" && detectIncomeIncrease(normalizedText);
-  const detectedIntent = detectIntent(normalizedText);
+  const detectedIntent = inheritedIntent ?? detectIntent(normalizedText);
   const intent =
     effectiveAmount === 0 && detectedIntent === "real"
       ? "pensado"
@@ -549,6 +566,10 @@ function detectCategory(text: string, type: FinancialType, indexHint: number) {
 }
 
 function detectIntent(text: string): TransactionIntent {
+  const normalized = normalize(text);
+  if (/\bno\s+(?:he\s+)?(?:cobre|cobrado|inverti|invertido|ahorre|ahorrado|gaste|gastado|pague|pagado|compre|comprado|recibi|recibido)\b/.test(normalized)) {
+    return "negado";
+  }
   if (
     hasAny(text, [
       "no gaste",
@@ -620,6 +641,12 @@ function detectIntent(text: string): TransactionIntent {
     return "intencion";
   }
 
+  if (/\bsi (?:gasto|gastara|compro|pago|invierto|cobro|ahorro)\b/.test(normalized)) {
+    return "pensado";
+  }
+  if (/\bmanana (?:gasto|compro|pago|invierto|cobro|ahorro)\b/.test(normalized)) {
+    return "intencion";
+  }
   return "real";
 }
 
@@ -712,10 +739,22 @@ function shouldIgnoreNumberMatch(segment: string, match: RegExpMatchArray) {
   );
 }
 
+const calendarDatePattern = /\b(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}(?:[-/]\d{2,4})?)\b/g;
+
 function detectDate(text: string, today: Date) {
+  const explicit = text.match(calendarDatePattern)?.[0];
+  if (explicit) {
+    const parts = explicit.split(/[-/]/).map(Number);
+    const [day, month, year = today.getFullYear()] =
+      parts[0] > 999 ? parts.reverse() : parts;
+    const parsed = new Date(year < 100 ? 2000 + year : year, month - 1, day);
+    if (parsed.getDate() === day && parsed.getMonth() === month - 1) {
+      return toLocalDateKey(parsed);
+    }
+  }
   const date = new Date(today);
 
-  if (text.includes("ayer")) {
+  if (/\bayer\b/.test(text)) {
     return toLocalDateKey(addLocalDays(date, -1));
   }
 
@@ -724,6 +763,9 @@ function detectDate(text: string, today: Date) {
 
 function detectCurrency(text: string, fallbackCurrency = "USD") {
   const normalized = normalize(text);
+
+  if (/\b(?:eur|euros?)\b|€/.test(normalized)) return "EUR";
+  if (/\b(?:ars|pesos argentinos)\b/.test(normalized)) return "ARS";
 
   if (hasAny(normalized, ["uyu", "pesos", "$u"])) {
     return "UYU";

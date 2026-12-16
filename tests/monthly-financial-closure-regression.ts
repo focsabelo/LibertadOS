@@ -181,6 +181,15 @@ const ownedBusinesses: OwnedBusiness[] = [
   },
 ];
 
+const convertedDebt = buildMonthlyFinancialClosureDraft({
+  monthKey: "2026-06", financialInputs, wealthAssets: [], ownedBusinesses: [], portfolioAssets: [],
+  transactions: ["2026-06-01", "2026-07-01"].map((date) => ({
+    type: "deuda", amount: 4000, date, currency: "UYU", intent: "real",
+    usdConversion: { rate: 40, originalAmount: 4000, originalCurrency: "UYU", convertedAmount: 100, convertedCurrency: "USD", source: "test", date },
+  })),
+});
+assert(convertedDebt.summary.debtBalance === 100, "El saldo excluye deuda posterior y convierte a USD");
+
 const draft = buildMonthlyFinancialClosureDraft({
   monthKey: "2026-06",
   generatedAt: "2026-07-02T12:00:00.000Z",
@@ -201,7 +210,8 @@ assertEqual(draft.summary.investmentAmount, 400, "investments use confirmed item
 assertEqual(draft.summary.monthlyResult, 1_400, "result subtracts expenses and debt pressure");
 assertEqual(draft.summary.debtBalance, 23_000, "debt balance combines assets, businesses, and confirmed debt");
 assertEqual(draft.summary.freedomNumber, 300_000, "freedom number keeps the product formula");
-assertEqual(draft.summary.freedomProgressPercent, 16.67, "progress uses effective net worth");
+assertEqual(draft.summary.freedomProgressPercent, 6.67, "freedom uses invested capital");
+assertEqual(draft.summary.netWorthProgressPercent, 16.67, "wealth uses effective net worth");
 assertEqual(draft.wealthSnapshot.length, 1, "wealth detail is preserved");
 assertEqual(draft.portfolioSnapshot[0]?.currentAmount, 12_400, "portfolio detail is preserved");
 assertEqual(draft.businessesSnapshot[0]?.monthlyProfit, 1_800, "business result is frozen");

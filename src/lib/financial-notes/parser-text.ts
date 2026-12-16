@@ -24,11 +24,10 @@ export function parseAmount(value: string) {
     return Number.isFinite(parsed) ? parsed : 0;
   }
 
-  const [whole, decimals] = trimmed.split(separator);
-  const normalized =
-    decimals?.length === 3
-      ? `${whole}${decimals}`
-      : trimmed.replace(separator, ".");
+  const parts = trimmed.split(separator);
+  const normalized = parts.slice(1).every((part) => part.length === 3)
+    ? parts.join("")
+    : trimmed.replace(separator, ".");
   const parsed = Number(normalized);
 
   return Number.isFinite(parsed) ? parsed : 0;

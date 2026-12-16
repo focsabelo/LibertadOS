@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+* El patrimonio se calcula desde los activos registrados, la cartera y las deudas personales. El resultado mensual queda en Revisión. Los saldos bancarios y de efectivo se actualizan manualmente, y el cierre puede registrar patrimonio negativo sin modificar los saldos actuales.
+
+* El tablero, Libertad, el cierre mensual y el Excel separan el progreso hacia la libertad (capital invertido) del progreso patrimonial (patrimonio neto). Ambos usan la misma meta. Inversiones muestra la meta calculada según el gasto deseado. Los cierres anteriores conservan sus importes originales.
+
+* Notas conserva las correcciones e ítems ignorados al recargar borradores o actualizar la cotización. Las ediciones rápidas de una nota confirmada mantienen el estado pendiente de reconfirmación.
+* El parser distingue fechas, horas y porcentajes de los importes, reconoce negaciones e intenciones en listas y procesa montos con varios separadores de miles en Notas y Gastos fijos.
+* Los movimientos sin conversión a USD quedan bloqueados para confirmar. El tablero avisa qué monedas excluyó de sus cálculos y conserva los registros para revisarlos.
+* La proyección mensual cuenta una sola vez los gastos recurrentes con el mismo texto, categoría, moneda e importe en meses distintos. El historial conserva todos los pagos.
+* El cierre mensual convierte la deuda a USD y excluye deudas posteriores al mes. El Excel respeta la fecha de corte y avisa si los movimientos disponibles difieren del resumen.
+
 * Libertad agrega una seccion de Trayectorias financieras posibles, separada del Roadmap y la Politica: la primera alternativa simula acumular US$450.000 invertidos, distribuir 60% en ETFs de distribucion, 15% en otras inversiones y 25% en el sector inmobiliario, y vivir de un rendimiento anual editable que comienza en 5%.
 
 * Inversiones agrega una subseccion Bolsa para registrar manualmente ETFs y acciones en USD, ver valor actual, costo, ganancia o perdida, rendimiento, composicion en una dona, peso por posicion y distribucion regional, con persistencia privada y sin alterar automaticamente el patrimonio.

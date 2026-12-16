@@ -1,4 +1,5 @@
 import { FIRE_REDUCTION_LEVELS } from "./constants";
+import { roundToTwo } from "./utils";
 
 export function clampPercent(value: number) {
   if (!Number.isFinite(value)) {
@@ -24,13 +25,30 @@ export function completionPercent(currentAmount: number, target: number) {
   return clampPercent((Math.max(0, currentAmount) / target) * 100);
 }
 
+export function financialProgressPercentages({
+  investedCapital,
+  netWorth,
+  freedomNumber: target,
+}: {
+  investedCapital: number;
+  netWorth: number;
+  freedomNumber: number;
+}) {
+  return {
+    freedomProgressPercent: roundToTwo(completionPercent(investedCapital, target)),
+    netWorthProgressPercent: roundToTwo(completionPercent(netWorth, target)),
+  };
+}
+
 export function freedomProgressMetrics({
   investedCapital,
+  netWorth,
   targetAmount,
   monthlyContribution,
   annualReturnPercent,
 }: {
   investedCapital: number;
+  netWorth: number;
   targetAmount: number;
   monthlyContribution: number;
   annualReturnPercent: number;
@@ -45,9 +63,15 @@ export function freedomProgressMetrics({
     annualReturnPercent,
   });
 
+  const progress = financialProgressPercentages({
+    investedCapital: currentAmount,
+    netWorth,
+    freedomNumber: target,
+  });
   return {
     currentAmount,
-    completed: completionPercent(currentAmount, target),
+    completed: progress.freedomProgressPercent,
+    netWorthProgressPercent: progress.netWorthProgressPercent,
     remaining,
     years,
   };

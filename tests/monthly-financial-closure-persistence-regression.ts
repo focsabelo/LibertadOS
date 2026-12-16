@@ -59,7 +59,8 @@ const closure: MonthlyFinancialClosure = {
     netWorth: 50_000,
     investedCapital: 20_000,
     freedomNumber: 300_000,
-    freedomProgressPercent: 16.67,
+    freedomProgressPercent: 6.67,
+    netWorthProgressPercent: 16.67,
   },
   wealthSnapshot: [],
   portfolioSnapshot: [],
@@ -73,6 +74,8 @@ assertEqual(payload.user_id, userId, "payload carries the authenticated user");
 assertEqual(payload.month_key, "2026-06", "payload carries the selected month");
 assertEqual(payload.source_transaction_cutoff, closure.sourceTransactionCutoff, "payload carries the cutoff");
 assertEqual(payload.summary.monthlyResult, 1_400, "payload preserves the summary");
+assertEqual(payload.summary.freedomProgressPercent, 6.67, "save invested progress");
+assertEqual(payload.summary.netWorthProgressPercent, 16.67, "save wealth progress");
 
 const mapped = monthlyFinancialClosureFromRow({
   id: "00000000-0000-4000-8000-000000000010",
@@ -80,7 +83,7 @@ const mapped = monthlyFinancialClosureFromRow({
   status: "closed",
   version: 2,
   source_transaction_cutoff: "2026-07-02T12:00:00.000Z",
-  summary: closure.summary,
+  summary: { netWorth: 50_000, investedCapital: 20_000, freedomNumber: 300_000, freedomProgressPercent: 16.67 },
   wealth_snapshot: [],
   portfolio_snapshot: [],
   businesses_snapshot: [],
@@ -93,6 +96,8 @@ const mapped = monthlyFinancialClosureFromRow({
 assertEqual(mapped.status, "closed", "row mapping restores status");
 assertEqual(mapped.version, 2, "row mapping restores version");
 assertEqual(mapped.summary.netWorth, 50_000, "row mapping restores summary values");
+assertEqual(mapped.summary.freedomProgressPercent, 6.67, "legacy progress is rebuilt from historical capital");
+assertEqual(mapped.summary.netWorthProgressPercent, 16.67, "legacy wealth uses historical amounts");
 assertEqual(mapped.closedAt, "2026-07-03T12:00:00.000Z", "row mapping restores timestamps");
 
 type RpcCall = { name: string; args: Record<string, unknown> };

@@ -6,7 +6,7 @@ import {
   type MonthlyFinancialClosureSummary,
 } from "./monthly-financial-closures";
 import { normalizeSupabasePersistenceError } from "./supabase-persistence";
-import type { WealthAsset } from "./finance";
+import { financialProgressPercentages, type WealthAsset } from "./finance";
 
 type MonthlyFinancialClosureRow = {
   id?: unknown;
@@ -47,7 +47,7 @@ export function monthlyFinancialClosureToPayload(
     status: closure.status,
     version: Math.max(1, Math.trunc(closure.version)),
     source_transaction_cutoff: closure.sourceTransactionCutoff,
-    summary: closure.summary,
+    summary: { ...closure.summary, ...financialProgressPercentages(closure.summary) },
     wealth_snapshot: closure.wealthSnapshot,
     portfolio_snapshot: closure.portfolioSnapshot,
     businesses_snapshot: closure.businessesSnapshot,
@@ -170,6 +170,13 @@ async function mutateMonthlyFinancialClosure(
 
 function normalizeSummary(value: unknown): MonthlyFinancialClosureSummary {
   const record = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  // Legacy closures stored net worth under freedomProgressPercent. Derive
+  // both ratios from this month's snapshot without rewriting saved rows.
+  const balances = {
+    netWorth: numberValue(record.netWorth),
+    investedCapital: numberValue(record.investedCapital),
+    freedomNumber: numberValue(record.freedomNumber),
+  };
 
   return {
     baseMonthlyIncome: numberValue(record.baseMonthlyIncome),
@@ -181,10 +188,8 @@ function normalizeSummary(value: unknown): MonthlyFinancialClosureSummary {
     investmentAmount: numberValue(record.investmentAmount),
     debtAdded: numberValue(record.debtAdded),
     debtBalance: numberValue(record.debtBalance),
-    netWorth: numberValue(record.netWorth),
-    investedCapital: numberValue(record.investedCapital),
-    freedomNumber: numberValue(record.freedomNumber),
-    freedomProgressPercent: numberValue(record.freedomProgressPercent),
+    ...balances,
+    ...financialProgressPercentages(balances),
   };
 }
 

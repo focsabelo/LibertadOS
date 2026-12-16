@@ -10,6 +10,7 @@ import {
   createDashboardSettingsPayload,
   createDefaultDashboardData,
   confirmFinancialNoteWithTransactions,
+  loadFinancialNotes,
   normalizeSupabasePersistenceError,
   normalizeDashboardData,
   normalizePersistedFinancialNoteAnalysis,
@@ -546,6 +547,19 @@ async function assertRejects(
 }
 
 async function runAsyncCases() {
+  const draftClient = {
+    from() { return this; },
+    select() { return this; },
+    eq() { return this; },
+    order() {
+      return { data: [{
+        body: "Gasté 200 en comida", currency: "USD", confirmed_transaction_ids: [],
+        updated_at: transaction.confirmedAt, analysis: [{ ...transaction, ignored: true }],
+      }] };
+    },
+  } as unknown as SupabaseClient;
+  const [restored] = await loadFinancialNotes(draftClient, userId);
+  assert(restored.analysis[0].ignored && restored.analysis[0].amount === 100, "Restore reviewed drafts without overwriting corrections");
   const confirmationSupabase = createRpcOnlySupabase();
   await confirmFinancialNoteWithTransactions(
     confirmationSupabase.client,

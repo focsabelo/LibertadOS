@@ -1,3 +1,41 @@
+import { currencyFormatter, formatGoalProgress } from "./formatting";
+
+export function ProgressSummary({
+  freedomNumber,
+  freedomProgressPercent,
+  netWorthProgressPercent,
+}: {
+  freedomNumber: number;
+  freedomProgressPercent: number;
+  netWorthProgressPercent: number;
+}) {
+  return (
+    <div className="min-w-0">
+      <dl className="grid grid-cols-2 gap-4 sm:gap-8">
+        <div>
+          <dt className="text-sm font-medium text-stone-700">Progreso hacia la libertad</dt>
+          <dd className="libertad-number mt-1 text-lg font-semibold text-emerald-800">
+            {formatGoalProgress(freedomProgressPercent, freedomNumber)}
+          </dd>
+          <dd className="text-xs text-stone-600">Capital invertido</dd>
+        </div>
+        <div>
+          <dt className="text-sm font-medium text-stone-700">Progreso patrimonial</dt>
+          <dd className="libertad-number mt-1 text-lg font-semibold text-stone-950">
+            {formatGoalProgress(netWorthProgressPercent, freedomNumber)}
+          </dd>
+          <dd className="text-xs text-stone-600">Patrimonio neto</dd>
+        </div>
+      </dl>
+      <p className="mt-2 text-xs leading-5 text-stone-600">
+        {freedomNumber > 0
+          ? `Ambos se comparan con tu meta de ${currencyFormatter.format(freedomNumber)}.`
+          : "Falta el gasto mensual deseado para calcular la meta."}
+      </p>
+    </div>
+  );
+}
+
 export function FireRow({
   label,
   value,

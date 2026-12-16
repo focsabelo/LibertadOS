@@ -55,14 +55,37 @@ Ejemplo: si queres vivir con USD 2.000 al mes, el numero es:
 2.000 x 12 x 25 = USD 600.000
 ```
 
+### Patrimonio y flujo mensual
+
+El patrimonio se calcula con los saldos registrados. Se suman el valor neto
+de los activos personales y la cartera, y se descuenta el principal de las
+deudas confirmadas por separado. Las deudas asociadas a activos ya se
+descontaron al calcular su valor neto. Los negocios se analizan por separado.
+
+Los ingresos y gastos afectan el resultado mensual. El sueldo configurado,
+un superávit, un déficit o un cambio de mes no modifican por sí solos los saldos.
+Actualizá el efectivo y las cuentas en Configuración → Patrimonio. Al cerrar
+el mes, verificá los importes históricos. Editar el cierre solo cambia esa foto.
+
+Si transferís US$ 500 del banco a la cartera, confirmá el aporte una sola vez
+y actualizá el saldo bancario. El capital invertido sube US$ 500 y el patrimonio
+se mantiene. El capital base de cada posición excluye los aportes ya registrados
+en Notas. Evitá también repetir una posición de la cartera como activo personal.
+
 ### Progreso
 
-El progreso se calcula comparando el capital invertido/productivo contra el
-numero de libertad financiera.
+Los dos indicadores usan el mismo número de libertad financiera. El primero mide
+cuánto capital productivo acumulaste. El segundo incluye todo el patrimonio neto.
 
 ```text
-progreso = capital invertido / numero de libertad financiera
+progreso hacia la libertad (%) = capital invertido o productivo / número de libertad × 100
+progreso patrimonial (%) = patrimonio neto efectivo / número de libertad × 100
 ```
+
+Los indicadores se muestran entre 0 y 100 %. Si falta la meta se muestra
+«Sin calcular». El capital faltante y el tiempo estimado dependen del capital
+invertido. Los hitos patrimoniales mantienen sus propias metas. Cada cierre
+usa los importes y la meta guardados para ese mes, incluso al exportar a Excel.
 
 ### Gasto Anual
 

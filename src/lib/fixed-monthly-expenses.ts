@@ -1,4 +1,5 @@
 import { createMoney, type Money } from "./money";
+import { parseAmount } from "./financial-notes/parser-text";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -117,7 +118,7 @@ export function createFixedMonthlyExpenseDraft(
   const prefixCurrency = amountMatch?.[1];
   const amountText = amountMatch?.[2];
   const suffixCurrency = amountMatch?.[3];
-  const monthlyAmount = amountText ? parseLocalizedAmount(amountText) : 0;
+  const monthlyAmount = amountText ? parseAmount(amountText) : 0;
   const currency = normalizeCurrency(prefixCurrency ?? suffixCurrency);
   const name = inferName(source, amountMatch?.[0] ?? "");
 
@@ -348,36 +349,4 @@ function normalizeDueDay(value: unknown) {
 
 function roundToTwo(amount: number) {
   return Math.round(amount * 100) / 100;
-}
-
-function parseLocalizedAmount(value: string) {
-  const trimmed = value.trim();
-  const lastComma = trimmed.lastIndexOf(",");
-  const lastDot = trimmed.lastIndexOf(".");
-
-  if (lastComma >= 0 && lastDot >= 0) {
-    const decimalSeparator = lastComma > lastDot ? "," : ".";
-    const thousandsSeparator = decimalSeparator === "," ? "." : ",";
-
-    return Number(
-      trimmed
-        .split(thousandsSeparator)
-        .join("")
-        .replace(decimalSeparator, "."),
-    );
-  }
-
-  const separator = lastComma >= 0 ? "," : lastDot >= 0 ? "." : "";
-
-  if (!separator) {
-    return Number(trimmed);
-  }
-
-  const [whole, decimals] = trimmed.split(separator);
-
-  if (decimals?.length === 3) {
-    return Number(`${whole}${decimals}`);
-  }
-
-  return Number(trimmed.replace(separator, "."));
 }

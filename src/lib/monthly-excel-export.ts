@@ -1,5 +1,5 @@
 import type { ConfirmedFinancialTransaction } from "./financial-notes";
-import { isRealTransaction, toMonthKey } from "./finance";
+import { analyzeMonthlyReview, isRealTransaction, toMonthKey } from "./finance";
 import type { MonthlyFinancialClosure } from "./monthly-financial-closures";
 import type { Cell, SheetData } from "write-excel-file/universal";
 
@@ -30,11 +30,16 @@ export function buildMonthlyExcelReport({
     throw new Error("El mes del informe no es válido.");
   }
 
+  const cutoff = Date.parse(closure.sourceTransactionCutoff);
+  if (monthKey !== closure.monthKey || !Number.isFinite(cutoff)) {
+    throw new Error("El período o la fecha de corte del cierre no son válidos.");
+  }
   const monthTransactions = transactions
     .filter(
       (transaction) =>
         isRealTransaction(transaction) &&
         transaction.intent === "real" &&
+        Date.parse(transaction.confirmedAt) <= cutoff &&
         toMonthKey(transaction.date) === monthKey,
     )
     .sort((left, right) =>
@@ -58,7 +63,7 @@ export function buildMonthlyExcelReport({
         rows: buildSummaryRows(closure),
         detailRows: buildSummaryDetailRows(
           closure,
-          monthTransactions.length,
+          monthTransactions,
         ),
       },
       {
@@ -318,9 +323,19 @@ function buildSummaryRows(closure: MonthlyFinancialClosure) {
 
 function buildSummaryDetailRows(
   closure: MonthlyFinancialClosure,
-  movementCount: number,
+  movements: ConfirmedFinancialTransaction[],
 ) {
   const summary = closure.summary;
+  const [year, month] = closure.monthKey.split("-").map(Number);
+  const detail = analyzeMonthlyReview({
+    transactions: movements,
+    today: new Date(year, month - 1, 1),
+    confirmedMonthlyIncome: summary.baseMonthlyIncome,
+  });
+  const matchesClosure = detail.monthlyExpenses === summary.monthlyExpenses &&
+    detail.monthlyIncome === summary.monthlyIncome &&
+    detail.debtAdded === summary.debtAdded &&
+    detail.investmentAmount === summary.investmentAmount;
 
   return [
     summaryDetailRow(
@@ -329,7 +344,12 @@ function buildSummaryDetailRows(
       "",
     ),
     summaryDetailRow("Versión", closure.version, ""),
-    summaryDetailRow("Movimientos confirmados", movementCount, "registros"),
+    summaryDetailRow("Movimientos confirmados", movements.length, "registros"),
+    ...(!matchesClosure ? [summaryDetailRow(
+      "Revisar movimientos",
+      "El detalle disponible difiere del resumen guardado al cierre.",
+      "",
+    )] : []),
     summaryDetailRow("Ingreso base", summary.baseMonthlyIncome, "USD"),
     summaryDetailRow("Ingresos adicionales", summary.extraIncome, "USD"),
     summaryDetailRow("Gastos mensuales", summary.monthlyExpenses, "USD"),
@@ -340,9 +360,14 @@ function buildSummaryDetailRows(
     summaryDetailRow("Capital invertido", summary.investedCapital, "USD"),
     summaryDetailRow("Número de libertad", summary.freedomNumber, "USD"),
     summaryDetailRow(
-      "Progreso hacia libertad",
-      summary.freedomProgressPercent,
-      "%",
+      "Progreso hacia la libertad",
+      summary.freedomNumber > 0 ? summary.freedomProgressPercent : "Sin calcular",
+      summary.freedomNumber > 0 ? "%" : "",
+    ),
+    summaryDetailRow(
+      "Progreso patrimonial",
+      summary.freedomNumber > 0 ? summary.netWorthProgressPercent : "Sin calcular",
+      summary.freedomNumber > 0 ? "%" : "",
     ),
     summaryDetailRow("Nota del mes", closure.note || "Sin nota", ""),
   ];

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { currencyFormatter } from "@/components/libertad-dashboard/formatting";
-import { MetricCard } from "@/components/libertad-dashboard/shared-components";
+import { MetricCard, ProgressSummary } from "@/components/libertad-dashboard/shared-components";
+import { financialProgressPercentages } from "@/lib/finance";
 import type { ConfirmedFinancialTransaction } from "@/lib/financial-notes";
 import {
   buildMonthlyExcelReport,
@@ -48,7 +49,7 @@ const editableFields: {
   {
     key: "netWorth",
     label: "Patrimonio al cierre",
-    detail: "Foto histórica; no cambia tus datos actuales.",
+    detail: "Verificá los saldos al final del mes. Este valor solo afecta al cierre.",
   },
   {
     key: "investedCapital",
@@ -77,8 +78,8 @@ export function MonthlyFinancialClosurePanel({
   onReopen,
 }: Props) {
   const sourceClosure = savedClosure ?? generatedDraft;
-  const [workingClosure, setWorkingClosure] =
-    useState<MonthlyFinancialClosure>(sourceClosure);
+  const [editedClosure, setWorkingClosure] = useState<MonthlyFinancialClosure>();
+  const workingClosure = editedClosure ?? sourceClosure;
   const [confirmationAction, setConfirmationAction] =
     useState<ConfirmationAction>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -86,14 +87,6 @@ export function MonthlyFinancialClosurePanel({
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
   const reviewId = `monthly-closure-review-${selectedMonthKey}`;
-
-  // Re-sync the working copy whenever the source closure changes (month
-  // change, async load, draft regenerated, etc.) without remounting.
-  const sourceVersion = savedClosure?.updatedAt ?? selectedMonthKey;
-  useEffect(() => {
-    setWorkingClosure(sourceClosure);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sourceVersion]);
 
   const isClosed = savedClosure?.status === "closed";
   const canClose = isMonthClosable(selectedMonthKey);
@@ -107,9 +100,11 @@ export function MonthlyFinancialClosurePanel({
     key: (typeof editableFields)[number]["key"],
     rawValue: string,
   ) {
-    const value = Math.max(0, Number(rawValue) || 0);
+    const parsed = Number(rawValue) || 0;
+    const value = key === "netWorth" ? parsed : Math.max(0, parsed);
 
-    setWorkingClosure((current) => {
+    setWorkingClosure((edited) => {
+      const current = edited ?? sourceClosure;
       const summary = { ...current.summary, [key]: value };
 
       if (key === "baseMonthlyIncome") {
@@ -125,14 +120,10 @@ export function MonthlyFinancialClosurePanel({
             : 0;
       }
 
-      if (key === "netWorth") {
-        summary.freedomProgressPercent =
-          summary.freedomNumber > 0
-            ? roundToTwo((value / summary.freedomNumber) * 100)
-            : 0;
-      }
-
-      return { ...current, summary };
+      return {
+        ...current,
+        summary: { ...summary, ...financialProgressPercentages(summary) },
+      };
     });
   }
 
@@ -264,6 +255,14 @@ export function MonthlyFinancialClosurePanel({
         />
       </div>
 
+      <div className="mt-4 border-t border-stone-200 pt-4">
+        <ProgressSummary
+          freedomNumber={workingClosure.summary.freedomNumber}
+          freedomProgressPercent={workingClosure.summary.freedomProgressPercent}
+          netWorthProgressPercent={workingClosure.summary.netWorthProgressPercent}
+        />
+      </div>
+
       {!isClosed ? (
         <section className="mt-4 border-t border-stone-200 pt-4">
           <button
@@ -291,7 +290,7 @@ export function MonthlyFinancialClosurePanel({
                 <input
                   className="min-h-11 rounded-md border border-stone-300 bg-white px-3 text-sm text-stone-950 outline-none transition-colors focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15"
                   inputMode="decimal"
-                  min="0"
+                  min={field.key === "netWorth" ? undefined : 0}
                   step="0.01"
                   type="number"
                   value={workingClosure.summary[field.key]}
@@ -317,7 +316,7 @@ export function MonthlyFinancialClosurePanel({
               value={workingClosure.note}
               onChange={(event) =>
                 setWorkingClosure((current) => ({
-                  ...current,
+                  ...(current ?? sourceClosure),
                   note: event.target.value,
                 }))
               }

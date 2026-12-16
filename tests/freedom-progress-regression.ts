@@ -1,10 +1,17 @@
 import {
+  analyzeMonthlyReview,
   analyzePartialWithdrawal,
+  analyzeTargetPortfolio,
   calculateEffectiveInputs,
+  confirmedTransactionsSummary,
+  DEFAULT_TARGET_PORTFOLIO_SETTINGS,
+  financialProgressPercentages,
   freedomNumber,
   freedomProgressMetrics,
   upsertPartialWithdrawalPolicyRule,
+  type WealthAsset,
 } from "../src/lib/finance";
+import { buildMonthlyFinancialClosureDraft } from "../src/lib/monthly-financial-closures";
 
 function assertEqual<T>(actual: T, expected: T, message: string) {
   if (actual !== expected) {
@@ -14,11 +21,28 @@ function assertEqual<T>(actual: T, expected: T, message: string) {
 
 const targetAmount = freedomNumber(4000);
 const progress = freedomProgressMetrics({
+  netWorth: 1_100_000,
   investedCapital: 900000,
   targetAmount,
   monthlyContribution: 0,
   annualReturnPercent: 0,
 });
+assertEqual(progress.netWorthProgressPercent, 91.67, "net worth has its own progress");
+const example = financialProgressPercentages({
+  netWorth: 100_000, investedCapital: 60_000, freedomNumber: 900_000,
+});
+assertEqual(example.freedomProgressPercent, 6.67, "productive capital over the freedom number");
+assertEqual(example.netWorthProgressPercent, 11.11, "net worth over the same target");
+const noTarget = financialProgressPercentages({
+  netWorth: 100_000, investedCapital: 60_000, freedomNumber: 0,
+});
+assertEqual(noTarget.freedomProgressPercent, 0, "missing target avoids division by zero");
+assertEqual(noTarget.netWorthProgressPercent, 0, "missing target is safe for net worth");
+const leveraged = financialProgressPercentages({
+  netWorth: -100, investedCapital: 150_000, freedomNumber: 100_000,
+});
+assertEqual(leveraged.freedomProgressPercent, 100, "completion is capped at 100");
+assertEqual(leveraged.netWorthProgressPercent, 0, "negative wealth has zero progress");
 
 assertEqual(
   progress.currentAmount,
@@ -36,6 +60,65 @@ assertEqual(
   "freedom remaining is measured against invested capital",
 );
 
+const balances: WealthAsset[] = [
+  { id: "home", name: "Casa", category: "vivienda", estimatedValue: 100_000, debtBalance: 0, countsAsInvestmentCapital: false },
+  { id: "car", name: "Auto", category: "vehiculo", estimatedValue: 15_000, debtBalance: 0, countsAsInvestmentCapital: false },
+  { id: "cash", name: "Banco", category: "efectivo", estimatedValue: 5_000, debtBalance: 0, countsAsInvestmentCapital: false },
+];
+const base = {
+  netWorth: 0, investedCapital: 0, estimatedMonthlyIncome: 1_500,
+  desiredMonthlySpend: 3_000, monthlyContribution: 0, expectedAnnualReturn: 0,
+};
+const expenses = [{ type: "gasto", amount: 2_000, date: "2026-11-15", intent: "real" }];
+const account = { wealthAssets: balances, investmentCapitalAmount: 30_000 };
+const november = calculateEffectiveInputs(base, confirmedTransactionsSummary(expenses), account);
+assertEqual(november.netWorth, 150_000, "a deficit cannot change registered balances");
+const close = buildMonthlyFinancialClosureDraft({
+  monthKey: "2026-11", transactions: expenses, financialInputs: november,
+  wealthAssets: balances, portfolioAssets: [], ownedBusinesses: [],
+});
+assertEqual(close.summary.monthlyResult, -500, "the deficit remains in the monthly flow");
+assertEqual(close.summary.netWorth, 150_000, "the closure keeps observed balances");
+const decemberIncome = [{ type: "ingreso", amount: 800, date: "2026-12-02", intent: "real" }];
+const history = [...expenses, ...decemberIncome];
+const december = calculateEffectiveInputs(base, confirmedTransactionsSummary(history), account);
+assertEqual(december.netWorth, november.netWorth, "new month and income do not change wealth");
+assertEqual(analyzeMonthlyReview({
+  transactions: history, today: new Date(2026, 11, 10), confirmedMonthlyIncome: base.estimatedMonthlyIncome,
+}).savingsAmount, 2_300, "income still increases the monthly result");
+const reconciled = balances.map((asset) => asset.id === "cash" ? { ...asset, estimatedValue: 4_500 } : asset);
+assertEqual(calculateEffectiveInputs(base, confirmedTransactionsSummary(history), {
+  ...account, wealthAssets: reconciled,
+}).netWorth, 149_500, "updating the bank balance only counts the deficit once");
+assertEqual(calculateEffectiveInputs(base, confirmedTransactionsSummary([]), {
+  ...account, wealthAssets: balances.map((asset) => asset.id === "home" ? { ...asset, debtBalance: 20_000 } : asset),
+}).netWorth, 130_000, "the mortgage is deducted once");
+const contribution = [{ type: "inversion", amount: 500, date: "2026-11-20", intent: "real" as const, category: "etf_usa" }];
+const portfolio = analyzeTargetPortfolio({
+  ...DEFAULT_TARGET_PORTFOLIO_SETTINGS,
+  manualAmounts: { ...DEFAULT_TARGET_PORTFOLIO_SETTINGS.manualAmounts, etf_usa: 30_000 },
+}, contribution);
+const transfer = calculateEffectiveInputs(base, confirmedTransactionsSummary(contribution), {
+  wealthAssets: reconciled, investmentCapitalAmount: portfolio.totalCurrentAmount,
+});
+assertEqual(transfer.investedCapital, 30_500, "a confirmed contribution enters the portfolio once");
+assertEqual(transfer.netWorth, 150_000, "after updating cash, a transfer preserves wealth");
+const loan = confirmedTransactionsSummary([{
+  type: "deuda", amount: 1_200, date: "2026-11-20", intent: "real",
+  debt: { principal: 1_000, monthlyMarginImpact: 100 },
+}]);
+assertEqual(calculateEffectiveInputs(base, loan, account).netWorth, 149_000,
+  "the loan principal is a liability, not the installment or total financing cost");
+assertEqual(calculateEffectiveInputs(base, loan).netWorth, -1_000,
+  "personal debts can exceed registered assets");
+const pending = confirmedTransactionsSummary([
+  { type: "deuda", amount: 10_000, intent: "intencion" },
+  { type: "deuda", amount: 15_000, intent: "real", ignored: true },
+  { type: "ahorro", amount: 400, intent: "real" },
+]);
+assertEqual(calculateEffectiveInputs(base, pending, account).netWorth, 150_000,
+  "ignored or potential debts and cash flow entries never adjust balances");
+
 const effectiveInputs = calculateEffectiveInputs(
   {
     netWorth: 1991,
@@ -46,7 +129,6 @@ const effectiveInputs = calculateEffectiveInputs(
     expectedAnnualReturn: 7,
   },
   {
-    netWorthDelta: 450,
     investedDelta: 300,
     recurringMonthlyExpenses: 0,
   },
@@ -74,8 +156,8 @@ const effectiveInputs = calculateEffectiveInputs(
 
 assertEqual(
   effectiveInputs.netWorth,
-  5450,
-  "current net worth is explicit assets plus confirmed net worth changes and investments",
+  5000,
+  "explicit assets plus investments less associated debt",
 );
 
 const partialWithdrawal = analyzePartialWithdrawal({

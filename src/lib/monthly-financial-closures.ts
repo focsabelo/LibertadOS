@@ -1,8 +1,10 @@
 import {
   analyzeMonthlyReview,
+  financialProgressPercentages,
   freedomNumber,
   isRealTransaction,
   toMonthKey,
+  transactionValueForUsdAnalysis,
   type FreedomInputs,
   type MonthlyReviewTransaction,
   type OwnedBusiness,
@@ -26,6 +28,7 @@ export type MonthlyFinancialClosureSummary = {
   investedCapital: number;
   freedomNumber: number;
   freedomProgressPercent: number;
+  netWorthProgressPercent: number;
 };
 
 export type MonthlyFinancialClosurePortfolioItem = Pick<
@@ -102,8 +105,13 @@ export function buildMonthlyFinancialClosureDraft({
     confirmedMonthlyIncome: financialInputs.estimatedMonthlyIncome,
     today: dateWithinMonth(monthKey),
   });
-  const target = freedomNumber(financialInputs.desiredMonthlySpend);
+  const balances = {
+    netWorth: roundToTwo(financialInputs.netWorth),
+    investedCapital: roundToTwo(financialInputs.investedCapital),
+    freedomNumber: roundToTwo(freedomNumber(financialInputs.desiredMonthlySpend)),
+  };
   const debtBalance = totalDebtBalance({
+    monthKey,
     transactions,
     wealthAssets,
     ownedBusinesses,
@@ -126,13 +134,8 @@ export function buildMonthlyFinancialClosureDraft({
       investmentAmount: monthlyReview.investmentAmount,
       debtAdded: monthlyReview.debtAdded,
       debtBalance: roundToTwo(debtBalance),
-      netWorth: roundToTwo(financialInputs.netWorth),
-      investedCapital: roundToTwo(financialInputs.investedCapital),
-      freedomNumber: roundToTwo(target),
-      freedomProgressPercent:
-        target > 0
-          ? roundToTwo((Math.max(0, financialInputs.netWorth) / target) * 100)
-          : 0,
+      ...balances,
+      ...financialProgressPercentages(balances),
     },
     wealthSnapshot: wealthAssets.map((asset) => ({ ...asset })),
     portfolioSnapshot: portfolioAssets.map((asset) => ({
@@ -212,10 +215,12 @@ function dateWithinMonth(monthKey: string) {
 }
 
 function totalDebtBalance({
+  monthKey,
   transactions,
   wealthAssets,
   ownedBusinesses,
 }: {
+  monthKey: string;
   transactions: MonthlyReviewTransaction[];
   wealthAssets: WealthAsset[];
   ownedBusinesses: OwnedBusiness[];
@@ -232,12 +237,16 @@ function totalDebtBalance({
     if (
       transaction.type !== "deuda" ||
       !isRealTransaction(transaction) ||
-      !toMonthKey(transaction.date)
+      !toMonthKey(transaction.date) ||
+      toMonthKey(transaction.date) > monthKey
     ) {
       return total;
     }
 
-    return total + nonNegative(transaction.debt?.principal ?? transaction.amount);
+    return total + transactionValueForUsdAnalysis(
+      transaction,
+      nonNegative(transaction.debt?.principal ?? transaction.amount),
+    );
   }, 0);
 
   return assetDebt + businessDebt + confirmedDebt;

@@ -13,13 +13,13 @@ import {
   currencyFormatter,
   formatCurrencyAmount,
   numberFormatter,
-  percentFormatter,
+  formatGoalProgress,
 } from "@/components/libertad-dashboard/formatting";
 import {
   inputClass,
   inputShellClass,
 } from "@/components/libertad-dashboard/form-styles";
-import { MetricCard } from "@/components/libertad-dashboard/shared-components";
+import { MetricCard, ProgressSummary } from "@/components/libertad-dashboard/shared-components";
 import { SectionSubnavigation } from "@/components/libertad-dashboard/section-subnavigation";
 import {
   baseFinancialInputKeys,
@@ -51,6 +51,7 @@ import {
   annualSpend,
   calculateEffectiveInputs,
   confirmedTransactionsSummary,
+  selectUsdDashboardData,
   createOwnedBusiness,
   createWealthAsset,
   DEFAULT_BOT_OPERA24HS_INVESTMENT,
@@ -59,7 +60,6 @@ import {
   DEFAULT_TARGET_PORTFOLIO_SETTINGS,
   freedomNumber,
   freedomProgressMetrics,
-  monthlyNetResultForEffectiveInputs,
   normalizeBotOpera24hsInvestment,
   normalizeOwnedBusinesses,
   normalizeTargetPortfolioSettings,
@@ -298,12 +298,16 @@ export function LibertadDashboard() {
     useState<IncomeIncreaseRuleSettings>(
       DEFAULT_INCOME_INCREASE_RULE_SETTINGS,
     );
-  const [confirmedTransactions, setConfirmedTransactions] = useState<
+  const [allConfirmedTransactions, setConfirmedTransactions] = useState<
     ConfirmedFinancialTransaction[]
   >([]);
-  const [fixedMonthlyExpenses, setFixedMonthlyExpenses] = useState<
+  const [allFixedMonthlyExpenses, setFixedMonthlyExpenses] = useState<
     FixedMonthlyExpense[]
   >([]);
+  const { confirmedTransactions, fixedMonthlyExpenses, missingCurrencies } = useMemo(
+    () => selectUsdDashboardData(allConfirmedTransactions, allFixedMonthlyExpenses),
+    [allConfirmedTransactions, allFixedMonthlyExpenses],
+  );
   const [monthlyClosures, setMonthlyClosures] = useState<
     MonthlyFinancialClosure[]
   >([]);
@@ -698,27 +702,11 @@ export function LibertadDashboard() {
 
   const effectiveInputs = useMemo(
     () =>
-      calculateEffectiveInputs(
-        inputs,
-        {
-          ...transactionSummary,
-          monthlyNetResult: monthlyNetResultForEffectiveInputs(monthlyReview),
-        },
-        {
-          investmentCapitalAmount:
-            targetPortfolio.totalCurrentAmount > 0
-              ? targetPortfolio.totalCurrentAmount
-              : undefined,
-          wealthAssets,
-        },
-      ),
-    [
-      inputs,
-      monthlyReview,
-      targetPortfolio.totalCurrentAmount,
-      transactionSummary,
-      wealthAssets,
-    ],
+      calculateEffectiveInputs(inputs, transactionSummary, {
+        investmentCapitalAmount: targetPortfolio.totalCurrentAmount,
+        wealthAssets,
+      }),
+    [inputs, targetPortfolio.totalCurrentAmount, transactionSummary, wealthAssets],
   );
 
   const selectedMonthlyClosure = useMemo(
@@ -776,6 +764,7 @@ export function LibertadDashboard() {
     const annual = annualSpend(effectiveInputs.desiredMonthlySpend);
     const freedomProgress = freedomProgressMetrics({
       investedCapital: effectiveInputs.investedCapital,
+      netWorth: effectiveInputs.netWorth,
       targetAmount: target,
       monthlyContribution: effectiveInputs.monthlyContribution,
       annualReturnPercent: effectiveInputs.expectedAnnualReturn,
@@ -785,6 +774,7 @@ export function LibertadDashboard() {
       annual,
       target,
       completed: freedomProgress.completed,
+      netWorthProgressPercent: freedomProgress.netWorthProgressPercent,
       years: freedomProgress.years,
       currentFreedomCapital: freedomProgress.currentAmount,
       remaining: freedomProgress.remaining,
@@ -819,8 +809,11 @@ export function LibertadDashboard() {
   );
   const hasFreedomTarget = effectiveInputs.desiredMonthlySpend > 0;
   const hasProgressCalculation = hasFreedomTarget;
+  const hasRecordedBalances =
+    wealthAssets.length > 0 || inputs.netWorth > 0 || effectiveInputs.investedCapital > 0 ||
+    (transactionSummary.debtDelta ?? 0) < 0;
   const isGuidedEmptyState =
-    !hasBaseFinancialInputs && confirmedTransactions.length === 0;
+    !hasRecordedBalances && !hasBaseFinancialInputs && confirmedTransactions.length === 0;
 
   function updateInput(key: keyof FreedomInputs, value: string) {
     const parsedValue = Number(value);
@@ -1712,6 +1705,12 @@ export function LibertadDashboard() {
           ) : null}
         </header>
 
+        {missingCurrencies.length > 0 ? (
+          <p role="status" className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+            Los totales en USD excluyen registros sin cotización en {missingCurrencies.join(", ")}.
+            Revisá la moneda en Notas o Gastos fijos.
+          </p>
+        ) : null}
         <div
           id={`${activeSection}-view`}
           className="grid gap-5 scroll-mt-6"
@@ -1765,13 +1764,13 @@ export function LibertadDashboard() {
                       Patrimonio actual
                     </h2>
                     <p className="libertad-number mt-2 break-words text-4xl font-semibold leading-tight text-stone-950 sm:text-5xl">
-                      {effectiveInputs.netWorth !== 0
+                      {hasRecordedBalances
                         ? currencyFormatter.format(effectiveInputs.netWorth)
                         : "Sin cargar"}
                     </p>
                     <p className="mt-2 max-w-xl text-sm leading-6 text-stone-600">
-                      Activos, inversiones y resultado mensual confirmado,
-                      descontando las deudas asociadas.
+                      Activos e inversiones menos deudas. Los ingresos y gastos
+                      del mes se reflejan en Revisión.
                     </p>
                   </div>
 
@@ -1803,16 +1802,11 @@ export function LibertadDashboard() {
                   </div>
 
                   <div className="mt-5 flex flex-col gap-3 border-t border-stone-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-stone-600">
-                        Progreso hacia libertad
-                      </p>
-                      <p className="libertad-number mt-1 text-lg font-semibold text-stone-950">
-                        {hasProgressCalculation
-                          ? `${percentFormatter.format(metrics.completed)}%`
-                          : "Sin calcular"}
-                      </p>
-                    </div>
+                    <ProgressSummary
+                      freedomNumber={metrics.target}
+                      freedomProgressPercent={metrics.completed}
+                      netWorthProgressPercent={metrics.netWorthProgressPercent}
+                    />
                     <button
                       className="inline-flex min-h-11 items-center justify-center rounded-md border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800 transition-colors hover:border-stone-400 hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
                       type="button"
@@ -1889,7 +1883,7 @@ export function LibertadDashboard() {
               investmentDestinations={noteInvestmentDestinations}
               supabase={supabase}
               userId={userId}
-              transactions={confirmedTransactions}
+              transactions={allConfirmedTransactions}
               onTransactionsChange={setConfirmedTransactions}
             />
           ) : null}
@@ -1917,21 +1911,21 @@ export function LibertadDashboard() {
                           Numero de libertad financiera
                         </p>
                         <p className="libertad-number mt-2 break-words text-4xl font-semibold leading-tight text-stone-950 sm:text-5xl">
-                          {currencyFormatter.format(600000)}
+                          {hasFreedomTarget ? currencyFormatter.format(metrics.target) : "Sin gasto mensual"}
                         </p>
                         <p className="mt-2 max-w-xl text-sm leading-6 text-stone-600">
                           Gasto mensual deseado &times; 12 &times; 25.
                         </p>
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className="text-sm font-medium text-stone-600">Progreso</p>
+                        <p className="text-sm font-medium text-stone-600">Progreso hacia la libertad</p>
                         <p className="libertad-number mt-1 text-2xl font-semibold text-stone-950">
-                          {percentFormatter.format(metrics.completed)}%
+                          {formatGoalProgress(metrics.completed, metrics.target)}
                         </p>
                         <p className="mt-1 text-xs text-stone-500">
                           {hasProgressCalculation
-                            ? `${currencyFormatter.format(metrics.currentFreedomCapital)} / ${currencyFormatter.format(600000)}`
-                            : "Sin calcular"}
+                            ? `${currencyFormatter.format(metrics.currentFreedomCapital)} / ${currencyFormatter.format(metrics.target)}`
+                            : "Capital invertido"}
                         </p>
                       </div>
                     </div>
@@ -2049,21 +2043,14 @@ export function LibertadDashboard() {
 
                 <div className="mt-8 rounded-lg border border-stone-200 bg-white p-4">
                   <div className="flex items-center justify-between gap-4 text-sm font-medium">
-                    <span className="text-stone-600">Progreso total</span>
+                    <span className="text-stone-600">Progreso hacia la libertad</span>
                     <span className="libertad-number text-lg font-semibold text-stone-950">
-                      {hasProgressCalculation
-                        ? `${percentFormatter.format(metrics.completed)}%`
-                        : "Sin calcular"}
+                      {formatGoalProgress(metrics.completed, metrics.target)}
                     </span>
                   </div>
                   <div
-                    aria-label={
-                      hasProgressCalculation
-                        ? `Progreso total ${percentFormatter.format(
-                            metrics.completed,
-                          )}%`
-                        : "Progreso total sin calcular"
-                    }
+                    aria-label="Progreso hacia la libertad"
+                    aria-valuetext={formatGoalProgress(metrics.completed, metrics.target)}
                     aria-valuemax={100}
                     aria-valuemin={0}
                     aria-valuenow={
@@ -2111,8 +2098,13 @@ export function LibertadDashboard() {
                     value={currencyFormatter.format(
                       metrics.currentFreedomCapital,
                     )}
-                    detail="Base usada para progreso, distinta del patrimonio total."
+                    detail="Capital invertido y productivo usado para calcular la libertad financiera."
                     tone="blue"
+                  />
+                  <MetricCard
+                    label="Progreso patrimonial"
+                    value={formatGoalProgress(metrics.netWorthProgressPercent, metrics.target)}
+                    detail="Patrimonio neto dividido por el número de libertad."
                   />
                 </div>
               </section>
@@ -2169,9 +2161,7 @@ export function LibertadDashboard() {
               {reviewSubsection === "cierre" ? (
                 <div id="revision-cierre-view">
                   <MonthlyFinancialClosurePanel
-                key={`${selectedClosureMonth}-${
-                  selectedMonthlyClosure?.id ?? "draft"
-                }`}
+                key={`${selectedClosureMonth}-${selectedMonthlyClosure?.updatedAt ?? "draft"}`}
                 busy={monthlyClosureStatus === "saving"}
                 error={monthlyClosureError}
                 generatedDraft={generatedMonthlyClosure}
@@ -2263,8 +2253,8 @@ export function LibertadDashboard() {
                       </p>
                     </div>
                     <span className="text-xs leading-5 text-stone-500">
-                      Calculado como activos patrimoniales mas inversiones,
-                      mas ganancia o perdida confirmada del mes.
+                      Activos e inversiones menos deudas. Actualizá el efectivo
+                      y las cuentas bancarias en Patrimonio.
                     </span>
                   </div>
 
@@ -2280,9 +2270,8 @@ export function LibertadDashboard() {
                       </p>
                     </div>
                     <span className="text-xs leading-5 text-stone-500">
-                      Calculado desde Inversiones. Si todavia no cargaste
-                      inversiones, usa el capital manual guardado como
-                      respaldo.
+                      Incluye la cartera y el valor neto de los activos productivos.
+                      Si la cartera está vacía, se usa el capital base guardado.
                     </span>
                   </div>
 
@@ -2356,7 +2345,7 @@ export function LibertadDashboard() {
                     editingExpenseId={editingFixedExpenseId}
                     editDraft={fixedExpenseEditDraft}
                     error={fixedExpenseError}
-                    expenses={fixedMonthlyExpenses}
+                    expenses={allFixedMonthlyExpenses}
                     loading={dataLoading && !hasLoaded}
                     uyuPerUsdRate={uyuPerUsdRate}
                     onCancelEdit={() => setEditingFixedExpenseId("")}
