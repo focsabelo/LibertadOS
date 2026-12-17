@@ -30,6 +30,8 @@
 * La proyección mensual cuenta una sola vez los gastos recurrentes con el mismo texto, categoría, moneda e importe en meses distintos. El historial conserva todos los pagos.
 * El cierre mensual convierte la deuda a USD y excluye deudas posteriores al mes. El Excel respeta la fecha de corte y avisa si los movimientos disponibles difieren del resumen.
 
+* Las metas de la Rueda de la vida con fecha objetivo en 2026 ahora tambien aparecen sumadas a la lista de Metas 2026, con su familia o subarea y la posibilidad de marcarlas como cumplidas desde ahi.
+
 * La categoria de inversion Bitcoin pasa a llamarse Cripto en toda la app: el parser detecta cripto, crypto y altcoins ademas de BTC, la cartera objetivo y la Politica usan la nueva clase de activo, y los datos guardados con la categoria anterior se migran sin perder objetivos, reglas ni movimientos.
 
 * Libertad agrega una seccion de Trayectorias financieras posibles, separada del Roadmap y la Politica: la primera alternativa simula acumular US$450.000 invertidos, distribuir 60% en ETFs de distribucion, 15% en otras inversiones y 25% en el sector inmobiliario, y vivir de un rendimiento anual editable que comienza en 5%.

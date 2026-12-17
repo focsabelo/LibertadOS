@@ -116,6 +116,23 @@ export function lifeGoalFromRow(row: LifeGoalRow): LifeGoal {
   };
 }
 
+export async function loadLifeGoals(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<LifeGoal[]> {
+  const result = await supabase
+    .from("life_goals")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (result.error) {
+    throw normalizeSupabasePersistenceError(result.error);
+  }
+
+  return (result.data ?? []).map((row) => lifeGoalFromRow(row));
+}
+
 export async function loadLifeWheelData(
   supabase: SupabaseClient,
   userId: string,
