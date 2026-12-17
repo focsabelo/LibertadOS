@@ -167,7 +167,7 @@ export function TargetPortfolioPanel({
             </p>
             <p className="mt-1 max-w-3xl text-sm leading-6 text-stone-600">
               La edicion completa vive en Politica. Esta seccion refleja sus
-              reglas de BTC, oro e inmuebles.
+              reglas de cripto, oro e inmuebles.
             </p>
           </div>
           <span

@@ -481,12 +481,12 @@ export function analyzeInvestmentPolicy({
     ),
   );
   addConfiguredRule(
-    "bitcoinRule",
+    "criptoRule",
     policyTextRule(
-      "bitcoin_rule",
-      policyRuleLabel(policy, "bitcoinRule"),
-      policy.bitcoinRule,
-      "Escribir regla para BTC.",
+      "cripto_rule",
+      policyRuleLabel(policy, "criptoRule"),
+      policy.criptoRule,
+      "Escribir regla para cripto.",
     ),
   );
   addConfiguredRule(
@@ -575,7 +575,20 @@ export function analyzeInvestmentPolicy({
 export function normalizeTargetPortfolioSettings(
   settings: TargetPortfolioSettingsInput = {},
 ): TargetPortfolioSettings {
-  const rawTargets = settings.targets ?? {};
+  const rawTargets: Record<string, number | undefined> = {
+    ...(settings.targets ?? {}),
+    cripto:
+      settings.targets?.cripto ??
+      (settings.targets as Record<string, number | undefined> | undefined)
+        ?.bitcoin,
+  };
+  const rawManualAmounts: Record<string, number | undefined> = {
+    ...(settings.manualAmounts ?? {}),
+    cripto:
+      settings.manualAmounts?.cripto ??
+      (settings.manualAmounts as Record<string, number | undefined> | undefined)
+        ?.bitcoin,
+  };
   const customAssets = normalizeTargetPortfolioCustomAssets(settings);
   const hiddenAssetClasses = normalizeHiddenPortfolioAssetClasses(settings);
   const legacyAssetClasses: PortfolioAssetClass[] = [
@@ -583,7 +596,7 @@ export function normalizeTargetPortfolioSettings(
     "etf_europa",
     "emergentes",
     "oro",
-    "bitcoin",
+    "cripto",
     "bienes_raices",
   ];
   const hasExplicitBotTarget = Object.prototype.hasOwnProperty.call(
@@ -627,7 +640,7 @@ export function normalizeTargetPortfolioSettings(
         ...manualAmounts,
         [asset.assetClass]: Math.max(
           0,
-          settings.manualAmounts?.[asset.assetClass] ??
+          rawManualAmounts[asset.assetClass] ??
             DEFAULT_TARGET_PORTFOLIO_SETTINGS.manualAmounts[asset.assetClass],
         ),
       }),
@@ -649,7 +662,9 @@ function normalizeHiddenPortfolioAssetClasses(
   const validAssetClasses = new Set(
     PORTFOLIO_ASSET_CLASSES.map((asset) => asset.assetClass),
   );
-  const hiddenAssetClasses = settings.hiddenAssetClasses.filter(
+  const hiddenAssetClasses = settings.hiddenAssetClasses
+    .map((assetClass) => (assetClass === "bitcoin" ? "cripto" : assetClass))
+    .filter(
     (assetClass): assetClass is PortfolioAssetClass =>
       typeof assetClass === "string" &&
       validAssetClasses.has(assetClass as PortfolioAssetClass),
@@ -790,11 +805,14 @@ export function normalizeInvestmentPolicySettings(
           settings.strongRallyRule,
           defaultPolicy.strongRallyRule,
         ),
-    bitcoinRule: deletedRuleKeys.includes("bitcoinRule")
+    criptoRule: deletedRuleKeys.includes("criptoRule")
       ? ""
       : normalizeTextSetting(
-          settings.bitcoinRule,
-          defaultPolicy.bitcoinRule,
+          settings.criptoRule ??
+            (settings as InvestmentPolicySettingsInput & {
+              bitcoinRule?: string;
+            }).bitcoinRule,
+          defaultPolicy.criptoRule,
         ),
     goldRule: deletedRuleKeys.includes("goldRule")
       ? ""
@@ -836,9 +854,17 @@ function normalizeInvestmentPolicyRuleTitles(
 ) {
   const normalized = { ...defaults };
 
+  const legacyTitles = titles as Partial<Record<InvestmentPolicyRuleKey, string>> & {
+    bitcoinRule?: string;
+  };
+
   for (const key of Object.keys(defaults) as InvestmentPolicyRuleKey[]) {
-    if (!deletedRuleKeys.includes(key) && typeof titles?.[key] === "string") {
-      normalized[key] = titles[key];
+    const legacyTitle =
+      key === "criptoRule" ? legacyTitles?.bitcoinRule : undefined;
+    const value = titles?.[key] ?? legacyTitle;
+
+    if (!deletedRuleKeys.includes(key) && typeof value === "string") {
+      normalized[key] = value;
     }
   }
 
@@ -857,10 +883,12 @@ function normalizeDeletedInvestmentPolicyRuleKeys(
 
   return Array.from(
     new Set(
-      value.filter(
-        (key): key is InvestmentPolicyRuleKey =>
-          typeof key === "string" && validKeys.has(key),
-      ),
+      value
+        .map((key) => (key === "bitcoinRule" ? "criptoRule" : key))
+        .filter(
+          (key): key is InvestmentPolicyRuleKey =>
+            typeof key === "string" && validKeys.has(key),
+        ),
     ),
   );
 }
@@ -1061,7 +1089,16 @@ export function portfolioAssetClassFromCategory(
     etf_europa: ["etf europa", "europa", "vwcg", "imeu"],
     emergentes: ["emergentes", "mercados emergentes", "emerging", "eem", "iemg"],
     oro: ["oro", "gold", "gld"],
-    bitcoin: ["bitcoin", "btc"],
+    cripto: [
+      "bitcoin",
+      "btc",
+      "cripto",
+      "crypto",
+      "altcoin",
+      "altcoins",
+      "ethereum",
+      "solana",
+    ],
     bienes_raices: [
       "bienes raices",
       "real estate",

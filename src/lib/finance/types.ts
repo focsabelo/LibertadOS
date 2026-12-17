@@ -456,7 +456,7 @@ export type PortfolioAssetClass =
   | "etf_europa"
   | "emergentes"
   | "oro"
-  | "bitcoin"
+  | "cripto"
   | "bienes_raices"
   | "bot_especulacion";
 
@@ -512,7 +512,7 @@ export type InvestmentPolicyRuleKey =
   | "weeklyReviewRule"
   | "drawdownRule"
   | "strongRallyRule"
-  | "bitcoinRule"
+  | "criptoRule"
   | "goldRule"
   | "individualStocksRule"
   | "realEstateRule"
@@ -534,7 +534,7 @@ export type InvestmentPolicySettings = {
   weeklyReviewRule: string;
   drawdownRule: string;
   strongRallyRule: string;
-  bitcoinRule: string;
+  criptoRule: string;
   goldRule: string;
   individualStocksRule: string;
   realEstateRule: string;

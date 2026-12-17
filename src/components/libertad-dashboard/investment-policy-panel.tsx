@@ -132,7 +132,7 @@ const analysisRuleKeys: Record<string, InvestmentPolicyRuleKey> = {
   weekly_review_rule: "weeklyReviewRule",
   drawdown_rule: "drawdownRule",
   strong_rally_rule: "strongRallyRule",
-  bitcoin_rule: "bitcoinRule",
+  cripto_rule: "criptoRule",
   gold_rule: "goldRule",
   individual_stocks_rule: "individualStocksRule",
   real_estate_rule: "realEstateRule",

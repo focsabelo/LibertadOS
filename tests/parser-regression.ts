@@ -301,7 +301,16 @@ const cases: ExpectedCase[] = [
     intent: "real",
     confirmable: true,
     amount: 300,
-    category: "bitcoin",
+    category: "cripto",
+    freedomImpact: 0,
+  },
+  {
+    text: "Compre 150 en cripto altcoins",
+    type: "inversion",
+    intent: "real",
+    confirmable: true,
+    amount: 150,
+    category: "cripto",
     freedomImpact: 0,
   },
   {
@@ -1071,7 +1080,7 @@ const decisionModeCases: DecisionModeCase[] = [
     riskLevel: "medio",
     amount: 500,
     currency: "USD",
-    category: "bitcoin",
+    category: "cripto",
     monthlyImpact: 41.67,
     fireImpact: 12500,
     riskFactors: ["inversion especulativa"],
@@ -1084,7 +1093,7 @@ const decisionModeCases: DecisionModeCase[] = [
     riskLevel: "medio",
     amount: 500,
     currency: "USD",
-    category: "bitcoin",
+    category: "cripto",
     riskFactors: ["inversion especulativa"],
   },
   {
@@ -1511,6 +1520,25 @@ for (const testCase of debtLoadCases) {
   runDebtLoadCase(testCase);
 }
 
+const legacyBitcoinPortfolioSettings = {
+  targets: {
+    etf_usa: 45,
+    etf_europa: 20,
+    emergentes: 15,
+    oro: 10,
+    bitcoin: 5,
+    bienes_raices: 5,
+  },
+  manualAmounts: {
+    etf_usa: 0,
+    etf_europa: 0,
+    emergentes: 0,
+    oro: 0,
+    bitcoin: 0,
+    bienes_raices: 0,
+  },
+};
+
 const portfolioCases: PortfolioCase[] = [
   {
     name: "Objetivos suman 100",
@@ -1546,24 +1574,7 @@ const portfolioCases: PortfolioCase[] = [
   },
   {
     name: "Cartera legada agrega bot sin pasar de 100",
-    settings: {
-      targets: {
-        etf_usa: 45,
-        etf_europa: 20,
-        emergentes: 15,
-        oro: 10,
-        bitcoin: 5,
-        bienes_raices: 5,
-      },
-      manualAmounts: {
-        etf_usa: 0,
-        etf_europa: 0,
-        emergentes: 0,
-        oro: 0,
-        bitcoin: 0,
-        bienes_raices: 0,
-      },
-    },
+    settings: legacyBitcoinPortfolioSettings,
     transactions: [],
     targetTotalPercent: 100,
     targetWarning: false,
@@ -1579,7 +1590,7 @@ const portfolioCases: PortfolioCase[] = [
     settings: {
       targets: {
         ...DEFAULT_TARGET_PORTFOLIO_SETTINGS.targets,
-        bitcoin: 10,
+        cripto: 10,
       },
       manualAmounts: DEFAULT_TARGET_PORTFOLIO_SETTINGS.manualAmounts,
     },
@@ -1587,7 +1598,7 @@ const portfolioCases: PortfolioCase[] = [
     targetTotalPercent: 105,
     targetWarning: true,
     totalCurrentAmount: 0,
-    asset: "bitcoin",
+    asset: "cripto",
     currentAmount: 0,
     currentSource: "snapshot",
     status: "alineado",
@@ -1708,7 +1719,7 @@ const portfolioCases: PortfolioCase[] = [
         etf_europa: 20,
         emergentes: 150,
         oro: 100,
-        bitcoin: 50,
+        cripto: 50,
         bienes_raices: 50,
         bot_especulacion: 0,
       },
@@ -1791,6 +1802,12 @@ assertEqual(
   "hiddenAssetClasses",
 );
 assertEqual(
+  normalizedHiddenPortfolio.hiddenAssetClasses.includes("cripto"),
+  true,
+  "portfolio hidden assets migrate legacy bitcoin to cripto",
+  "hiddenAssetClasses",
+);
+assertEqual(
   (normalizedHiddenPortfolio.hiddenAssetClasses as string[]).includes(
     "custom-ignorada",
   ),
@@ -1853,7 +1870,7 @@ const policyWithDeletedRule = normalizeInvestmentPolicySettings({
   bitcoinRule: "Regla personalizada que debe borrarse.",
   deletedRuleKeys: ["bitcoinRule", "bitcoinRule"],
   ruleTitles: { bitcoinRule: "BTC personalizado" },
-});
+} as unknown as TargetPortfolioSettingsInput["policy"]);
 const policyWithDeletedRuleAnalysis = analyzeInvestmentPolicy({
   portfolio: analyzeTargetPortfolio(
     {
@@ -1871,20 +1888,20 @@ assertEqual(
   "deletedRuleKeys",
 );
 assertEqual(
-  policyWithDeletedRule.bitcoinRule,
+  policyWithDeletedRule.criptoRule,
   "",
   "deleted policy rules discard their saved content",
-  "bitcoinRule",
+  "criptoRule",
 );
 assertEqual(
-  policyWithDeletedRule.ruleTitles.bitcoinRule,
-  DEFAULT_TARGET_PORTFOLIO_SETTINGS.policy.ruleTitles.bitcoinRule,
+  policyWithDeletedRule.ruleTitles.criptoRule,
+  DEFAULT_TARGET_PORTFOLIO_SETTINGS.policy.ruleTitles.criptoRule,
   "deleted policy rules discard their edited title",
-  "ruleTitles.bitcoinRule",
+  "ruleTitles.criptoRule",
 );
 assertEqual(
   policyWithDeletedRuleAnalysis.rules.some(
-    (rule) => rule.id === "bitcoin_rule",
+    (rule) => rule.id === "cripto_rule",
   ),
   false,
   "deleted policy rules no longer participate in analysis",
@@ -1894,7 +1911,7 @@ assertEqual(
 const customizablePolicy = normalizeInvestmentPolicySettings({
   ruleTitles: {
     monthlyContributionTarget: "Aporte automatico mensual",
-    bitcoinRule: "Bitcoin de largo plazo",
+    criptoRule: "Cripto de largo plazo",
   },
   customRules: [
     {
@@ -1912,10 +1929,10 @@ assertEqual(
   "ruleTitles.monthlyContributionTarget",
 );
 assertEqual(
-  customizablePolicy.ruleTitles.bitcoinRule,
-  "Bitcoin de largo plazo",
+  customizablePolicy.ruleTitles.criptoRule,
+  "Cripto de largo plazo",
   "policy normalization preserves edited rule titles",
-  "ruleTitles.bitcoinRule",
+  "ruleTitles.criptoRule",
 );
 assertEqual(
   customizablePolicy.ruleTitles.goldRule,
@@ -1949,11 +1966,12 @@ assertEqual(
   "monthly_contribution_target.label",
 );
 assertEqual(
-  customizablePolicyAnalysis.rules.find((rule) => rule.id === "bitcoin_rule")
-    ?.label,
-  "Bitcoin de largo plazo",
+  customizablePolicyAnalysis.rules.find(
+    (rule) => rule.id === "cripto_rule",
+  )?.label,
+  "Cripto de largo plazo",
   "policy analysis uses edited rule titles",
-  "bitcoin_rule.label",
+  "cripto_rule.label",
 );
 assertEqual(
   customizablePolicyAnalysis.rules.find(
@@ -1999,15 +2017,15 @@ assertEqual(
   "rules",
 );
 
-const bitcoinHeavyPolicyAnalysis = analyzeInvestmentPolicy({
+const criptoHeavyPolicyAnalysis = analyzeInvestmentPolicy({
   portfolio: analyzeTargetPortfolio(
     DEFAULT_TARGET_PORTFOLIO_SETTINGS,
-    [portfolioTx("bitcoin", 1000)],
+    [portfolioTx("cripto", 1000)],
   ),
 });
 
 assertEqual(
-  bitcoinHeavyPolicyAnalysis.rules.some((rule) =>
+  criptoHeavyPolicyAnalysis.rules.some((rule) =>
     rule.id.startsWith("rebalance_"),
   ),
   false,
@@ -2017,7 +2035,7 @@ assertEqual(
 
 const hotDecisionPolicyContext: InvestmentPolicyDecisionContext = {
   detectedType: "inversion_potencial",
-  category: "bitcoin",
+  category: "cripto",
   emotionalSignals: ["fomo"],
   riskFactors: [{ id: "senal emocional", severity: "media" }],
 };

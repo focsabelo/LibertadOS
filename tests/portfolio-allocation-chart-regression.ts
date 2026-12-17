@@ -54,7 +54,7 @@ function analysisWithTargets(
       weeklyReviewRule: "",
       drawdownRule: "",
       strongRallyRule: "",
-      bitcoinRule: "",
+      criptoRule: "",
       goldRule: "",
       individualStocksRule: "",
       realEstateRule: "",

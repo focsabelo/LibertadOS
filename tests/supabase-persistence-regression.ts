@@ -334,17 +334,19 @@ assertEqual(
   "empty persisted roadmap milestones fall back to defaults",
 );
 
+const legacyBitcoinTargets = {
+  etf_usa: 40,
+  etf_europa: 20,
+  emergentes: 15,
+  oro: 10,
+  bitcoin: 5,
+  bienes_raices: 5,
+  bot_especulacion: 5,
+};
+
 const migratedLegacyEtfTargets = normalizeDashboardData({
   portfolio: {
-    targets: {
-      etf_usa: 40,
-      etf_europa: 20,
-      emergentes: 15,
-      oro: 10,
-      bitcoin: 5,
-      bienes_raices: 5,
-      bot_especulacion: 5,
-    },
+    targets: legacyBitcoinTargets,
   },
 });
 
@@ -362,6 +364,11 @@ assertEqual(
   migratedLegacyEtfTargets.portfolioSettings.targets.emergentes,
   25,
   "legacy default portfolio migrates emerging markets to equal allocation",
+);
+assertEqual(
+  migratedLegacyEtfTargets.portfolioSettings.targets.cripto,
+  5,
+  "legacy bitcoin target migrates to the cripto asset class",
 );
 
 const normalizedCustomPortfolio = normalizeDashboardData({

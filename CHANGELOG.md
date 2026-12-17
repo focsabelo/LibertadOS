@@ -30,6 +30,8 @@
 * La proyección mensual cuenta una sola vez los gastos recurrentes con el mismo texto, categoría, moneda e importe en meses distintos. El historial conserva todos los pagos.
 * El cierre mensual convierte la deuda a USD y excluye deudas posteriores al mes. El Excel respeta la fecha de corte y avisa si los movimientos disponibles difieren del resumen.
 
+* La categoria de inversion Bitcoin pasa a llamarse Cripto en toda la app: el parser detecta cripto, crypto y altcoins ademas de BTC, la cartera objetivo y la Politica usan la nueva clase de activo, y los datos guardados con la categoria anterior se migran sin perder objetivos, reglas ni movimientos.
+
 * Libertad agrega una seccion de Trayectorias financieras posibles, separada del Roadmap y la Politica: la primera alternativa simula acumular US$450.000 invertidos, distribuir 60% en ETFs de distribucion, 15% en otras inversiones y 25% en el sector inmobiliario, y vivir de un rendimiento anual editable que comienza en 5%.
 
 * Inversiones agrega una subseccion Bolsa para registrar manualmente ETFs y acciones en USD, ver valor actual, costo, ganancia o perdida, rendimiento, composicion en una dona, peso por posicion y distribucion regional, con persistencia privada y sin alterar automaticamente el patrimonio.

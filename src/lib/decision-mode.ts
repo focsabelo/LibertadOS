@@ -551,7 +551,7 @@ function detectRiskFactors({
     );
   }
 
-  if (detectedType === "inversion_potencial" && hasAny(normalizedText, ["btc", "bitcoin", "cripto"])) {
+  if (detectedType === "inversion_potencial" && hasAny(normalizedText, ["btc", "bitcoin", "cripto", "crypto", "altcoin", "ethereum", "solana"])) {
     add(
       "inversion especulativa",
       "Inversion concentrada",

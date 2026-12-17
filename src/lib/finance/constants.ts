@@ -44,7 +44,7 @@ export const PORTFOLIO_ASSET_CLASSES: readonly {
   { assetClass: "etf_europa", label: "ETF Europa" },
   { assetClass: "emergentes", label: "Emergentes" },
   { assetClass: "oro", label: "Oro" },
-  { assetClass: "bitcoin", label: "Bitcoin" },
+  { assetClass: "cripto", label: "Cripto" },
   { assetClass: "bienes_raices", label: "Bienes raices" },
   {
     assetClass: "bot_especulacion",
@@ -58,7 +58,7 @@ export const DEFAULT_TARGET_PORTFOLIO_SETTINGS: TargetPortfolioSettings = {
     etf_europa: 25,
     emergentes: 25,
     oro: 10,
-    bitcoin: 5,
+    cripto: 5,
     bienes_raices: 5,
     bot_especulacion: 5,
   },
@@ -67,7 +67,7 @@ export const DEFAULT_TARGET_PORTFOLIO_SETTINGS: TargetPortfolioSettings = {
     etf_europa: 0,
     emergentes: 0,
     oro: 0,
-    bitcoin: 0,
+    cripto: 0,
     bienes_raices: 0,
     bot_especulacion: 0,
   },
@@ -87,8 +87,8 @@ export const DEFAULT_TARGET_PORTFOLIO_SETTINGS: TargetPortfolioSettings = {
       "Revisar numeros una vez por semana: ingresos, gastos, deuda, aporte, impulsos y proximo hito.",
     drawdownRule: "No vender por caidas de mercado sin esperar 48 horas.",
     strongRallyRule: "No aumentar riesgo por euforia sin revisar la politica.",
-    bitcoinRule:
-      "Comprar BTC directo como activo, mantenerlo dentro del objetivo y no aumentarlo por FOMO.",
+    criptoRule:
+      "Comprar cripto (BTC y altcoins) directo como activo, mantenerlo dentro del objetivo y no aumentarlo por FOMO.",
     goldRule:
       "Usar oro preferentemente via ETF con replica fisica como proteccion, no como apuesta de rendimiento.",
     individualStocksRule:
@@ -106,7 +106,7 @@ export const DEFAULT_TARGET_PORTFOLIO_SETTINGS: TargetPortfolioSettings = {
       weeklyReviewRule: "Revision semanal",
       drawdownRule: "Caidas fuertes",
       strongRallyRule: "Subidas fuertes",
-      bitcoinRule: "Bitcoin",
+      criptoRule: "Cripto",
       goldRule: "Oro",
       individualStocksRule: "Acciones individuales",
       realEstateRule: "Inmuebles",

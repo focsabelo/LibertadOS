@@ -46,13 +46,13 @@ export function normalizePersistedFinancialNoteAnalysis(
   return analysis.map((item) => {
     const persistedItem = item as DetectedFinancialItem;
 
-    if (persistedItem.money) {
-      return persistedItem;
-    }
-
     return {
       ...persistedItem,
-      money: createMoney({
+      category:
+        persistedItem.category === "bitcoin"
+          ? "cripto"
+          : persistedItem.category,
+      money: persistedItem.money ?? createMoney({
         amount: persistedItem.amount,
         currency: persistedItem.currency,
         usdConversion: persistedItem.usdConversion,
@@ -76,7 +76,7 @@ const LEGACY_UNEQUAL_ETF_TARGETS: TargetPortfolioSettings["targets"] = {
   etf_europa: 20,
   emergentes: 15,
   oro: 10,
-  bitcoin: 5,
+  cripto: 5,
   bienes_raices: 5,
   bot_especulacion: 5,
 };
@@ -299,9 +299,20 @@ function migrateLegacyUnequalEtfTargets(
   }
 
   const isLegacyDefault = Object.entries(LEGACY_UNEQUAL_ETF_TARGETS).every(
-    ([assetClass, targetPercent]) =>
-      targets[assetClass as keyof TargetPortfolioSettings["targets"]] ===
-      targetPercent,
+    ([assetClass, targetPercent]) => {
+      const persistedTargets = targets as Record<string, number | undefined> & {
+        customAssets?: unknown;
+        hiddenAssetClasses?: unknown;
+      };
+      const persistedKey =
+        assetClass === "cripto" &&
+        persistedTargets.cripto === undefined &&
+        persistedTargets.bitcoin !== undefined
+          ? "bitcoin"
+          : assetClass;
+
+      return persistedTargets[persistedKey] === targetPercent;
+    },
   );
 
   if (!isLegacyDefault) {
@@ -852,7 +863,8 @@ function transactionFromRow(row: JsonRecord): ConfirmedFinancialTransaction {
       currency,
       usdConversion,
     }),
-    category: String(row.category ?? ""),
+    category:
+      row.category === "bitcoin" ? "cripto" : String(row.category ?? ""),
     date: String(row.date ?? ""),
     recurring: Boolean(row.recurring),
     impulse: Boolean(row.impulse),

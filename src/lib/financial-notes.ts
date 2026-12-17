@@ -259,7 +259,7 @@ function buildItem({
       "etf_europa",
       "emergentes",
       "oro",
-      "bitcoin",
+      "cripto",
       "bienes_raices",
       "bot_especulacion",
     ].includes(category)
@@ -407,6 +407,10 @@ function detectType(text: string): FinancialType {
       "invert",
       "etf",
       "bitcoin",
+      "btc",
+      "cripto",
+      "crypto",
+      "altcoin",
       "acciones",
       "bonos",
       "botopera24hs",
@@ -487,8 +491,18 @@ function detectCategory(text: string, type: FinancialType, indexHint: number) {
       return "oro";
     }
 
-    if (hasAny(text, ["bitcoin", "btc"])) {
-      return "bitcoin";
+    if (
+      hasAny(text, [
+        "bitcoin",
+        "btc",
+        "cripto",
+        "crypto",
+        "altcoin",
+        "ethereum",
+        "solana",
+      ])
+    ) {
+      return "cripto";
     }
 
     if (

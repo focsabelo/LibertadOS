@@ -8,7 +8,7 @@ export const NOTE_STANDARD_INVESTMENT_DESTINATIONS = [
   { value: "etf_europa", label: "ETF Europa" },
   { value: "emergentes", label: "Mercados emergentes" },
   { value: "oro", label: "Oro" },
-  { value: "bitcoin", label: "Bitcoin" },
+  { value: "cripto", label: "Cripto" },
   { value: "bienes_raices", label: "Bienes raíces" },
 ] satisfies InvestmentDestinationOption[];
 
