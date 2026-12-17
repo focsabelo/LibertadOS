@@ -1,4 +1,5 @@
 import { LIFESTYLE_BIG_PURCHASE_THRESHOLD } from "./constants";
+import { consumeMatchingFixedExpense, fixedExpenseAmountForUsdAnalysis } from "./fixed-expenses";
 import {
   isRealTransaction,
   toMonthKey,
@@ -6,6 +7,7 @@ import {
   transactionValueForUsdAnalysis,
 } from "./transactions";
 import type {
+  FinancialMarginFixedExpense,
   MonthlyReviewAnalysis,
   MonthlyReviewStatus,
   MonthlyReviewTransaction,
@@ -18,12 +20,16 @@ import {
 
 export function analyzeMonthlyReview({
   transactions,
+  fixedExpenses = [],
   today = new Date(),
   confirmedMonthlyIncome = 0,
+  uyuPerUsdRate,
 }: {
   transactions: MonthlyReviewTransaction[];
+  fixedExpenses?: FinancialMarginFixedExpense[];
   today?: Date;
   confirmedMonthlyIncome?: number;
+  uyuPerUsdRate?: number;
 }): MonthlyReviewAnalysis {
   const monthKey = toMonthKey(today);
   const monthTransactions = transactions.filter(
@@ -34,9 +40,25 @@ export function analyzeMonthlyReview({
   const monthlyIncome = roundToTwo(
     baseMonthlyIncome + sumMonthlyReviewTransactions(monthTransactions, "ingreso"),
   );
-  const monthlyExpenses = roundToTwo(
-    sumMonthlyReviewTransactions(monthTransactions, "gasto"),
-  );
+  const coveredFixedExpenseIndexes = new Set<number>();
+  for (const transaction of monthTransactions) {
+    if (transaction.type === "gasto" && transaction.recurring && fixedExpenses.length > 0) {
+      consumeMatchingFixedExpense({
+        transaction,
+        fixedExpenses,
+        coveredFixedExpenseIndexes,
+        uyuPerUsdRate,
+      });
+    }
+  }
+  const fixedExpensesOutsideNotes = roundToTwo(fixedExpenses.reduce(
+    (total, expense, index) => expense.active === false || coveredFixedExpenseIndexes.has(index)
+      ? total
+      : total + fixedExpenseAmountForUsdAnalysis(expense, uyuPerUsdRate),
+    0,
+  ));
+  const expensesInNotes = roundToTwo(sumMonthlyReviewTransactions(monthTransactions, "gasto"));
+  const monthlyExpenses = roundToTwo(expensesInNotes + fixedExpensesOutsideNotes);
   const investmentAmount = roundToTwo(
     sumMonthlyReviewTransactions(monthTransactions, "inversion"),
   );
@@ -69,7 +91,8 @@ export function analyzeMonthlyReview({
       transaction.type === "gasto" &&
       transaction.antiErrorReview?.applies === true,
   ).length;
-  const hasConfirmedData = monthTransactions.length > 0 || baseMonthlyIncome > 0;
+  const hasConfirmedData =
+    monthTransactions.length > 0 || baseMonthlyIncome > 0 || fixedExpensesOutsideNotes > 0;
   const status = monthlyReviewStatus({
     hasConfirmedData,
     monthlyIncome,
@@ -95,6 +118,7 @@ export function analyzeMonthlyReview({
     status,
     monthlyIncome,
     monthlyExpenses,
+    fixedExpensesOutsideNotes,
     investmentAmount,
     savingsAmount,
     debtAdded,

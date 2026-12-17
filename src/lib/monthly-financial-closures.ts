@@ -11,6 +11,7 @@ import {
   type TargetPortfolioAsset,
   type WealthAsset,
 } from "./finance";
+import type { FixedMonthlyExpense } from "./fixed-monthly-expenses";
 
 export type MonthlyFinancialClosureStatus = "draft" | "closed";
 
@@ -19,6 +20,7 @@ export type MonthlyFinancialClosureSummary = {
   extraIncome: number;
   monthlyIncome: number;
   monthlyExpenses: number;
+  fixedExpensesOutsideNotes?: number;
   monthlyResult: number;
   savingRate: number;
   investmentAmount: number;
@@ -82,6 +84,8 @@ export function buildMonthlyFinancialClosureDraft({
   monthKey,
   generatedAt = new Date().toISOString(),
   transactions,
+  fixedExpenses = [],
+  uyuPerUsdRate,
   financialInputs,
   wealthAssets,
   portfolioAssets,
@@ -92,6 +96,8 @@ export function buildMonthlyFinancialClosureDraft({
   monthKey: string;
   generatedAt?: string;
   transactions: MonthlyReviewTransaction[];
+  fixedExpenses?: readonly FixedMonthlyExpense[];
+  uyuPerUsdRate?: number;
   financialInputs: FreedomInputs;
   wealthAssets: WealthAsset[];
   portfolioAssets: TargetPortfolioAsset[];
@@ -99,10 +105,18 @@ export function buildMonthlyFinancialClosureDraft({
   existingVersion?: number;
   note?: string;
 }): MonthlyFinancialClosure {
+  const generatedMonth = toMonthKey(generatedAt);
   const monthlyReview = analyzeMonthlyReview({
     transactions,
     confirmedMonthlyIncome: financialInputs.estimatedMonthlyIncome,
     today: dateWithinMonth(monthKey),
+    fixedExpenses: fixedExpenses.filter((expense) => {
+      if (monthKey === generatedMonth) return true;
+      const createdMonth = toMonthKey(expense.createdAt);
+      const updatedMonth = toMonthKey(expense.updatedAt) || createdMonth;
+      return Boolean(createdMonth) && createdMonth <= monthKey && updatedMonth <= monthKey;
+    }),
+    uyuPerUsdRate,
   });
   const balances = {
     netWorth: roundToTwo(financialInputs.netWorth),
@@ -128,6 +142,7 @@ export function buildMonthlyFinancialClosureDraft({
       ),
       monthlyIncome: monthlyReview.monthlyIncome,
       monthlyExpenses: monthlyReview.monthlyExpenses,
+      fixedExpensesOutsideNotes: monthlyReview.fixedExpensesOutsideNotes,
       monthlyResult: monthlyReview.savingsAmount,
       savingRate: monthlyReview.savingRate,
       investmentAmount: monthlyReview.investmentAmount,

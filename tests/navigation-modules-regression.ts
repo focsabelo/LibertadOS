@@ -239,8 +239,52 @@ const emptyMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
 assert(
   emptyMarkup.includes('href="#configuracion-datos"') &&
     emptyMarkup.includes('href="#notas"') &&
-    !emptyMarkup.includes("Avance hacia la meta"),
+    !emptyMarkup.includes("Progreso hacia la libertad"),
   "new accounts should see setup and Notes without placeholder metrics",
+);
+
+const deficitMargin = analyzeFinancialMargin({
+  today: new Date(2026, 11, 17),
+  estimatedMonthlyIncome: 1_500,
+  fixedExpenses: [{ name: "Alquiler", category: "vivienda", currency: "USD", monthlyAmount: 254.75 }],
+  transactions: [
+    { type: "ingreso", intent: "real", date: "2026-12-10", amount: 200, currency: "USD" },
+    { type: "gasto", intent: "real", date: "2026-12-16", amount: 27.25, currency: "USD" },
+    { type: "deuda", intent: "real", date: "2026-11-10", amount: 300, currency: "USD", debt: { monthlyMarginImpact: 24 } },
+  ],
+});
+assert(deficitMargin.availableMonthlyMargin === -106, "sample margin should reconcile to a USD 106 deficit");
+const deficitMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
+  ...overviewProps,
+  margin: deficitMargin,
+})).replaceAll("\u00a0", " ");
+assert(
+  deficitMarkup.includes("<summary") &&
+    deficitMarkup.includes("Ver cálculo del margen") &&
+    deficitMarkup.includes("Ingresos de Notas") &&
+    deficitMarkup.includes("+US$ 200") &&
+    deficitMarkup.includes("-US$ 254,75") &&
+    deficitMarkup.includes("-US$ 27,25") &&
+    deficitMarkup.includes("Cuotas de deuda") &&
+    deficitMarkup.includes("Margen disponible") &&
+    deficitMarkup.includes("-US$ 24") &&
+    deficitMarkup.includes("-US$ 106") &&
+    deficitMarkup.includes("usa como referencia por separado"),
+  "the detailed calculation should show each signed amount, the margin, and the excluded salary separately",
+);
+const expensesOnlyMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
+  ...overviewProps,
+  margin: analyzeFinancialMargin({
+    today: new Date(2026, 11, 17),
+    transactions: [],
+    fixedExpenses: [{ name: "Servicios", currency: "USD", monthlyAmount: 106 }],
+  }),
+})).replaceAll("\u00a0", " ");
+assert(
+  expensesOnlyMarkup.includes("Sin ingresos registrados") &&
+    expensesOnlyMarkup.includes("-US$ 106") &&
+    !expensesOnlyMarkup.includes("usa como referencia por separado"),
+  "the breakdown should account for expenses even without income",
 );
 
 const movement: ConfirmedFinancialTransaction = {

@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { analyzeMonthlyReview } from "../src/lib/finance";
+import type { FixedMonthlyExpense } from "../src/lib/fixed-monthly-expenses";
 import {
   buildMonthlyFinancialClosureDraft,
   compareMonthlyFinancialClosures,
@@ -86,6 +88,71 @@ const financialInputs: FreedomInputs = {
   monthlyContribution: 400,
   expectedAnnualReturn: 6,
 };
+
+const rent: FixedMonthlyExpense = {
+  id: "rent",
+  name: "Alquiler",
+  category: "vivienda",
+  active: true,
+  monthlyAmount: 92,
+  currency: "USD",
+  note: "",
+  createdAt: "2026-11-01T12:00:00Z",
+  updatedAt: "2026-11-01T12:00:00Z",
+};
+const decemberExpenses: MonthlyReviewTransaction[] = [
+  { type: "gasto", amount: 12, currency: "USD", date: "2026-12-12", category: "comida", intent: "real" },
+];
+const month = analyzeMonthlyReview({
+  today: new Date(2026, 11, 15),
+  transactions: decemberExpenses,
+  confirmedMonthlyIncome: financialInputs.estimatedMonthlyIncome,
+  fixedExpenses: [rent],
+});
+assertEqual(month.monthlyExpenses, 104, "the review includes confirmed spending and fixed commitments");
+assertEqual(month.fixedExpensesOutsideNotes, 92, "unmatched recurring commitments remain visible");
+
+const decemberClosure = buildMonthlyFinancialClosureDraft({
+  monthKey: "2026-12",
+  generatedAt: "2027-01-05T12:00:00Z",
+  transactions: decemberExpenses,
+  financialInputs,
+  fixedExpenses: [
+    rent,
+    { ...rent, id: "new-fixed", category: "servicios", createdAt: "2027-01-01T12:00:00Z" },
+    { ...rent, id: "updated-fixed", updatedAt: "2027-01-02T12:00:00Z" },
+  ],
+  wealthAssets: [],
+  portfolioAssets: [],
+  ownedBusinesses: [],
+});
+assertEqual(decemberClosure.summary.monthlyExpenses, month.monthlyExpenses, "review and closure agree for the same period");
+assertEqual(decemberClosure.summary.monthlyResult, month.savingsAmount, "the close deducts the same expenses");
+assertEqual(decemberClosure.summary.fixedExpensesOutsideNotes, 92, "the draft only uses monthly settings that existed by month end");
+
+const paidMonth = analyzeMonthlyReview({
+  today: new Date(2026, 11, 15),
+  transactions: [
+    ...decemberExpenses,
+    {
+      type: "gasto", amount: 3680, currency: "UYU", date: "2026-12-02",
+      category: "vivienda", intent: "real", recurring: true,
+      money: { amount: 3680, currency: "UYU", usdAmount: 92, conversionStatus: "exact" },
+    },
+  ],
+  fixedExpenses: [{ ...rent, currency: "UYU", monthlyAmount: 3680 }],
+  uyuPerUsdRate: 41,
+});
+assertEqual(paidMonth.monthlyExpenses, 104, "a matching recurring payment only counts once despite exchange rate changes");
+assertEqual(paidMonth.fixedExpensesOutsideNotes, 0, "the recurring payment replaces the commitment");
+
+const fixedOnlyMonth = analyzeMonthlyReview({
+  today: new Date(2026, 11, 15),
+  transactions: [],
+  fixedExpenses: [rent, { ...rent, active: false }],
+});
+assertEqual(fixedOnlyMonth.hasConfirmedData, true, "an active fixed expense populates a review without notes");
+assertEqual(fixedOnlyMonth.savingsAmount, -92, "inactive costs do not affect the result");
 
 const transactions: MonthlyReviewTransaction[] = [
   {

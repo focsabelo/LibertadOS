@@ -361,6 +361,7 @@ export type MonthlyReviewAnalysis = {
   status: MonthlyReviewStatus;
   monthlyIncome: number;
   monthlyExpenses: number;
+  fixedExpensesOutsideNotes: number;
   investmentAmount: number;
   savingsAmount: number;
   debtAdded: number;

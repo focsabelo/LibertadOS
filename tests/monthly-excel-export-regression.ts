@@ -77,6 +77,34 @@ function transaction(
   return { ...baseTransaction, ...overrides };
 }
 
+const fixedCostReport = buildMonthlyExcelReport({
+  monthKey: closure.monthKey,
+  closure: {
+    ...closure,
+    summary: {
+      ...closure.summary,
+      extraIncome: 0,
+      monthlyIncome: 2000,
+      monthlyExpenses: 104,
+      fixedExpensesOutsideNotes: 92,
+      monthlyResult: 1896,
+      debtAdded: 0,
+      investmentAmount: 0,
+    },
+  },
+  transactions: [
+    transaction({
+      amount: 12,
+      money: { amount: 12, currency: "USD", usdAmount: 12, conversionStatus: "exact" },
+    }),
+  ],
+});
+const fixedSummary = fixedCostReport.sheets.find((sheet) => sheet.name === "Resumen");
+assertEqual(fixedSummary?.rows[0]["Egresos del mes"], 104, "the total includes the configured costs");
+assertEqual(fixedSummary?.detailRows?.find((row) => row.Métrica === "Fijos incluidos sin pago en Notas")?.Valor, 92, "show the saved subtotal");
+assertEqual(fixedSummary?.detailRows?.some((row) => row.Métrica === "Revisar movimientos"), false, "configured costs reconcile without inventing movements");
+assertEqual(fixedCostReport.sheets.find((sheet) => sheet.name === "Movimientos")?.rows.length, 1, "include only confirmed movements in detail");
+
 const report = buildMonthlyExcelReport({
   monthKey: "2026-06",
   closure,
@@ -193,7 +221,7 @@ const summary = report.sheets.find((sheet) => sheet.name === "Resumen");
 assert(summary && movements && impulses, "the monthly summary and detail sheets should exist");
 assertEqual(
   summary.headers.join(","),
-  "Mes,Lo que entró,Lo que salió,Resultado del mes,Tasa de ahorro",
+  "Mes,Lo que entró,Egresos del mes,Resultado del mes,Tasa de ahorro",
   "the summary should lead with a compact monthly flow",
 );
 assertEqual(
@@ -207,7 +235,7 @@ assertEqual(
   "the monthly flow should show total income",
 );
 assertEqual(
-  summary.rows[0]["Lo que salió"],
+  summary.rows[0]["Egresos del mes"],
   300,
   "the monthly flow should combine expenses and debt pressure",
 );

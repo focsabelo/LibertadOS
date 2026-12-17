@@ -56,7 +56,7 @@ export function buildMonthlyExcelReport({
         headers: [
           "Mes",
           "Lo que entró",
-          "Lo que salió",
+          "Egresos del mes",
           "Resultado del mes",
           "Tasa de ahorro",
         ],
@@ -312,7 +312,7 @@ function buildSummaryRows(closure: MonthlyFinancialClosure) {
     {
       Mes: closure.monthKey,
       "Lo que entró": summary.monthlyIncome,
-      "Lo que salió": roundToTwo(
+      "Egresos del mes": roundToTwo(
         summary.monthlyExpenses + summary.debtAdded,
       ),
       "Resultado del mes": summary.monthlyResult,
@@ -326,13 +326,14 @@ function buildSummaryDetailRows(
   movements: ConfirmedFinancialTransaction[],
 ) {
   const summary = closure.summary;
+  const fixedExpensesOutsideNotes = summary.fixedExpensesOutsideNotes ?? 0;
   const [year, month] = closure.monthKey.split("-").map(Number);
   const detail = analyzeMonthlyReview({
     transactions: movements,
     today: new Date(year, month - 1, 1),
     confirmedMonthlyIncome: summary.baseMonthlyIncome,
   });
-  const matchesClosure = detail.monthlyExpenses === summary.monthlyExpenses &&
+  const matchesClosure = roundToTwo(detail.monthlyExpenses + fixedExpensesOutsideNotes) === summary.monthlyExpenses &&
     detail.monthlyIncome === summary.monthlyIncome &&
     detail.debtAdded === summary.debtAdded &&
     detail.investmentAmount === summary.investmentAmount;
@@ -353,6 +354,9 @@ function buildSummaryDetailRows(
     summaryDetailRow("Ingreso base", summary.baseMonthlyIncome, "USD"),
     summaryDetailRow("Ingresos adicionales", summary.extraIncome, "USD"),
     summaryDetailRow("Gastos mensuales", summary.monthlyExpenses, "USD"),
+    ...(fixedExpensesOutsideNotes > 0 ? [
+      summaryDetailRow("Fijos incluidos sin pago en Notas", fixedExpensesOutsideNotes, "USD"),
+    ] : []),
     summaryDetailRow("Nueva deuda", summary.debtAdded, "USD"),
     summaryDetailRow("Inversión del mes", summary.investmentAmount, "USD"),
     summaryDetailRow("Deuda total", summary.debtBalance, "USD"),

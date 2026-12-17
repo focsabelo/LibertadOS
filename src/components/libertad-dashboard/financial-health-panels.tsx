@@ -2,18 +2,17 @@ import {
   analyzeConfirmedDebtLoad,
   analyzeFinancialMargin,
 } from "@/lib/finance";
-import { currencyFormatter, percentFormatter } from "./formatting";
+import { currencyFormatter, formatCurrencyAmount, percentFormatter } from "./formatting";
 import { FinancialMarginAllocationChart } from "./financial-margin-allocation-chart";
+import { MarginBreakdown } from "./margin-breakdown";
 import { FireRow, MetricCard } from "./shared-components";
 
 export function FinancialMarginPanel({
   analysis,
   compact = false,
-  onOpenSettings,
 }: {
   analysis: ReturnType<typeof analyzeFinancialMargin>;
   compact?: boolean;
-  onOpenSettings: () => void;
 }) {
   const state = financialMarginStateCopy(analysis.state);
 
@@ -24,11 +23,6 @@ export function FinancialMarginPanel({
           <h2 className="text-xl font-semibold text-stone-950">
             Margen financiero
           </h2>
-          <p className="mt-1 max-w-3xl text-sm leading-6 text-stone-600">
-            Mide libertad mensual operativa: sueldo confirmado en Config,
-            ingresos extra en Notas, gastos activos, deuda mensual y margen
-            disponible.
-          </p>
         </div>
         <div
           className={`inline-flex min-h-9 items-center rounded-md border px-3 text-sm font-semibold ${state.classes}`}
@@ -40,7 +34,7 @@ export function FinancialMarginPanel({
       <div className="libertad-card-grid mt-5 grid gap-3">
         <MetricCard
           label="Margen disponible"
-          value={currencyFormatter.format(analysis.availableMonthlyMargin)}
+          value={formatCurrencyAmount("USD", analysis.availableMonthlyMargin, 2)}
           detail={financialMarginIncomeSourceDetail(analysis.marginIncomeSource)}
           tone={analysis.availableMonthlyMarginTone}
         />
@@ -48,9 +42,8 @@ export function FinancialMarginPanel({
         analysis.marginIncomeSource === "confirmed" ? (
           <MetricCard
             label="Margen con sueldo"
-            value={currencyFormatter.format(
-              analysis.estimatedAvailableMonthlyMargin,
-            )}
+            value={formatCurrencyAmount("USD", analysis.estimatedAvailableMonthlyMargin, 2)}
+            detail="Referencia con el sueldo de Configuración"
             tone={
               analysis.estimatedAvailableMonthlyMargin < 0 ? "red" : "green"
             }
@@ -63,20 +56,15 @@ export function FinancialMarginPanel({
         />
       </div>
 
-      <FinancialMarginAllocationChart analysis={analysis} />
-
       <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.45fr)]">
         <div className="libertad-soft-panel rounded-md p-4">
-          <div className="flex items-center justify-between gap-4 text-sm font-medium">
-            <span className="text-stone-700">Margen operativo</span>
-            <span className="libertad-number text-base font-semibold text-stone-950">
-              {currencyFormatter.format(analysis.availableMonthlyMargin)}
-            </span>
-          </div>
-          <p className="mt-3 text-sm leading-6 text-stone-700">
-            Lectura del dinero que queda despues de gastos fijos, variables y
-            deuda confirmada del mes.
+          <h3 className="font-semibold text-stone-950">Composición del margen</h3>
+          <p className="mt-1 text-sm text-stone-600">
+            Mes {analysis.monthKey} · Importes en USD
           </p>
+          <div className="mt-2">
+            <MarginBreakdown analysis={analysis} explainExpenses />
+          </div>
         </div>
 
         <div className="rounded-md border border-stone-200 bg-white p-4">
@@ -92,60 +80,10 @@ export function FinancialMarginPanel({
         </div>
       </div>
 
+      <FinancialMarginAllocationChart analysis={analysis} />
+
       {!compact ? (
         <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_1fr]">
-          <div className="libertad-soft-panel rounded-md p-4">
-            <p className="text-sm font-semibold text-stone-800">
-              Composicion mensual
-            </p>
-            <div className="mt-3 grid gap-2">
-              <FireRow
-                label="Ingresos extra confirmados"
-                value={currencyFormatter.format(analysis.monthlyIncome)}
-                detail={`Mes ${analysis.monthKey}; movimientos reales desde Notas.`}
-              />
-              {analysis.estimatedMonthlyIncome > 0 ? (
-                <FireRow
-                  label="Sueldo mensual confirmado"
-                  value={currencyFormatter.format(analysis.estimatedMonthlyIncome)}
-                  detail={
-                    analysis.monthlyIncome > 0
-                      ? "Sueldo fijo cargado en Config; los ingresos extra van por Notas."
-                      : "Sueldo fijo cargado en Config para calcular el margen disponible."
-                  }
-                />
-              ) : null}
-              <FireRow
-                label="Gastos fijos"
-                value={currencyFormatter.format(analysis.fixedMonthlyExpenses)}
-                detail="Supuestos activos mas gastos recurrentes confirmados."
-              />
-              <FireRow
-                label="Gastos variables"
-                value={currencyFormatter.format(analysis.variableMonthlyExpenses)}
-                detail="Gastos no recurrentes confirmados este mes."
-              />
-              <FireRow
-                label="Deuda mensual"
-                value={currencyFormatter.format(analysis.debtMonthlyPayments)}
-                detail="Cuotas confirmadas, aunque hayan nacido en meses anteriores."
-              />
-              {analysis.estimatedMonthlyIncome > 0 ? (
-                <FireRow
-                  label="Margen con sueldo"
-                  value={currencyFormatter.format(
-                    analysis.estimatedAvailableMonthlyMargin,
-                  )}
-                  detail={
-                    analysis.marginIncomeSource === "estimated"
-                      ? "Sueldo mensual confirmado usado para el margen disponible."
-                      : "Referencia separada con sueldo mensual confirmado."
-                  }
-                />
-              ) : null}
-            </div>
-          </div>
-
           <div className="libertad-soft-panel rounded-md p-4">
             <p className="text-sm font-semibold text-stone-800">
               Libertad de decision
@@ -171,7 +109,7 @@ export function FinancialMarginPanel({
             </div>
           </div>
 
-          <div className="rounded-md border border-stone-200 bg-white p-4 lg:col-span-2">
+          <div className="rounded-md border border-stone-200 bg-white p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <p className="text-sm font-semibold text-stone-800">
@@ -192,13 +130,12 @@ export function FinancialMarginPanel({
                   ))}
                 </ul>
               </div>
-              <button
-                className="inline-flex h-11 items-center justify-center rounded-md border border-stone-300 bg-white px-3 text-sm font-semibold text-stone-800 transition-colors hover:border-stone-400 hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-                type="button"
-                onClick={onOpenSettings}
+              <a
+                className="inline-flex min-h-11 items-center justify-center rounded-md border border-stone-300 bg-white px-3 text-center text-sm font-semibold text-stone-800 transition-colors hover:border-stone-400 hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                href="#configuracion-gastos"
               >
                 Revisar gastos fijos
-              </button>
+              </a>
             </div>
           </div>
         </div>

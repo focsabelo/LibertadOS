@@ -605,8 +605,10 @@ export function LibertadDashboard() {
       analyzeMonthlyReview({
         transactions: confirmedTransactions,
         confirmedMonthlyIncome: inputs.estimatedMonthlyIncome,
+        fixedExpenses: fixedMonthlyExpenses,
+        uyuPerUsdRate,
       }),
-    [confirmedTransactions, inputs.estimatedMonthlyIncome],
+    [confirmedTransactions, fixedMonthlyExpenses, inputs.estimatedMonthlyIncome, uyuPerUsdRate],
   );
   const targetPortfolio = useMemo(
     () =>
@@ -695,6 +697,8 @@ export function LibertadDashboard() {
       buildMonthlyFinancialClosureDraft({
         monthKey: selectedClosureMonth,
         transactions: confirmedTransactions,
+        fixedExpenses: fixedMonthlyExpenses,
+        uyuPerUsdRate,
         financialInputs: effectiveInputs,
         wealthAssets,
         portfolioAssets: targetPortfolio.assets,
@@ -705,11 +709,13 @@ export function LibertadDashboard() {
     [
       confirmedTransactions,
       effectiveInputs,
+      fixedMonthlyExpenses,
       ownedBusinesses,
       selectedClosureMonth,
       selectedMonthlyClosure?.note,
       selectedMonthlyClosure?.version,
       targetPortfolio.assets,
+      uyuPerUsdRate,
       wealthAssets,
     ],
   );
@@ -1946,7 +1952,6 @@ export function LibertadDashboard() {
                 <div id="revision-mes-view">
                   <MonthlyReviewPanel
                     analysis={monthlyReview}
-                    confirmedMonthlyIncome={inputs.estimatedMonthlyIncome}
                     transactions={confirmedTransactions}
                   />
                 </div>
@@ -1960,7 +1965,8 @@ export function LibertadDashboard() {
                 generatedDraft={generatedMonthlyClosure}
                 hasMonthData={
                   Boolean(selectedMonthlyClosure) ||
-                  selectedClosureHasConfirmedActivity
+                    selectedClosureHasConfirmedActivity ||
+                    (generatedMonthlyClosure.summary.fixedExpensesOutsideNotes ?? 0) > 0
                 }
                 previousClosure={previousMonthlyClosure}
                 savedClosure={selectedMonthlyClosure}
@@ -1991,10 +1997,7 @@ export function LibertadDashboard() {
           ) : null}
 
           {activeSection === "margen" ? (
-            <FinancialMarginPanel
-              analysis={financialMargin}
-              onOpenSettings={() => selectSection("configuracion")}
-            />
+            <FinancialMarginPanel analysis={financialMargin} />
           ) : null}
 
           {activeSection === "configuracion" ? (

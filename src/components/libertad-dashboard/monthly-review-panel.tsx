@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { currencyFormatter } from "@/components/libertad-dashboard/formatting";
+import { currencyFormatter, formatCurrencyAmount } from "@/components/libertad-dashboard/formatting";
 import { MetricCard } from "@/components/libertad-dashboard/shared-components";
 import { MonthlyReviewWaterfall } from "@/components/libertad-dashboard/monthly-review-waterfall";
 import {
@@ -21,19 +21,17 @@ import type {
 type Props = {
   analysis: MonthlyReviewAnalysis;
   transactions: MonthlyReviewTransaction[];
-  confirmedMonthlyIncome: number;
 };
 
 export function MonthlyReviewPanel({
   analysis,
   transactions,
-  confirmedMonthlyIncome,
 }: Props) {
   const status = monthlyReviewStatusCopy(analysis.status);
   const trendModel = buildMonthlyReviewTrendModel({
     transactions,
     currentMonthKey: analysis.monthKey,
-    confirmedMonthlyIncome,
+    currentReview: analysis.hasConfirmedData ? analysis : undefined,
   });
   const [historyOpen, setHistoryOpen] = useState(false);
   const historyId = `monthly-review-history-${analysis.monthKey}`;
@@ -60,7 +58,7 @@ export function MonthlyReviewPanel({
         <div className="mt-4 grid gap-2 md:grid-cols-3">
           <MetricCard
             label="Resultado del mes"
-            value={currencyFormatter.format(analysis.savingsAmount)}
+            value={formatCurrencyAmount("USD", analysis.savingsAmount, 2)}
             tone={analysis.savingsAmount >= 0 ? "green" : "red"}
           />
           <MetricCard
@@ -70,7 +68,10 @@ export function MonthlyReviewPanel({
           />
           <MetricCard
             label="Gastos del mes"
-            value={currencyFormatter.format(analysis.monthlyExpenses)}
+            value={formatCurrencyAmount("USD", analysis.monthlyExpenses, 2)}
+            detail={analysis.fixedExpensesOutsideNotes > 0
+              ? `Incluye ${formatCurrencyAmount("USD", analysis.fixedExpensesOutsideNotes, 2)} de fijos sin pago en Notas.`
+              : undefined}
             tone={analysis.monthlyExpenses > 0 ? "amber" : "neutral"}
           />
         </div>

@@ -3,6 +3,7 @@ import type { FinancialMarginAnalysis } from "../../lib/finance/types";
 import type { ConfirmedFinancialTransaction } from "../../lib/financial-notes/types";
 import { toLocalDateKey } from "../../lib/local-date";
 import { currencyFormatter, formatCurrencyAmount } from "./formatting";
+import { MarginBreakdown } from "./margin-breakdown";
 import { FreedomProgressSummary } from "./shared-components";
 
 const sectionLink =
@@ -122,11 +123,21 @@ export function DashboardOverview({
           </p>
           <p className={`libertad-number mt-2 break-words text-2xl font-semibold leading-tight ${margin.availableMonthlyMargin < 0 ? "text-red-800" : "text-stone-950"}`}>
             {hasMarginData
-              ? currencyFormatter.format(margin.availableMonthlyMargin)
+              ? formatCurrencyAmount("USD", margin.availableMonthlyMargin, 2)
               : "Sin datos del mes"}
           </p>
           {hasMarginData ? (
             <p className="mt-2 text-sm text-stone-600">{marginIncomeLabels[margin.marginIncomeSource]}</p>
+          ) : null}
+          {hasMarginData ? (
+            <details className="mt-2 border-t border-stone-200">
+              <summary className="min-h-11 cursor-pointer rounded-sm py-3 text-sm font-semibold text-stone-800 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+                Ver cálculo del margen
+              </summary>
+              <div className="pb-2">
+                <MarginBreakdown analysis={margin} />
+              </div>
+            </details>
           ) : null}
           <a className={`${sectionLink} mt-auto -ml-2 pt-1`} href="#revision-mes" onClick={onNavigate}>
             Ver revisión del mes

@@ -183,6 +183,7 @@ function normalizeSummary(value: unknown): MonthlyFinancialClosureSummary {
     extraIncome: numberValue(record.extraIncome),
     monthlyIncome: numberValue(record.monthlyIncome),
     monthlyExpenses: numberValue(record.monthlyExpenses),
+    fixedExpensesOutsideNotes: numberValue(record.fixedExpensesOutsideNotes),
     monthlyResult: numberValue(record.monthlyResult),
     savingRate: numberValue(record.savingRate),
     investmentAmount: numberValue(record.investmentAmount),

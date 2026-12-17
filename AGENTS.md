@@ -73,6 +73,7 @@ Use `PRODUCT.md` as the product source of truth when product intent, scope, or t
 - Show effective net worth as an amount in USD. For historical closures and Excel, calculate freedom progress from the invested capital and target saved for that month.
 - Effective net worth is recorded personal assets net of associated debts, plus the separate portfolio, less separately confirmed debt principal. Keep business analytics separate. Never add monthly results, projected salaries or historical cash flow to recorded balances.
 - Income and expenses feed monthly review. Bank and cash balances are reconciled manually. Editing a monthly closure must never alter current balances.
+- Monthly review and new closure drafts deduct configured fixed expenses that do not already have a matching recurring payment in Notes. Record these separately from confirmed movements and preserve saved closures.
 - Confirmed investments enter the portfolio once. Productive assets count toward invested capital and are already included in net assets. Never add the same investment movement again on top of portfolio totals.
 - Recurring confirmed expenses increase effective desired monthly spend.
 - One-off expenses affect the freedom number as annualized monthly impact only when shown as `freedomImpact`.

@@ -37,8 +37,8 @@ export function MonthlyReviewTrend({
       <figcaption>
         <p className="text-sm font-semibold text-stone-950">Evolucion mensual</p>
         <p className="mt-1 max-w-3xl text-sm leading-6 text-stone-600">
-          Mira cuanto entro, cuanto salio y con que saldo termino cada mes. El
-          sueldo base se incorpora solo al mes actual.
+          El mes actual incluye el sueldo base y los fijos pendientes de registrar
+          en Notas. Los meses anteriores muestran sus movimientos confirmados.
         </p>
       </figcaption>
 
@@ -72,8 +72,7 @@ export function MonthlyReviewComparison({
         {monthlyReviewMonthLabel(previousMonthKey)}
       </h3>
       <p className="mt-2 text-sm leading-6 text-stone-600">
-        Variacion de movimientos confirmados con fecha. No incluye el sueldo
-        base configurado como si fuera historico.
+        Comparación de los movimientos confirmados en Notas de ambos meses.
       </p>
 
       {comparison ? (
@@ -175,7 +174,7 @@ function MonthlyFlowRow({
           widthPercent={(point.income / largestFlow) * 100}
         />
         <FlowBar
-          label="Salió"
+          label={current ? "Egresos del mes" : "Salió"}
           tone="bg-amber-600"
           value={point.outflows}
           widthPercent={(point.outflows / largestFlow) * 100}

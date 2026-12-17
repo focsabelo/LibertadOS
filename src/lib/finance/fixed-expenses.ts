@@ -58,12 +58,15 @@ export function consumeMatchingFixedExpense({
       continue;
     }
 
-    if (
-      Math.abs(
-        fixedExpenseAmountForUsdAnalysis(expense, uyuPerUsdRate) -
-          transactionAmount,
-      ) > 0.01
-    ) {
+    const matchesOriginalAmount =
+      normalizeCurrencyCode(transaction.currency ?? transaction.money?.currency) ===
+        normalizeCurrencyCode(expense.currency) &&
+      Math.abs(expense.monthlyAmount - transaction.amount) <= 0.01;
+    const matchesUsdAmount = Math.abs(
+      fixedExpenseAmountForUsdAnalysis(expense, uyuPerUsdRate) - transactionAmount,
+    ) <= 0.01;
+
+    if (!matchesOriginalAmount && !matchesUsdAmount) {
       continue;
     }
 

@@ -110,7 +110,7 @@ const transactions: MonthlyReviewTransaction[] = [
 const model = buildMonthlyReviewTrendModel({
   transactions,
   currentMonthKey: "2026-07",
-  confirmedMonthlyIncome: 2_000,
+  currentReview: { monthlyIncome: 2300, monthlyExpenses: 800, debtAdded: 100 },
 });
 
 assert(model.hasData, "confirmed monthly movements should enable the trend");
@@ -148,6 +148,17 @@ const limited = buildMonthlyReviewTrendModel({
   })),
   currentMonthKey: "2026-07",
 });
+
+const withFixed = buildMonthlyReviewTrendModel({
+  transactions,
+  currentMonthKey: "2026-07",
+  currentReview: { monthlyIncome: 2300, monthlyExpenses: 892, debtAdded: 100 },
+});
+assert(
+  withFixed.points[0]?.outflows === 1000 && withFixed.points[1]?.outflows === 992 &&
+    withFixed.comparison?.outflowsChange === model.comparison?.outflowsChange,
+  "the chart adds current fixed costs without treating them as confirmed historical transactions",
+);
 
 assert(
   limited.points.length === 6 && limited.points[0]?.monthKey === "2026-02",

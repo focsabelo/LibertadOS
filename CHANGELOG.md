@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* Revisión y los nuevos borradores de Cierre suman los gastos fijos que todavía no tienen un pago recurrente equivalente en Notas. El subtotal queda visible y se guarda con el cierre y el Excel. Los fijos de meses anteriores se pueden ajustar en el borrador.
+
+* Inicio y Margen muestran qué ingresos se suman, qué gastos y cuotas se restan y cómo se obtiene el margen disponible. El desglose distingue el sueldo de referencia cuando el cálculo usa ingresos de Notas.
+
 * El avance hacia la libertad se mide únicamente sobre el capital invertido y productivo. El inicio, los cierres y el Excel muestran el patrimonio neto como monto en dólares.
 
 * El inicio separa patrimonio, margen mensual y avance hacia la meta. Agrega accesos directos a Notas, Patrimonio, Revisión y Libertad, y muestra los movimientos confirmados recientes en su moneda original con sus centavos.

@@ -16,6 +16,7 @@ function monthlyReview(
     status: "correcto",
     monthlyIncome: 2_000,
     monthlyExpenses: 1_100,
+    fixedExpensesOutsideNotes: 0,
     investmentAmount: 300,
     savingsAmount: 700,
     debtAdded: 200,

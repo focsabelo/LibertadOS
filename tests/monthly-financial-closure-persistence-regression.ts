@@ -51,6 +51,7 @@ const closure: MonthlyFinancialClosure = {
     extraIncome: 300,
     monthlyIncome: 2_300,
     monthlyExpenses: 800,
+    fixedExpensesOutsideNotes: 92,
     monthlyResult: 1_400,
     savingRate: 60.87,
     investmentAmount: 400,
@@ -73,6 +74,7 @@ assertEqual(payload.user_id, userId, "payload carries the authenticated user");
 assertEqual(payload.month_key, "2026-06", "payload carries the selected month");
 assertEqual(payload.source_transaction_cutoff, closure.sourceTransactionCutoff, "payload carries the cutoff");
 assertEqual(payload.summary.monthlyResult, 1_400, "payload preserves the summary");
+assertEqual(payload.summary.fixedExpensesOutsideNotes, 92, "persist the fixed commitments separately");
 assertEqual(payload.summary.freedomProgressPercent, 6.67, "save invested progress");
 assertEqual(payload.summary.netWorth, 50_000, "save historical net worth as an amount");
 assertEqual("netWorthProgressPercent" in payload.summary, false, "omit the retired ratio from new summaries");
@@ -102,6 +104,7 @@ const mapped = monthlyFinancialClosureFromRow({
 assertEqual(mapped.status, "closed", "row mapping restores status");
 assertEqual(mapped.version, 2, "row mapping restores version");
 assertEqual(mapped.summary.netWorth, 1_000_000, "row mapping keeps historical net worth");
+assertEqual(mapped.summary.fixedExpensesOutsideNotes, 0, "older closures have no added fixed commitments");
 assertEqual(mapped.summary.freedomProgressPercent, 20, "legacy progress uses the recorded capital and target");
 assertEqual("netWorthProgressPercent" in mapped.summary, false, "omit the retired ratio when loading legacy rows");
 assertEqual(mapped.closedAt, "2026-07-03T12:00:00.000Z", "row mapping restores timestamps");

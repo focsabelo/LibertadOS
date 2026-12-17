@@ -4,6 +4,7 @@ import {
   toMonthKey,
   transactionAmountForUsdAnalysis,
   transactionValueForUsdAnalysis,
+  type MonthlyReviewAnalysis,
   type MonthlyReviewTransaction,
 } from "../../lib/finance";
 
@@ -65,10 +66,6 @@ const fullMonthLabels = [
   "diciembre",
 ];
 
-function normalizePositive(value: number) {
-  return Number.isFinite(value) ? Math.max(0, value) : 0;
-}
-
 function roundToTwo(value: number) {
   return Math.round(value * 100) / 100;
 }
@@ -100,11 +97,11 @@ export function monthlyReviewMonthLabel(monthKey: string) {
 export function buildMonthlyReviewTrendModel({
   transactions,
   currentMonthKey,
-  confirmedMonthlyIncome = 0,
+  currentReview,
 }: {
   transactions: MonthlyReviewTransaction[];
   currentMonthKey: string;
-  confirmedMonthlyIncome?: number;
+  currentReview?: Pick<MonthlyReviewAnalysis, "monthlyIncome" | "monthlyExpenses" | "debtAdded">;
 }): MonthlyReviewTrendModel {
   const totalsByMonth = new Map<string, MonthlyTotals>();
 
@@ -165,15 +162,11 @@ export function buildMonthlyReviewTrendModel({
         }
       : undefined;
 
-  const baseIncome = normalizePositive(confirmedMonthlyIncome);
-
-  if (/^\d{4}-\d{2}$/.test(currentMonthKey) && baseIncome > 0) {
-    const current = totalsByMonth.get(currentMonthKey) ?? {
-      income: 0,
-      outflows: 0,
-    };
-    current.income += baseIncome;
-    totalsByMonth.set(currentMonthKey, current);
+  if (currentReview && /^\d{4}-(0[1-9]|1[0-2])$/.test(currentMonthKey)) {
+    totalsByMonth.set(currentMonthKey, {
+      income: currentReview.monthlyIncome,
+      outflows: currentReview.monthlyExpenses + currentReview.debtAdded,
+    });
   }
 
   const points = Array.from(totalsByMonth.entries())

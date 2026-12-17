@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { currencyFormatter } from "@/components/libertad-dashboard/formatting";
+import { currencyFormatter, formatCurrencyAmount } from "@/components/libertad-dashboard/formatting";
 import { FreedomProgressSummary, MetricCard } from "@/components/libertad-dashboard/shared-components";
 import { calculateFreedomProgressPercent } from "@/lib/finance";
 import type { ConfirmedFinancialTransaction } from "@/lib/financial-notes";
@@ -36,11 +36,16 @@ type ConfirmationAction = "close" | "reopen" | null;
 const editableFields: {
   key: keyof Pick<
     MonthlyFinancialClosureSummary,
-    "baseMonthlyIncome" | "netWorth" | "investedCapital" | "debtBalance"
+    "baseMonthlyIncome" | "fixedExpensesOutsideNotes" | "netWorth" | "investedCapital" | "debtBalance"
   >;
   label: string;
   detail: string;
 }[] = [
+  {
+    key: "fixedExpensesOutsideNotes",
+    label: "Fijos sin pago en Notas",
+    detail: "Ajustá los fijos de ese mes que no están incluidos en los movimientos confirmados.",
+  },
   {
     key: "baseMonthlyIncome",
     label: "Ingreso base del mes",
@@ -109,6 +114,13 @@ export function MonthlyFinancialClosurePanel({
 
       if (key === "baseMonthlyIncome") {
         summary.monthlyIncome = roundToTwo(value + summary.extraIncome);
+      }
+      if (key === "fixedExpensesOutsideNotes") {
+        summary.monthlyExpenses = roundToTwo(
+          current.summary.monthlyExpenses - (current.summary.fixedExpensesOutsideNotes ?? 0) + value,
+        );
+      }
+      if (key === "baseMonthlyIncome" || key === "fixedExpensesOutsideNotes") {
         summary.monthlyResult = roundToTwo(
           summary.monthlyIncome - summary.monthlyExpenses - summary.debtAdded,
         );
@@ -232,7 +244,7 @@ export function MonthlyFinancialClosurePanel({
 
       {showClosureContent ? (
         <>
-      <div className="mt-4 grid grid-cols-2 gap-2 xl:grid-cols-4">
+      <div className="libertad-card-grid mt-4 grid gap-2">
         <MetricCard
           label="Patrimonio"
           value={currencyFormatter.format(workingClosure.summary.netWorth)}
@@ -246,10 +258,15 @@ export function MonthlyFinancialClosurePanel({
           tone="green"
         />
         <MetricCard
-          label="Resultado mensual"
-          value={currencyFormatter.format(
-            workingClosure.summary.monthlyResult,
-          )}
+          label="Gastos del mes"
+          value={formatCurrencyAmount("USD", workingClosure.summary.monthlyExpenses, 2)}
+          detail={(workingClosure.summary.fixedExpensesOutsideNotes ?? 0) > 0
+            ? `Incluye ${formatCurrencyAmount("USD", workingClosure.summary.fixedExpensesOutsideNotes ?? 0, 2)} de fijos sin pago en Notas.`
+            : undefined}
+        />
+        <MetricCard
+          label="Resultado del mes"
+          value={formatCurrencyAmount("USD", workingClosure.summary.monthlyResult, 2)}
           tone={workingClosure.summary.monthlyResult >= 0 ? "green" : "red"}
         />
         <MetricCard
@@ -299,7 +316,7 @@ export function MonthlyFinancialClosurePanel({
                   min={field.key === "netWorth" ? undefined : 0}
                   step="0.01"
                   type="number"
-                  value={workingClosure.summary[field.key]}
+                  value={workingClosure.summary[field.key] ?? 0}
                   onChange={(event) =>
                     updateSummary(field.key, event.target.value)
                   }
