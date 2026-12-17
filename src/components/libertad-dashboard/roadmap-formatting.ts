@@ -17,6 +17,8 @@ export function roadmapBasisLabel(basis: MilestoneProgress["milestone"]["basis"]
 export function formatRoadmapValue(
   value: number,
   valueKind: MilestoneProgress["valueKind"],
+  formatCurrency: (amount: number) => string = (amount) =>
+    currencyFormatter.format(amount),
 ) {
   if (valueKind === "properties") {
     return `${numberFormatter.format(value)} ${
@@ -24,5 +26,5 @@ export function formatRoadmapValue(
     }`;
   }
 
-  return currencyFormatter.format(value);
+  return formatCurrency(value);
 }

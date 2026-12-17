@@ -24,10 +24,9 @@ const eslintSource = readSource("eslint.config.mjs");
 const nextConfigSource = readSource("next.config.ts");
 
 const directPanelModules = [
-  "financial-health-panels",
   "fire-levers-panel",
   "fixed-monthly-expenses-panel",
-  "income-increase-panel",
+  "income-distribution-panel",
   "investment-policy-panel",
   "monthly-financial-closure-panel",
   "monthly-review-panel",

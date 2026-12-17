@@ -11,9 +11,11 @@ import type {
   WealthAsset,
   WealthMilestone,
 } from "@/lib/finance";
+import type { IncomeDistributionBucket } from "@/lib/income-distribution";
 import {
   saveBotOpera24hsInvestment,
   saveDashboardSettings,
+  saveIncomeDistribution,
   saveTargetPortfolio,
 } from "@/lib/supabase-persistence";
 
@@ -29,6 +31,7 @@ type DashboardAutosaveProps = {
   roadmapMilestones?: WealthMilestone[];
   roadmapSimulatedContribution: number;
   onboardingSeen: boolean;
+  incomeDistribution: IncomeDistributionBucket[];
   portfolioSettings: TargetPortfolioSettings;
   botOperaInvestment: BotOpera24hsInvestment;
 };
@@ -43,6 +46,7 @@ export function useDashboardAutosave({
   roadmapMilestones,
   roadmapSimulatedContribution,
   onboardingSeen,
+  incomeDistribution,
   portfolioSettings,
   botOperaInvestment,
 }: DashboardAutosaveProps) {
@@ -51,6 +55,7 @@ export function useDashboardAutosave({
   const skipInitialDashboardSaveRef = useRef(true);
   const skipInitialPortfolioSaveRef = useRef(true);
   const skipInitialBotSaveRef = useRef(true);
+  const skipInitialIncomeDistributionSaveRef = useRef(true);
   const roadmapMilestonesRef = useRef(roadmapMilestones);
 
   useEffect(() => {
@@ -65,6 +70,7 @@ export function useDashboardAutosave({
     skipInitialDashboardSaveRef.current = true;
     skipInitialPortfolioSaveRef.current = true;
     skipInitialBotSaveRef.current = true;
+    skipInitialIncomeDistributionSaveRef.current = true;
   }, [hasLoaded, userId]);
 
   useEffect(() => {
@@ -154,6 +160,30 @@ export function useDashboardAutosave({
 
     return () => window.clearTimeout(timeout);
   }, [botOperaInvestment, hasLoaded, supabase, userId]);
+
+  useEffect(() => {
+    if (!hasLoaded || !supabase || !userId) {
+      return;
+    }
+
+    if (skipInitialIncomeDistributionSaveRef.current) {
+      skipInitialIncomeDistributionSaveRef.current = false;
+      return;
+    }
+
+    const timeout = window.setTimeout(() => {
+      setSaveStatus("saving");
+      setSaveError("");
+      saveIncomeDistribution(supabase, userId, incomeDistribution)
+        .then(() => setSaveStatus("saved"))
+        .catch((error: Error) => {
+          setSaveStatus("error");
+          setSaveError(error.message);
+        });
+    }, AUTOSAVE_DEBOUNCE_MS);
+
+    return () => window.clearTimeout(timeout);
+  }, [hasLoaded, incomeDistribution, supabase, userId]);
 
   return { saveError, saveStatus, setSaveError, setSaveStatus };
 }

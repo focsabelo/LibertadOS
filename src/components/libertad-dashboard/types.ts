@@ -60,7 +60,6 @@ export type AppSection =
   | "notas"
   | "politica"
   | "revision"
-  | "margen"
   | "cartera"
   | "negocios"
   | "roadmap"
@@ -92,12 +91,7 @@ export const primaryModules: {
   {
     id: "revision",
     label: "Revision",
-    description: "Cierre mensual",
-  },
-  {
-    id: "margen",
-    label: "Margen",
-    description: "Libertad mensual",
+    description: "Mes, disponible y cierre",
   },
   {
     id: "configuracion",

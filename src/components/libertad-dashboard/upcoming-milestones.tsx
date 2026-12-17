@@ -18,13 +18,13 @@ import {
   type WealthMilestoneDraft,
 } from "../../lib/finance/wealth-roadmap";
 import { inputClass, inputShellClass } from "./form-styles";
-import { percentFormatter } from "./formatting";
+import { formatExactCurrencyCode, percentFormatter } from "./formatting";
 import { formatRoadmapValue } from "./roadmap-formatting";
 
 export const DASHBOARD_UPCOMING_MILESTONES_LIMIT = 1;
 
 const editLinkClass =
-  "inline-flex min-h-11 -my-2 -mr-2 shrink-0 items-center rounded-md px-2 text-sm font-semibold text-emerald-800 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
+  "inline-flex min-h-11 -my-2 -mr-2 shrink-0 items-center rounded-md px-2 text-xs font-semibold text-emerald-800 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 sm:text-sm";
 const secondaryButtonClass =
   "inline-flex min-h-11 shrink-0 items-center justify-center rounded-md border border-stone-300 bg-white px-3 text-sm font-semibold text-stone-800 transition-colors hover:border-stone-400 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-60";
 const primaryButtonClass =
@@ -158,14 +158,14 @@ export function UpcomingMilestones({
   return (
     <section
       aria-labelledby="dashboard-milestones"
-      className="libertad-surface rounded-lg p-5 sm:px-7 sm:py-6"
+      className="libertad-surface rounded-lg px-4 py-3 sm:px-5 sm:py-3.5"
     >
       <div className="flex items-center justify-between gap-4">
         <h2
           id="dashboard-milestones"
-          className="text-base font-semibold text-stone-950"
+          className="text-sm font-semibold text-stone-950"
         >
-          Próximos hitos financieros
+          Metas de ahorro
         </h2>
         {activeMilestone && onSaveMilestone && !isEditing ? (
           <button
@@ -202,32 +202,34 @@ export function UpcomingMilestones({
       ) : activeMilestone ? (
         <UpcomingMilestoneProgress milestone={activeMilestone} />
       ) : totalCount > 0 ? (
-        <div className="mt-3">
-          <div className="flex items-baseline justify-between gap-4">
-            <p className="text-sm text-stone-800 sm:text-base">
+        <div className="mt-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+            <p className="text-sm font-medium text-stone-800">
               Todos los hitos alcanzados
             </p>
-            <span className="libertad-number shrink-0 text-sm font-semibold text-stone-950 sm:text-base">
-              100%
-            </span>
+            <div className="flex items-baseline gap-2.5">
+              <span className="libertad-number text-xs text-stone-600">
+                {totalCount} / {totalCount}
+              </span>
+              <span className="libertad-number shrink-0 text-sm font-semibold text-stone-950">
+                100%
+              </span>
+            </div>
           </div>
           <div
-            aria-label="Progreso de hitos financieros"
+            aria-label="Progreso de metas de ahorro"
             aria-valuemax={100}
             aria-valuemin={0}
             aria-valuenow={100}
             aria-valuetext={`100%, ${totalCount} de ${totalCount}`}
-            className="libertad-meter mt-2.5 h-2.5"
+            className="libertad-meter mt-1.5 h-2"
             role="progressbar"
           >
             <div className="h-full w-full rounded-full bg-emerald-700" />
           </div>
-          <p className="libertad-number mt-2.5 text-sm text-stone-600">
-            {totalCount} / {totalCount}
-          </p>
         </div>
       ) : (
-        <p className="mt-2 text-sm text-stone-600">Sin hitos cargados.</p>
+        <p className="mt-1.5 text-sm text-stone-600">Sin metas cargadas.</p>
       )}
     </section>
   );
@@ -242,18 +244,32 @@ function UpcomingMilestoneProgress({
   const rawRounded = Math.round(clampedPercent * 10) / 10;
   const displayPercent = !milestone.isReached && rawRounded >= 100 ? 99.9 : rawRounded;
   const percentLabel = `${percentFormatter.format(displayPercent)}%`;
-  const currentLabel = formatRoadmapValue(milestone.currentValue, milestone.valueKind);
-  const targetLabel = formatRoadmapValue(milestone.targetValue, milestone.valueKind);
+  const formatUsd = (amount: number) => formatExactCurrencyCode("USD", amount);
+  const currentLabel = formatRoadmapValue(
+    milestone.currentValue,
+    milestone.valueKind,
+    formatUsd,
+  );
+  const targetLabel = formatRoadmapValue(
+    milestone.targetValue,
+    milestone.valueKind,
+    formatUsd,
+  );
 
   return (
-    <div className="mt-3">
-      <div className="flex items-baseline justify-between gap-4">
-        <p className="min-w-0 break-words text-sm text-stone-800 sm:text-base">
+    <div className="mt-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+        <p className="min-w-0 break-words text-sm font-medium text-stone-800">
           {milestone.title}
         </p>
-        <p className="libertad-number shrink-0 text-sm font-semibold text-stone-950 sm:text-base">
-          {percentLabel}
-        </p>
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <p className="libertad-number break-words text-xs text-stone-600">
+            {currentLabel} / {targetLabel}
+          </p>
+          <p className="libertad-number shrink-0 text-sm font-semibold text-stone-950">
+            {percentLabel}
+          </p>
+        </div>
       </div>
 
       <div
@@ -262,7 +278,7 @@ function UpcomingMilestoneProgress({
         aria-valuemin={0}
         aria-valuenow={displayPercent}
         aria-valuetext={`${percentLabel}, ${currentLabel} de ${targetLabel}`}
-        className="libertad-meter mt-2.5 h-2.5"
+        className="libertad-meter mt-1.5 h-2"
         role="progressbar"
       >
         <div
@@ -273,10 +289,6 @@ function UpcomingMilestoneProgress({
           }}
         />
       </div>
-
-      <p className="libertad-number mt-2.5 break-words text-sm text-stone-600">
-        {currentLabel} / {targetLabel}
-      </p>
     </div>
   );
 }

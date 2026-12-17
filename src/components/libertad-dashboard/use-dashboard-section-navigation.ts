@@ -7,8 +7,12 @@ import {
 } from "@/components/libertad-dashboard/types";
 
 const legacySectionAliases: Partial<Record<string, string>> = {
-  semana: "revision-semana",
-  aumentos: "politica-aumentos",
+  semana: "revision",
+  "revision-semana": "revision",
+  margen: "revision",
+  "revision-margen": "revision",
+  aumentos: "politica",
+  "politica-aumentos": "politica",
   estilo: "revision",
   hijo: "vida-hijo",
 };

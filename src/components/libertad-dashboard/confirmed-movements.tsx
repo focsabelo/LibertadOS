@@ -1,7 +1,7 @@
 import { useMemo, type MouseEventHandler } from "react";
 import type { ConfirmedFinancialTransaction } from "../../lib/financial-notes/types";
 import { toLocalDateKey } from "../../lib/local-date";
-import { formatCurrencyAmount } from "./formatting";
+import { formatExactCurrencyCode } from "./formatting";
 
 export const RECENT_MOVEMENTS_LIMIT = 3;
 
@@ -54,46 +54,70 @@ export function sortConfirmedMovements(
 export function ConfirmedMovementsList({
   items,
   className = "mt-2",
+  compact = false,
 }: {
   items: readonly OrderedConfirmedMovement[];
   className?: string;
+  compact?: boolean;
 }) {
   return (
     <ul className={`${className} divide-y divide-stone-200 border-t border-stone-200`}>
-      {items.map(({ date, movement }) => (
-        <li
-          key={movement.id}
-          className="grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 py-3.5"
-        >
-          <div className="min-w-0">
-            <p className="line-clamp-2 break-words text-sm font-semibold">
-              {movement.noteTitle?.trim() ||
-                movement.sourceText?.trim() ||
-                "Movimiento sin título"}
-            </p>
-            <p className="mt-0.5 break-words text-sm text-stone-600">
-              {movementTypeLabels[movement.type]}
-              {movement.category && movement.category !== movement.type
-                ? ` · ${movement.category.replaceAll("_", " ")}`
-                : ""}
-            </p>
-          </div>
-          <div className="max-w-36 text-right sm:max-w-none">
-            <p className="libertad-number break-words text-sm font-semibold">
-              {formatMovementAmount(movement)}
-            </p>
-            <p className="mt-0.5 text-xs text-stone-600">
-              {date ? (
-                <time dateTime={date}>
-                  {dateFormatter.format(new Date(`${date}T00:00:00Z`))}
-                </time>
-              ) : (
-                "Sin fecha"
-              )}
-            </p>
-          </div>
-        </li>
-      ))}
+      {items.map(({ date, movement }) => {
+        const title =
+          movement.noteTitle?.trim() ||
+          movement.sourceText?.trim() ||
+          "Movimiento sin título";
+        const meta = `${movementTypeLabels[movement.type]}${
+          movement.category && movement.category !== movement.type
+            ? ` · ${movement.category.replaceAll("_", " ")}`
+            : ""
+        }`;
+        const formattedDate = date ? (
+          <time dateTime={date}>
+            {dateFormatter.format(new Date(`${date}T00:00:00Z`))}
+          </time>
+        ) : (
+          "Sin fecha"
+        );
+
+        return compact ? (
+          <li
+            key={movement.id}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-2"
+          >
+            <div className="min-w-0 sm:flex sm:items-baseline sm:gap-2">
+              <p className="truncate text-sm font-medium text-stone-950">
+                {title}
+              </p>
+              <p className="truncate text-xs text-stone-500">{meta}</p>
+            </div>
+            <div className="shrink-0 text-right sm:flex sm:items-baseline sm:gap-3">
+              <p className="libertad-number text-sm font-semibold text-stone-950">
+                {formatMovementAmount(movement)}
+              </p>
+              <p className="text-xs text-stone-500">{formattedDate}</p>
+            </div>
+          </li>
+        ) : (
+          <li
+            key={movement.id}
+            className="grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 py-3.5"
+          >
+            <div className="min-w-0">
+              <p className="line-clamp-2 break-words text-sm font-semibold">
+                {title}
+              </p>
+              <p className="mt-0.5 break-words text-sm text-stone-600">{meta}</p>
+            </div>
+            <div className="max-w-36 text-right sm:max-w-none">
+              <p className="libertad-number break-words text-sm font-semibold">
+                {formatMovementAmount(movement)}
+              </p>
+              <p className="mt-0.5 text-xs text-stone-600">{formattedDate}</p>
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -150,5 +174,5 @@ function validDateKey(rawDate: string) {
 function formatMovementAmount(movement: ConfirmedFinancialTransaction) {
   const sign =
     movement.type === "gasto" ? "−" : movement.type === "ingreso" ? "+" : "";
-  return sign + formatCurrencyAmount(movement.currency || "USD", movement.amount, 2);
+  return sign + formatExactCurrencyCode(movement.currency || "USD", movement.amount);
 }

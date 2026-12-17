@@ -30,18 +30,19 @@ export function MarginBreakdown({
     {
       label: "Gastos fijos",
       amount: -analysis.fixedMonthlyExpenses,
-      explanation: "Fijos activos y recurrentes confirmados que todavía no están incluidos.",
+      explanation: "Fijos activos en Configuración más pagos recurrentes nuevos en Notas, sin duplicar.",
       href: "#configuracion-gastos",
     },
     {
       label: "Gastos variables",
       amount: -analysis.variableMonthlyExpenses,
-      explanation: "Gastos no recurrentes confirmados este mes.",
+      explanation: "Gastos puntuales confirmados en Notas este mes.",
+      href: "#notas",
     },
     {
       label: "Cuotas de deuda",
       amount: -analysis.debtMonthlyPayments,
-      explanation: "Cuotas mensuales de deudas confirmadas, incluidas las de meses anteriores.",
+      explanation: "Cuotas mensuales de deudas activas, incluidas las de meses anteriores.",
     },
   ];
 
@@ -72,7 +73,7 @@ export function MarginBreakdown({
           </div>
         ))}
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 pt-2 font-semibold">
-          <dt>Margen disponible</dt>
+          <dt>Disponible del mes</dt>
           <dd className={`libertad-number text-right ${analysis.availableMonthlyMargin < 0 ? "text-red-800" : "text-stone-950"}`}>
             {formatCurrencyAmount("USD", analysis.availableMonthlyMargin, 2)}
           </dd>
@@ -81,7 +82,7 @@ export function MarginBreakdown({
       {analysis.marginIncomeSource === "confirmed" && analysis.estimatedMonthlyIncome > 0 ? (
         <p className="mt-3 text-xs leading-5 text-stone-600">
           El sueldo de {formatCurrencyAmount("USD", analysis.estimatedMonthlyIncome, 2)} se
-          usa como referencia por separado. Este margen toma los ingresos confirmados en Notas.
+          usa como referencia por separado. Este disponible toma los ingresos confirmados en Notas.
         </p>
       ) : null}
     </>

@@ -1,5 +1,9 @@
+import type { MouseEventHandler } from "react";
 import type { FinancialMarginAnalysis } from "@/lib/finance";
-import { currencyFormatter, percentFormatter } from "./formatting";
+import {
+  exactCurrencyFormatter,
+  fixedPercentFormatter,
+} from "./formatting";
 import {
   buildFinancialMarginAllocationModel,
   type FinancialMarginAllocationSegment,
@@ -14,63 +18,48 @@ const segmentStyles = {
 
 export function FinancialMarginAllocationChart({
   analysis,
+  onNavigate,
 }: {
   analysis: FinancialMarginAnalysis;
+  onNavigate?: MouseEventHandler<HTMLAnchorElement>;
 }) {
   const model = buildFinancialMarginAllocationModel(analysis);
 
   if (model.state === "empty") {
-    return (
-      <section className="mt-5 rounded-md border border-dashed border-stone-300 bg-stone-50 p-4">
-        <p className="text-sm font-semibold text-stone-900">
-          Distribucion del ingreso
-        </p>
-        <p className="mt-2 text-sm leading-6 text-stone-600">
-          Carga sueldo, gastos o movimientos confirmados para ver la
-          distribucion.
-        </p>
-      </section>
-    );
+    return null;
   }
 
-  const incomeSourceLabel =
-    model.incomeSource === "confirmed"
-      ? "Ingresos extra confirmados usados por el calculo"
-      : model.incomeSource === "estimated"
-        ? "Sueldo mensual confirmado usado por el calculo"
-        : "Sin ingreso para comparar";
+  const hasIncome = model.operatingIncome > 0;
+  const rowGridClass = hasIncome
+    ? "grid grid-cols-[minmax(0,1fr)_auto_4.5rem] items-baseline gap-x-4"
+    : "grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4";
 
   return (
     <figure
       aria-labelledby="financial-margin-allocation-title"
-      className="mt-5 rounded-md border border-stone-200 bg-stone-50 p-4 sm:p-5"
+      className="mt-5 border-t border-stone-200 pt-5"
     >
-      <figcaption className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <p
-            id="financial-margin-allocation-title"
-            className="text-sm font-semibold text-stone-950"
-          >
-            Distribucion del ingreso
+      <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h3
+          id="financial-margin-allocation-title"
+          className="text-base font-semibold text-stone-950"
+        >
+          Distribución del ingreso
+        </h3>
+        {model.incomeSource === "estimated" ? (
+          <p className="text-xs font-medium text-stone-500">
+            Base: sueldo de Configuración
           </p>
-          <p className="mt-1 text-sm leading-6 text-stone-600">
-            {incomeSourceLabel}. Muestra cuanto absorben los compromisos del
-            mes y cuanto margen queda.
-          </p>
-        </div>
-        <div className="grid shrink-0 grid-cols-2 gap-4 rounded-md border border-stone-200 bg-white px-3 py-2.5">
-          <SummaryValue label="Ingreso" value={model.operatingIncome} />
-          <SummaryValue label="Egresos" value={model.totalOutflow} />
-        </div>
+        ) : null}
       </figcaption>
 
-      <div aria-hidden="true" className="mt-5">
+      <div aria-hidden="true" className="mt-3">
         <div className="relative">
-          <div className="flex h-8 overflow-hidden rounded-md border border-stone-300 bg-white">
+          <div className="flex h-5 overflow-hidden rounded-md bg-stone-100 ring-1 ring-inset ring-stone-950/8">
             {model.segments.map((segment) => (
               <span
                 key={segment.kind}
-                className={`${segmentStyles[segment.kind].bar} border-r border-white/70 last:border-r-0`}
+                className={`${segmentStyles[segment.kind].bar} border-r border-white/50 last:border-r-0`}
                 style={{ width: `${segment.widthPercent}%` }}
               />
             ))}
@@ -78,16 +67,16 @@ export function FinancialMarginAllocationChart({
 
           {model.state === "deficit" ? (
             <span
-              className="absolute inset-y-0 right-0 border-l-2 border-red-950"
+              className="absolute inset-y-0 right-0 rounded-r-md border-l-2 border-red-950"
               style={{
                 width: `${model.deficitWidthPercent}%`,
                 backgroundImage:
-                  "repeating-linear-gradient(135deg, rgb(127 29 29 / 0.08) 0, rgb(127 29 29 / 0.08) 5px, rgb(254 226 226 / 0.7) 5px, rgb(254 226 226 / 0.7) 10px)",
+                  "repeating-linear-gradient(135deg, rgb(127 29 29 / 0.1) 0, rgb(127 29 29 / 0.1) 5px, rgb(254 226 226 / 0.72) 5px, rgb(254 226 226 / 0.72) 10px)",
               }}
             />
           ) : null}
 
-          {model.operatingIncome > 0 ? (
+          {model.state === "deficit" && hasIncome ? (
             <span
               className="absolute -bottom-1 -top-1 w-0.5 -translate-x-px bg-stone-950"
               style={{ left: `${model.incomeMarkerPercent}%` }}
@@ -95,50 +84,44 @@ export function FinancialMarginAllocationChart({
           ) : null}
         </div>
 
-        <div className="mt-2 flex items-center justify-between gap-3 text-xs font-medium text-stone-500">
-          <span>USD 0</span>
-          <span className="libertad-number">
-            Escala {currencyFormatter.format(model.scaleAmount)}
-          </span>
-        </div>
+        {model.state === "deficit" ? (
+          <div className="mt-1.5 flex items-center justify-between gap-3 text-xs text-stone-500">
+            <span>Línea vertical: ingreso ({exactCurrencyFormatter.format(model.operatingIncome)})</span>
+            <span className="libertad-number">
+              Total {exactCurrencyFormatter.format(model.scaleAmount)}
+            </span>
+          </div>
+        ) : null}
       </div>
 
-      {model.state === "deficit" ? (
-        <p className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-950">
-          Los egresos superan el ingreso en{" "}
-          {currencyFormatter.format(model.deficitAmount)}.
-        </p>
-      ) : model.state === "no_income" ? (
-        <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950">
-          Hay egresos cargados, pero falta un ingreso operativo para medir su
-          peso mensual.
-        </p>
-      ) : null}
-
-      <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+      <ul className="mt-4 grid gap-2.5 text-sm">
         {model.segments.map((segment) => (
-          <SegmentLegendRow key={segment.kind} segment={segment} />
+          <SegmentLegendRow
+            key={segment.kind}
+            hasIncome={hasIncome}
+            rowGridClass={rowGridClass}
+            segment={segment}
+            onNavigate={onNavigate}
+          />
         ))}
-        {model.deficitAmount > 0 ? (
-          <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md border border-red-200 bg-white px-3 py-2.5">
-            <div className="flex min-w-0 items-center gap-2.5">
+        {model.deficitAmount > 0 && hasIncome ? (
+          <li className={`${rowGridClass} font-semibold text-red-800`}>
+            <span className="flex min-w-0 items-center gap-2.5">
               <span
                 aria-hidden="true"
-                className="size-2.5 shrink-0 rounded-sm border border-red-800 bg-red-100"
+                className="size-2.5 shrink-0 rounded-full border border-red-700 bg-red-100"
               />
-              <p className="text-sm font-semibold text-red-950">Deficit</p>
-            </div>
-            <div className="shrink-0 text-right">
-              <p className="libertad-number text-sm font-semibold text-red-950">
-                {currencyFormatter.format(model.deficitAmount)}
-              </p>
-              <p className="text-xs text-red-800">
-                {percentFormatter.format(
-                  (model.deficitAmount / model.operatingIncome) * 100,
-                )}
-                % del ingreso
-              </p>
-            </div>
+              <span className="truncate">Déficit</span>
+            </span>
+            <span className="libertad-number text-right">
+              {exactCurrencyFormatter.format(model.deficitAmount)}
+            </span>
+            <span className="libertad-number text-right">
+              {fixedPercentFormatter.format(
+                (model.deficitAmount / model.operatingIncome) * 100,
+              )}
+              %
+            </span>
           </li>
         ) : null}
       </ul>
@@ -146,43 +129,55 @@ export function FinancialMarginAllocationChart({
   );
 }
 
+const segmentLinks: Partial<
+  Record<FinancialMarginAllocationSegment["kind"], string>
+> = {
+  fixed: "#configuracion-gastos",
+  variable: "#notas",
+};
+
 function SegmentLegendRow({
   segment,
+  hasIncome,
+  rowGridClass,
+  onNavigate,
 }: {
   segment: FinancialMarginAllocationSegment;
+  hasIncome: boolean;
+  rowGridClass: string;
+  onNavigate?: MouseEventHandler<HTMLAnchorElement>;
 }) {
+  const href = segmentLinks[segment.kind];
+
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md border border-stone-200 bg-white px-3 py-2.5">
-      <div className="flex min-w-0 items-center gap-2.5">
+    <li className={rowGridClass}>
+      <span className="flex min-w-0 items-center gap-2.5 text-stone-700">
         <span
           aria-hidden="true"
-          className={`size-2.5 shrink-0 rounded-sm ${segmentStyles[segment.kind].dot}`}
+          className={`size-2.5 shrink-0 rounded-full ${segmentStyles[segment.kind].dot}`}
         />
-        <p className="truncate text-sm font-semibold text-stone-900">
-          {segment.label}
-        </p>
-      </div>
-      <div className="shrink-0 text-right">
-        <p className="libertad-number text-sm font-semibold text-stone-950">
-          {currencyFormatter.format(segment.amount)}
-        </p>
-        {segment.percentOfIncome !== undefined ? (
-          <p className="text-xs text-stone-500">
-            {percentFormatter.format(segment.percentOfIncome)}% del ingreso
-          </p>
-        ) : null}
-      </div>
+        {href ? (
+          <a
+            className="truncate rounded-sm underline decoration-stone-300 underline-offset-4 transition-colors hover:text-emerald-800 hover:decoration-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+            href={href}
+            onClick={onNavigate}
+          >
+            {segment.label}
+          </a>
+        ) : (
+          <span className="truncate">{segment.label}</span>
+        )}
+      </span>
+      <span className="libertad-number text-right font-medium text-stone-950">
+        {exactCurrencyFormatter.format(segment.amount)}
+      </span>
+      {hasIncome ? (
+        <span className="libertad-number text-right text-stone-500">
+          {segment.percentOfIncome !== undefined
+            ? `${fixedPercentFormatter.format(segment.percentOfIncome)}%`
+            : ""}
+        </span>
+      ) : null}
     </li>
-  );
-}
-
-function SummaryValue({ label, value }: { label: string; value: number }) {
-  return (
-    <div>
-      <p className="text-xs font-medium text-stone-500">{label}</p>
-      <p className="libertad-number mt-1 text-sm font-semibold text-stone-950">
-        {currencyFormatter.format(value)}
-      </p>
-    </div>
   );
 }

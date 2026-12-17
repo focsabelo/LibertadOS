@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+* En **Revisión → Mes**, **«Gastos variables»** en **Distribución del ingreso** y en **Ver detalle del cálculo** ahora enlaza directamente a **Notas** (`#notas`), igual que **«Gastos fijos»** enlaza a **Configuración → Gastos fijos**.
+
+* Se rediseña el resumen de **Revisión → Mes** en lenguaje directo para que la cuenta del mes cierre a simple vista: reemplaza la grilla 2×2 por un balance en 3 pasos (**Ingresos** con su origen en Notas o Configuración, **Gastos del mes** sumando gastos en Notas, fijos activos sin anotar y cuotas de deuda con su desglose visible, y **Disponible del mes** antes de invertir), seguido por una franja conectada que muestra **Inversión realizada** y el **Resto sin invertir** (o disponible libre). Se unifica el término **Disponible del mes** en Inicio, en la barra **Distribución del ingreso** y en **Ver detalle del cálculo**, eliminando las etiquetas «Gastos previstos y realizados» y «Margen proyectado».
+
+* Se elimina la subsección **Política → Aumentos** (los enlaces previos `#aumentos` y `#politica-aumentos` redirigen a **Política → Reglas**), manteniendo `Reglas` y `Distribución` en **Política**, la regla escrita `Aumentos 70/20/10` en `Reglas` y la sugerencia de reparto 70/20/10 en **Notas**.
+
+* Se agrega la subsección **Política → Distribución** (`#politica-distribucion`, en Avanzado) para definir porcentajes objetivo de reparto del ingreso mensual (por ejemplo, inversiones, aportes familiares, disfrute o gastos base), guardados automáticamente en Supabase (`investment_rules`) sin modificar cálculos, gastos ni patrimonio. Cuando hay destinos cargados, **Revisión → Mes** muestra el bloque **Reparto objetivo** con los importes equivalentes sobre el ingreso del mes y, para los destinos marcados como «Es inversión», la comparación contra la inversión real del mes.
+
+* Se compacta el Dashboard (Inicio) para facilitar la lectura de un vistazo en escritorio: menor padding, tipografía y espaciado entre bloques, filas compactas para los últimos 3 movimientos, eliminación del desplegable «Ver cálculo del margen» (el detalle sigue en Revisión → Mes), cambio de título «Próximos hitos financieros» a «Metas de ahorro», y formato uniforme con dos decimales y código de moneda explícito (`USD` / `UYU`) en todos los importes del inicio y del listado de movimientos.
+
+* Se elimina Margen como sección independiente de la navegación principal (los enlaces previos `#margen` y `#revision-margen` redirigen a Revisión → Mes) y se rediseña Revisión → Mes con una grilla 2×2 neutra (`Ingresos`, `Gastos previstos y realizados`, `Margen proyectado` antes de invertir —con `Resto sin invertir` cuando ya hay inversión en el mes— e `Inversión realizada`), `Distribución del ingreso` con barra apilada y filas alineadas en USD y porcentaje (con enlace directo a Gastos fijos), `Clasificación de gastos` con barra de esenciales y no esenciales, alertas solo ante desviaciones relevantes (déficit, egresos sin ingreso o presión de deuda desde 20%) y dos desplegables al pie (`Ver detalle del cálculo` y `Evolución y comparación histórica`, visible también cuando hay historial previo). Se quitan los indicadores duplicados, los estados genéricos, las recomendaciones repetitivas y el gráfico redundante de puente, dejando los saldos de efectivo y banco únicamente en Patrimonio.
+
+* Se elimina la subsección Semana de Revisión (los enlaces previos `#semana` y `#revision-semana` redirigen a Revisión → Mes) sin borrar los registros históricos guardados en Supabase.
+
+* En Revisión → Mes, Compras grandes y Compras con impulso dejan de mostrarse como indicadores permanentes en la fila secundaria y pasan a un bloque integrado de Análisis de gastos que solo aparece cuando hay al menos una compra de ese tipo en el mes.
+
 * Notas permite confirmar ingresos reales de sueldo o salario, y Revisión y los nuevos borradores de Cierre pasan a usar los ingresos confirmados en Notas cuando existen (dejando el sueldo de Configuración solo como respaldo opcional) para evitar duplicaciones con Margen mensual. Además, Margen mensual explica que mide el resto del mes antes de invertir, incluye gastos con `monthlyMarginImpact` sin omitirlos y unifica su color entre Inicio y Margen (verde positivo, rojo negativo, neutro en cero).
 
 * El próximo hito financiero ahora se puede editar directamente desde Inicio (nombre, base de cálculo, objetivo y valor actual en hitos manuales o de propiedades, con opción de restaurar el predeterminado), guardado en tu configuración de Supabase y sincronizado con Roadmap.

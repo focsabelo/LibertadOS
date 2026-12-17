@@ -33,6 +33,11 @@ import {
   type FixedMonthlyExpenseDraft,
 } from "./fixed-monthly-expenses";
 import { toLocalDateKey } from "./local-date";
+import {
+  INCOME_DISTRIBUTION_RULE_SCOPE,
+  normalizeIncomeDistribution,
+  type IncomeDistributionBucket,
+} from "./income-distribution";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -86,6 +91,7 @@ export type DashboardData = {
   wealthAssets: WealthAsset[];
   ownedBusinesses: OwnedBusiness[];
   roadmapMilestones?: WealthMilestone[];
+  incomeDistribution: IncomeDistributionBucket[];
   portfolioSettings: TargetPortfolioSettings;
   botOperaInvestment: BotOpera24hsInvestment;
   weeklyExecutionReviews: WeeklyExecutionReview[];
@@ -115,6 +121,7 @@ export function createDefaultDashboardData(): DashboardData {
     wealthAssets: [],
     ownedBusinesses: [],
     roadmapMilestones: undefined,
+    incomeDistribution: [],
     portfolioSettings: DEFAULT_TARGET_PORTFOLIO_SETTINGS,
     botOperaInvestment: DEFAULT_BOT_OPERA24HS_INVESTMENT,
     weeklyExecutionReviews: [],
@@ -179,6 +186,9 @@ export function normalizeDashboardData(rows: {
   const botRule = rules.find(
     (rule) => rule.scope === "bot_opera24hs_reinvestment",
   );
+  const incomeDistributionRule = rules.find(
+    (rule) => rule.scope === INCOME_DISTRIBUTION_RULE_SCOPE,
+  );
   const policyFromRule = asRecord(investmentPolicyRule?.data);
   const botRuleData = asRecord(botRule?.data);
   const bot = rows.bot ?? {};
@@ -211,6 +221,7 @@ export function normalizeDashboardData(rows: {
         : legacyManualWealthAssets,
     ownedBusinesses: normalizedOwnedBusinesses,
     roadmapMilestones: normalizedRoadmapMilestones,
+    incomeDistribution: normalizeIncomeDistribution(incomeDistributionRule?.data),
     portfolioSettings: normalizeTargetPortfolioSettings({
       targets: migrateLegacyUnequalEtfTargets(rows.portfolio?.targets),
       manualAmounts: rows.portfolio
@@ -482,6 +493,16 @@ export async function saveWeeklyExecutionReview(
   if (error) {
     throw normalizeSupabasePersistenceError(error);
   }
+}
+
+export async function saveIncomeDistribution(
+  supabase: SupabaseClient,
+  userId: string,
+  buckets: IncomeDistributionBucket[],
+) {
+  await saveInvestmentRule(supabase, userId, INCOME_DISTRIBUTION_RULE_SCOPE, {
+    items: normalizeIncomeDistribution(buckets),
+  });
 }
 
 export async function saveInvestmentRule(

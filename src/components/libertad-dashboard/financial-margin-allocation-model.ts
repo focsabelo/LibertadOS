@@ -57,7 +57,7 @@ export function buildFinancialMarginAllocationModel(
     },
     {
       kind: "debt" as const,
-      label: "Deuda mensual",
+      label: "Cuotas de deuda",
       amount: normalizedAmount(analysis.debtMonthlyPayments),
     },
   ];
@@ -85,7 +85,7 @@ export function buildFinancialMarginAllocationModel(
       ? [
           {
             kind: "margin" as const,
-            label: "Margen libre",
+            label: "Disponible del mes",
             amount: positiveMargin,
           },
         ]

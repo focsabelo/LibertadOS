@@ -4,22 +4,42 @@ export function FreedomProgressSummary({
   freedomNumber,
   freedomProgressPercent,
   investedCapital,
+  compact = false,
+  formatAmount = (amount) => currencyFormatter.format(amount),
 }: {
   freedomNumber: number;
   freedomProgressPercent: number;
   investedCapital: number;
+  compact?: boolean;
+  formatAmount?: (amount: number) => string;
 }) {
   return (
     <div className="min-w-0">
       <dl>
-        <dt className="text-sm font-medium text-stone-700">Progreso hacia la libertad</dt>
-        <dd className="libertad-number mt-1 text-2xl font-semibold text-emerald-800">
+        <dt
+          className={
+            compact
+              ? "text-xs font-medium text-stone-600"
+              : "text-sm font-medium text-stone-700"
+          }
+        >
+          Progreso hacia la libertad
+        </dt>
+        <dd
+          className={`libertad-number font-semibold text-emerald-800 ${
+            compact ? "mt-0.5 text-xl leading-tight sm:text-2xl" : "mt-1 text-2xl"
+          }`}
+        >
           {formatGoalProgress(freedomProgressPercent, freedomNumber)}
         </dd>
       </dl>
-      <p className="libertad-number mt-2 break-words text-sm leading-5 text-stone-600">
+      <p
+        className={`libertad-number break-words text-stone-600 ${
+          compact ? "mt-1 text-xs leading-4" : "mt-2 text-sm leading-5"
+        }`}
+      >
         {freedomNumber > 0
-          ? `${currencyFormatter.format(investedCapital)} de ${currencyFormatter.format(freedomNumber)} en capital invertido y productivo`
+          ? `${formatAmount(investedCapital)} de ${formatAmount(freedomNumber)} en capital invertido y productivo`
           : "Falta el gasto mensual deseado para calcular la meta."}
       </p>
     </div>

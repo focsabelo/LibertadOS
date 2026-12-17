@@ -57,8 +57,12 @@ assert(
   "outflows and positive margin should fill the operating income scale",
 );
 assert(
-  positive.segments.find((segment) => segment.kind === "margin")?.amount === 300,
-  "positive margin should be represented as its own segment",
+  positive.segments.find((segment) => segment.kind === "debt")?.label ===
+    "Cuotas de deuda" &&
+    positive.segments.find((segment) => segment.kind === "margin")?.amount === 300 &&
+    positive.segments.find((segment) => segment.kind === "margin")?.label ===
+      "Disponible del mes",
+  "positive margin should be represented as its own Disponible del mes segment alongside Cuotas de deuda",
 );
 
 const deficit = buildFinancialMarginAllocationModel(

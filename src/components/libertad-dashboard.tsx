@@ -41,12 +41,9 @@ import {
 import {
   analyzeBotOpera24hs,
   analyzeFinancialMargin,
-  analyzeIncomeIncrease,
-  analyzeLifestyleInflation,
   analyzeMonthlyReview,
   analyzeOwnedBusinesses,
   analyzeTargetPortfolio,
-  analyzeWeeklyExecution,
   analyzeWealthAssets,
   analyzeWealthRoadmap,
   annualSpend,
@@ -58,7 +55,6 @@ import {
   createWealthAsset,
   DEFAULT_BOT_OPERA24HS_INVESTMENT,
   DEFAULT_FREEDOM_INPUTS,
-  DEFAULT_INCOME_INCREASE_RULE_SETTINGS,
   DEFAULT_TARGET_PORTFOLIO_SETTINGS,
   DEFAULT_WEALTH_MILESTONES,
   freedomNumber,
@@ -72,7 +68,6 @@ import {
   upsertPartialWithdrawalPolicyRule,
   type BotOpera24hsInvestment,
   type FreedomInputs,
-  type IncomeIncreaseRuleSettings,
   type InvestmentPolicyCustomRule,
   type InvestmentPolicyRuleKey,
   type InvestmentPolicySettings,
@@ -83,8 +78,6 @@ import {
   type WealthAsset,
   type WealthMilestone,
   type WealthMilestoneDraft,
-  type WeeklyExecutionItemId,
-  type WeeklyExecutionReview,
 } from "@/lib/finance";
 import {
   getSupabaseClient,
@@ -109,18 +102,21 @@ import {
   loadDashboardData,
   loadFixedMonthlyExpenses,
   saveDashboardSettings,
-  saveWeeklyExecutionReview,
   updateFixedMonthlyExpense,
 } from "@/lib/supabase-persistence";
 import { fetchDailyUsdQuote } from "@/lib/daily-usd-quote";
 import {
+  createDefaultIncomeDistributionExample,
+  createIncomeDistributionBucket,
+  type IncomeDistributionBucket,
+} from "@/lib/income-distribution";
+import {
   ApplePaySettingsPanel,
   FinancialTrajectoriesPanel,
-  FinancialMarginPanel,
   FinancialNotesModule,
   FireLeversPanel,
   FixedMonthlyExpensesPanel,
-  IncomeIncreasePanel,
+  IncomeDistributionPanel,
   InvestmentPolicyPanel,
   LifeSectionPanel,
   MonthlyFinancialClosurePanel,
@@ -132,13 +128,12 @@ import {
   TargetPortfolioPanel,
   WealthAssetsPanel,
   WealthRoadmapPanel,
-  WeeklyExecutionPanel,
 } from "@/components/libertad-dashboard/lazy-sections";
 
-const POLICY_SUBSECTION_IDS = ["reglas", "aumentos"] as const;
+const POLICY_SUBSECTION_IDS = ["reglas", "distribucion"] as const;
 const POLICY_SUBSECTIONS = [
   { id: "reglas", label: "Reglas" },
-  { id: "aumentos", label: "Aumentos" },
+  { id: "distribucion", label: "Distribución" },
 ] as const;
 
 const INVESTMENT_SUBSECTION_IDS = ["objetivo", "bolsa"] as const;
@@ -160,12 +155,11 @@ const FREEDOM_SUBSECTIONS = [
   { id: "palancas", label: "Palancas" },
 ] as const;
 
-const REVIEW_SUBSECTION_IDS = ["mes", "movimientos", "cierre", "semana"] as const;
+const REVIEW_SUBSECTION_IDS = ["mes", "movimientos", "cierre"] as const;
 const REVIEW_SUBSECTIONS = [
   { id: "mes", label: "Mes" },
   { id: "movimientos", label: "Movimientos" },
   { id: "cierre", label: "Cierre" },
-  { id: "semana", label: "Semana" },
 ] as const;
 
 const SETTINGS_SUBSECTION_IDS = [
@@ -234,20 +228,16 @@ export function LibertadDashboard() {
     useState<TargetPortfolioSettings>(DEFAULT_TARGET_PORTFOLIO_SETTINGS);
   const [botOperaInvestment, setBotOperaInvestment] =
     useState<BotOpera24hsInvestment>(DEFAULT_BOT_OPERA24HS_INVESTMENT);
-  const [weeklyExecutionReviews, setWeeklyExecutionReviews] = useState<
-    WeeklyExecutionReview[]
-  >([]);
   const [wealthAssets, setWealthAssets] = useState<WealthAsset[]>([]);
   const [ownedBusinesses, setOwnedBusinesses] = useState<OwnedBusiness[]>([]);
   const [roadmapMilestones, setRoadmapMilestones] = useState<
     WealthMilestone[] | undefined
   >(undefined);
+  const [incomeDistribution, setIncomeDistribution] = useState<
+    IncomeDistributionBucket[]
+  >([]);
   const [roadmapSimulatedContribution, setRoadmapSimulatedContribution] =
     useState(0);
-  const [incomeIncreaseRule, setIncomeIncreaseRule] =
-    useState<IncomeIncreaseRuleSettings>(
-      DEFAULT_INCOME_INCREASE_RULE_SETTINGS,
-    );
   const [allConfirmedTransactions, setConfirmedTransactions] = useState<
     ConfirmedFinancialTransaction[]
   >([]);
@@ -355,6 +345,7 @@ export function LibertadDashboard() {
       roadmapMilestones,
       roadmapSimulatedContribution,
       onboardingSeen,
+      incomeDistribution,
       portfolioSettings,
       botOperaInvestment,
     });
@@ -470,10 +461,10 @@ export function LibertadDashboard() {
       setMonthlyClosures([]);
       setMonthlyClosureStatus("idle");
       setMonthlyClosureError("");
-      setWeeklyExecutionReviews([]);
       setWealthAssets([]);
       setOwnedBusinesses([]);
       setRoadmapMilestones(undefined);
+      setIncomeDistribution([]);
       setFixedExpenseDraftText("");
       setEditingFixedExpenseId("");
       setFixedExpenseStatus("idle");
@@ -495,10 +486,10 @@ export function LibertadDashboard() {
         setMonthlyClosures([]);
         setMonthlyClosureStatus("idle");
         setMonthlyClosureError("");
-        setWeeklyExecutionReviews([]);
         setWealthAssets([]);
         setOwnedBusinesses([]);
         setRoadmapMilestones(undefined);
+        setIncomeDistribution([]);
       });
       return;
     }
@@ -525,10 +516,10 @@ export function LibertadDashboard() {
         setInputs(dashboardData.inputs);
         setPortfolioSettings(dashboardData.portfolioSettings);
         setBotOperaInvestment(dashboardData.botOperaInvestment);
-        setWeeklyExecutionReviews(dashboardData.weeklyExecutionReviews);
         setWealthAssets(dashboardData.wealthAssets);
         setOwnedBusinesses(dashboardData.ownedBusinesses);
         setRoadmapMilestones(dashboardData.roadmapMilestones);
+        setIncomeDistribution(dashboardData.incomeDistribution);
         setRoadmapSimulatedContribution(
           dashboardData.roadmapSimulatedContribution,
         );
@@ -585,19 +576,6 @@ export function LibertadDashboard() {
       hasUyuFixedExpense,
       uyuPerUsdRate,
     ],
-  );
-  const lifestyleInflation = useMemo(
-    () => analyzeLifestyleInflation(confirmedTransactions),
-    [confirmedTransactions],
-  );
-  const incomeIncreaseAnalysis = useMemo(
-    () =>
-      analyzeIncomeIncrease({
-        lifestyle: lifestyleInflation,
-        settings: incomeIncreaseRule,
-        monthlyContribution: inputs.monthlyContribution,
-      }),
-    [incomeIncreaseRule, inputs.monthlyContribution, lifestyleInflation],
   );
   const financialMargin = useMemo(
     () =>
@@ -656,21 +634,6 @@ export function LibertadDashboard() {
     () => analyzeOwnedBusinesses(ownedBusinesses),
     [ownedBusinesses],
   );
-  const weeklyExecution = useMemo(() => {
-    const currentWeek = analyzeWeeklyExecution({
-      transactions: confirmedTransactions,
-      today: new Date(),
-    }).weekKey;
-    const review = weeklyExecutionReviews.find(
-      (item) => item.weekKey === currentWeek,
-    );
-
-    return analyzeWeeklyExecution({
-      transactions: confirmedTransactions,
-      review,
-      today: new Date(),
-    });
-  }, [confirmedTransactions, weeklyExecutionReviews]);
 
   const effectiveInputs = useMemo(
     () =>
@@ -800,16 +763,51 @@ export function LibertadDashboard() {
     }));
   }
 
-  function updateIncomeIncreaseRule(
-    key: keyof IncomeIncreaseRuleSettings,
-    value: string,
-  ) {
-    const parsedValue = Number(value);
-
-    setIncomeIncreaseRule((current) => ({
+  function addIncomeDistributionBucket() {
+    setIncomeDistribution((current) => [
       ...current,
-      [key]: Number.isFinite(parsedValue) ? Math.max(0, parsedValue) : 0,
-    }));
+      createIncomeDistributionBucket(),
+    ]);
+  }
+
+  function applyIncomeDistributionExample() {
+    setIncomeDistribution(createDefaultIncomeDistributionExample());
+  }
+
+  function updateIncomeDistributionBucket(
+    id: string,
+    key: "label" | "percent" | "isInvestment",
+    value: string | boolean,
+  ) {
+    setIncomeDistribution((current) =>
+      current.map((bucket) => {
+        if (bucket.id !== id) {
+          return bucket;
+        }
+
+        if (key === "percent") {
+          const parsed = Number(value);
+          return {
+            ...bucket,
+            percent: Number.isFinite(parsed)
+              ? Math.min(100, Math.max(0, parsed))
+              : 0,
+          };
+        }
+
+        if (key === "isInvestment") {
+          return { ...bucket, isInvestment: Boolean(value) };
+        }
+
+        return { ...bucket, label: String(value) };
+      }),
+    );
+  }
+
+  function removeIncomeDistributionBucket(id: string) {
+    setIncomeDistribution((current) =>
+      current.filter((bucket) => bucket.id !== id),
+    );
   }
 
   function updatePortfolioTarget(assetClass: PortfolioAssetClass, value: string) {
@@ -1417,43 +1415,6 @@ export function LibertadDashboard() {
     }
   }
 
-  async function toggleWeeklyExecutionItem(itemId: WeeklyExecutionItemId) {
-    if (!supabase || !userId) {
-      return;
-    }
-
-    const previousReviews = weeklyExecutionReviews;
-    const existingReview = weeklyExecutionReviews.find(
-      (review) => review.weekKey === weeklyExecution.weekKey,
-    ) ?? {
-      weekKey: weeklyExecution.weekKey,
-      completedItemIds: [],
-    };
-    const isCompleted = existingReview.completedItemIds.includes(itemId);
-    const nextReview: WeeklyExecutionReview = {
-      weekKey: weeklyExecution.weekKey,
-      completedItemIds: isCompleted
-        ? existingReview.completedItemIds.filter((id) => id !== itemId)
-        : [...existingReview.completedItemIds, itemId],
-    };
-
-    setWeeklyExecutionReviews((current) => [
-      nextReview,
-      ...current.filter((review) => review.weekKey !== nextReview.weekKey),
-    ]);
-    setSaveStatus("saving");
-    setSaveError("");
-
-    try {
-      await saveWeeklyExecutionReview(supabase, userId, nextReview);
-      setSaveStatus("saved");
-    } catch (error) {
-      setWeeklyExecutionReviews(previousReviews);
-      setSaveStatus("error");
-      setSaveError((error as Error).message);
-    }
-  }
-
   function replaceMonthlyClosure(nextClosure: MonthlyFinancialClosure) {
     setMonthlyClosures((current) =>
       [
@@ -1552,7 +1513,6 @@ export function LibertadDashboard() {
     await supabase.auth.signOut();
     setSession(null);
     setConfirmedTransactions([]);
-    setWeeklyExecutionReviews([]);
   }
 
   if (supabaseConfigError) {
@@ -1595,7 +1555,7 @@ export function LibertadDashboard() {
       id="dashboard"
       className="min-h-screen overflow-x-hidden bg-[var(--background)] text-stone-950"
     >
-      <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-4 sm:px-8 sm:py-6 lg:px-10">
+      <div className="mx-auto flex max-w-7xl flex-col gap-3.5 px-4 py-3 sm:px-8 sm:py-4 lg:px-10">
         <header className="relative max-w-[calc(100vw-2rem)] rounded-lg border border-stone-900 bg-stone-950 px-4 py-2.5 text-white shadow-sm sm:max-w-none sm:px-5">
           <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-5">
             <div className="flex min-w-0 items-center gap-3">
@@ -1862,14 +1822,19 @@ export function LibertadDashboard() {
                     onRuleRemove={removeInvestmentPolicyRule}
                     onRuleTitleChange={updateInvestmentPolicyRuleTitle}
                   />
-                ) : (
-                  <IncomeIncreasePanel
-                    analysis={incomeIncreaseAnalysis}
-                    settings={incomeIncreaseRule}
-                    onOpenNotes={() => selectSection("notas")}
-                    onSettingsChange={updateIncomeIncreaseRule}
+                ) : null}
+                {policySubsection === "distribucion" ? (
+                  <IncomeDistributionPanel
+                    actualInvestment={monthlyReview.investmentAmount}
+                    buckets={incomeDistribution}
+                    incomeSource={financialMargin.marginIncomeSource}
+                    monthlyIncome={monthlyReview.monthlyIncome}
+                    onAdd={addIncomeDistributionBucket}
+                    onApplyExample={applyIncomeDistributionExample}
+                    onChange={updateIncomeDistributionBucket}
+                    onRemove={removeIncomeDistributionBucket}
                   />
-                )}
+                ) : null}
               </div>
             </section>
           ) : null}
@@ -2022,7 +1987,10 @@ export function LibertadDashboard() {
                 <div id="revision-mes-view">
                   <MonthlyReviewPanel
                     analysis={monthlyReview}
+                    incomeDistribution={incomeDistribution}
+                    margin={financialMargin}
                     transactions={confirmedTransactions}
+                    onNavigate={handleOverviewLink}
                   />
                 </div>
               ) : null}
@@ -2062,20 +2030,7 @@ export function LibertadDashboard() {
                   />
                 </div>
               ) : null}
-              {reviewSubsection === "semana" ? (
-                <div id="revision-semana-view">
-                  <WeeklyExecutionPanel
-                    analysis={weeklyExecution}
-                    onOpenNotes={() => selectSection("notas")}
-                    onToggleItem={toggleWeeklyExecutionItem}
-                  />
-                </div>
-              ) : null}
             </section>
-          ) : null}
-
-          {activeSection === "margen" ? (
-            <FinancialMarginPanel analysis={financialMargin} />
           ) : null}
 
           {activeSection === "configuracion" ? (

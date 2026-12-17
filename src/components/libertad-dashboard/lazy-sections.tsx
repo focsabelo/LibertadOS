@@ -38,9 +38,9 @@ export const InvestmentPolicyPanel = dynamic(() =>
   ),
   { loading: SectionLoading },
 );
-export const IncomeIncreasePanel = dynamic(() =>
-  import("@/components/libertad-dashboard/income-increase-panel").then(
-    (module) => module.IncomeIncreasePanel,
+export const IncomeDistributionPanel = dynamic(() =>
+  import("@/components/libertad-dashboard/income-distribution-panel").then(
+    (module) => module.IncomeDistributionPanel,
   ),
   { loading: SectionLoading },
 );
@@ -71,18 +71,6 @@ export const MonthlyReviewPanel = dynamic(() =>
 export const MonthlyFinancialClosurePanel = dynamic(() =>
   import("@/components/libertad-dashboard/monthly-financial-closure-panel").then(
     (module) => module.MonthlyFinancialClosurePanel,
-  ),
-  { loading: SectionLoading },
-);
-export const WeeklyExecutionPanel = dynamic(() =>
-  import("@/components/libertad-dashboard/weekly-roadmap-panel").then(
-    (module) => module.WeeklyExecutionPanel,
-  ),
-  { loading: SectionLoading },
-);
-export const FinancialMarginPanel = dynamic(() =>
-  import("@/components/libertad-dashboard/financial-health-panels").then(
-    (module) => module.FinancialMarginPanel,
   ),
   { loading: SectionLoading },
 );

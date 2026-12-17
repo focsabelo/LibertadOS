@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ConfirmedMovementsPanel } from "../src/components/libertad-dashboard/confirmed-movements";
 import { DashboardOverview } from "../src/components/libertad-dashboard/dashboard-overview";
+import { MarginBreakdown } from "../src/components/libertad-dashboard/margin-breakdown";
 import {
   UpcomingMilestoneEditor,
   validateMilestoneFormValues,
@@ -217,8 +218,45 @@ assert(
 );
 
 assert(
-  !secondaryModuleIds.includes("semana") && !secondaryModuleLabels.includes("Semana"),
-  "advanced navigation should keep weekly execution inside Revision",
+  !moduleIds.includes("semana") &&
+    !moduleLabels.includes("Semana") &&
+    !dashboardSource.includes("WeeklyExecutionPanel") &&
+    !dashboardSource.includes('id: "semana"') &&
+    !dashboardSource.includes('reviewSubsection === "semana"') &&
+    !dashboardSource.includes("revision-semana-view") &&
+    !lazySectionsSource.includes("WeeklyExecutionPanel"),
+  "navigation and Revision should not expose or render the removed Semana section",
+);
+
+assert(
+  !moduleIds.includes("margen") &&
+    !moduleLabels.includes("Margen") &&
+    !dashboardSource.includes("FinancialMarginPanel") &&
+    !dashboardSource.includes('activeSection === "margen"') &&
+    !lazySectionsSource.includes("FinancialMarginPanel") &&
+    !financialHealthPanelsSource.includes("FinancialMarginPanel"),
+  "navigation and dashboard should not expose or render the removed Margen section",
+);
+
+assert(
+  !dashboardSource.includes("IncomeIncreasePanel") &&
+    !dashboardSource.includes('id: "aumentos"') &&
+    !dashboardSource.includes('policySubsection === "aumentos"') &&
+    !lazySectionsSource.includes("IncomeIncreasePanel") &&
+    !existsSync("src/components/libertad-dashboard/income-increase-panel.tsx"),
+  "Politica should not expose or render the removed Aumentos subsection",
+);
+
+const revisionMesView =
+  dashboardSource
+    .split('id="revision-mes-view"')[1]
+    ?.split("</div>")[0] ?? "";
+assert(
+  revisionMesView.includes("<MonthlyReviewPanel") &&
+    revisionMesView.includes("margin={financialMargin}") &&
+    revisionMesView.includes("onNavigate={handleOverviewLink}") &&
+    dashboardSource.includes('const REVIEW_SUBSECTION_IDS = ["mes", "movimientos", "cierre"] as const;'),
+  "Revision -> Mes should integrate margin without adding new subsections",
 );
 
 assert(
@@ -239,18 +277,22 @@ assert(
     !overviewMarkup.includes("Número de libertad financiera"),
   "dashboard should prioritize current wealth without a next-steps sidebar",
 );
+const normalizedOverviewMarkup = overviewMarkup.replaceAll("\u00a0", " ");
 assert(
-  overviewMarkup.includes("diciembre de 2026") &&
-    overviewMarkup.includes("Lo que te queda del mes antes de invertir") &&
-    overviewMarkup.includes("Con el ingreso base de Configuración") &&
-    overviewMarkup.includes("1.000.000") &&
-    overviewMarkup.includes("20%") &&
-    !overviewMarkup.includes("Progreso patrimonial") &&
-    overviewMarkup.includes("Progreso hacia la libertad"),
-  "overview should show the monthly margin, net worth amount and one freedom percentage",
+  normalizedOverviewMarkup.includes("Disponible del mes") &&
+    normalizedOverviewMarkup.includes("diciembre de 2026") &&
+    normalizedOverviewMarkup.includes("Lo que te queda del mes antes de invertir") &&
+    normalizedOverviewMarkup.includes("Con el ingreso base de Configuración") &&
+    normalizedOverviewMarkup.includes("USD 1.000.000,00") &&
+    normalizedOverviewMarkup.includes("USD 180.000,00") &&
+    !normalizedOverviewMarkup.includes("Efectivo disponible") &&
+    normalizedOverviewMarkup.includes("USD 180.000,00 de USD 900.000,00") &&
+    normalizedOverviewMarkup.includes("20%") &&
+    !normalizedOverviewMarkup.includes("Progreso patrimonial") &&
+    normalizedOverviewMarkup.includes("Progreso hacia la libertad"),
+  "overview should show exact two-decimal USD amounts, monthly margin, and one freedom percentage without a daily cash balance row",
 );
 
-const normalizedOverviewMarkup = overviewMarkup.replaceAll("\u00a0", " ");
 const upcomingMilestonesSource = readFileSync(
   "src/components/libertad-dashboard/upcoming-milestones.tsx",
   "utf8",
@@ -265,18 +307,19 @@ assert(
   "upcoming dashboard milestones must not eagerly pull the lazy Roadmap panel",
 );
 assert(
-  normalizedOverviewMarkup.includes("Próximos hitos financieros") &&
+  normalizedOverviewMarkup.includes("Metas de ahorro") &&
+    !normalizedOverviewMarkup.includes("Próximos hitos financieros") &&
     normalizedOverviewMarkup.includes("Bot 10K") &&
     normalizedOverviewMarkup.includes("33,3%") &&
     normalizedOverviewMarkup.includes('role="progressbar"') &&
     normalizedOverviewMarkup.includes('aria-valuenow="33.3"') &&
-    normalizedOverviewMarkup.includes("US$ 4.000 / US$ 12.000") &&
+    normalizedOverviewMarkup.includes("USD 4.000,00 / USD 12.000,00") &&
     !normalizedOverviewMarkup.includes("Etapa 1") &&
     !normalizedOverviewMarkup.includes("Faltan US$") &&
     !normalizedOverviewMarkup.includes("Bot 50K") &&
-    normalizedOverviewMarkup.indexOf("Próximos hitos financieros") <
+    normalizedOverviewMarkup.indexOf("Metas de ahorro") <
       normalizedOverviewMarkup.indexOf("Últimos movimientos"),
-  "overview should render a minimal next-milestone bar with title, percent, and current / target before recent movements",
+  "overview should render a compact Metas de ahorro bar with exact USD current / target before recent movements",
 );
 
 const advancedRoadmapMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
@@ -292,7 +335,7 @@ const advancedRoadmapMarkup = renderToStaticMarkup(createElement(DashboardOvervi
 assert(
   !advancedRoadmapMarkup.includes("Bot 10K") &&
     advancedRoadmapMarkup.includes("Bot 50K") &&
-    advancedRoadmapMarkup.includes("US$ 12.000 / US$ 50.000") &&
+    advancedRoadmapMarkup.includes("USD 12.000,00 / USD 50.000,00") &&
     !advancedRoadmapMarkup.includes("Primera casa Section 8"),
   "overview should skip reached milestones and show only the next one",
 );
@@ -480,7 +523,7 @@ assert(
   emptyMarkup.includes('href="#configuracion-datos"') &&
     emptyMarkup.includes('href="#notas"') &&
     !emptyMarkup.includes("Progreso hacia la libertad") &&
-    !emptyMarkup.includes("Próximos hitos financieros"),
+    !emptyMarkup.includes("Metas de ahorro") && !emptyMarkup.includes("Próximos hitos financieros"),
   "new accounts should see setup and Notes without placeholder metrics",
 );
 
@@ -499,26 +542,36 @@ const deficitMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
   ...overviewProps,
   margin: deficitMargin,
 })).replaceAll("\u00a0", " ");
+const deficitBreakdownMarkup = renderToStaticMarkup(createElement(MarginBreakdown, {
+  analysis: deficitMargin,
+})).replaceAll("\u00a0", " ");
 assert(
-  deficitMarkup.includes("<summary") &&
-    deficitMarkup.includes("Ver cálculo del margen") &&
-    deficitMarkup.includes("Ingresos de Notas") &&
-    deficitMarkup.includes('href="#configuracion-gastos"') &&
-    deficitMarkup.includes(">Gastos fijos</a>") &&
-    deficitMarkup.includes("+US$ 200") &&
-    deficitMarkup.includes("-US$ 254,75") &&
-    deficitMarkup.includes("-US$ 27,25") &&
-    deficitMarkup.includes("Cuotas de deuda") &&
-    deficitMarkup.includes("Margen disponible") &&
-    deficitMarkup.includes("-US$ 24") &&
-    deficitMarkup.includes("-US$ 106") &&
-    deficitMarkup.includes("usa como referencia por separado") &&
-    /text-red-800[^>]*>-US\$ 106<\/p>/.test(deficitMarkup),
-  "the detailed calculation should show each signed amount, the margin, the fixed-expenses link, and the excluded salary separately",
+  !deficitMarkup.includes("Ver cálculo del margen") &&
+    !deficitMarkup.includes("<details") &&
+    deficitMarkup.includes('href="#revision-mes"') &&
+    /text-red-800[^>]*>-USD 106,00<\/p>/.test(deficitMarkup),
+  "dashboard overview should omit the inline margin breakdown disclosure and render negative margin with exact USD code in red",
 );
 assert(
-  /text-emerald-800[^>]*>US\$ 1\.000<\/p>/.test(normalizedOverviewMarkup),
-  "positive monthly margin on the dashboard should render in emerald",
+  deficitBreakdownMarkup.includes("Ingresos de Notas") &&
+    deficitBreakdownMarkup.includes('href="#configuracion-gastos"') &&
+    deficitBreakdownMarkup.includes(">Gastos fijos</a>") &&
+    deficitBreakdownMarkup.includes('href="#notas"') &&
+    deficitBreakdownMarkup.includes(">Gastos variables</a>") &&
+    deficitBreakdownMarkup.includes("+US$ 200") &&
+    deficitBreakdownMarkup.includes("-US$ 254,75") &&
+    deficitBreakdownMarkup.includes("-US$ 27,25") &&
+    deficitBreakdownMarkup.includes("Cuotas de deuda") &&
+    deficitBreakdownMarkup.includes("Disponible del mes") &&
+    !deficitBreakdownMarkup.includes("Margen mensual proyectado") &&
+    deficitBreakdownMarkup.includes("-US$ 24") &&
+    deficitBreakdownMarkup.includes("-US$ 106") &&
+    deficitBreakdownMarkup.includes("usa como referencia por separado"),
+  "the shared MarginBreakdown component should show each signed amount, the margin, the fixed-expenses link, and the excluded salary separately",
+);
+assert(
+  /text-emerald-800[^>]*>USD 1\.000,00<\/p>/.test(normalizedOverviewMarkup),
+  "positive monthly margin on the dashboard should render in emerald with exact USD code",
 );
 const zeroMarginMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
   ...overviewProps,
@@ -530,21 +583,20 @@ const zeroMarginMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
   }),
 })).replaceAll("\u00a0", " ");
 assert(
-  /text-stone-950[^>]*>US\$ 0<\/p>/.test(zeroMarginMarkup),
-  "zero monthly margin on the dashboard should stay neutral",
+  /text-stone-950[^>]*>USD 0,00<\/p>/.test(zeroMarginMarkup),
+  "zero monthly margin on the dashboard should stay neutral with two decimals",
 );
-const expensesOnlyMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
-  ...overviewProps,
-  margin: analyzeFinancialMargin({
+const expensesOnlyBreakdownMarkup = renderToStaticMarkup(createElement(MarginBreakdown, {
+  analysis: analyzeFinancialMargin({
     today: new Date(2026, 11, 17),
     transactions: [],
     fixedExpenses: [{ name: "Servicios", currency: "USD", monthlyAmount: 106 }],
   }),
 })).replaceAll("\u00a0", " ");
 assert(
-  expensesOnlyMarkup.includes("Sin ingresos registrados") &&
-    expensesOnlyMarkup.includes("-US$ 106") &&
-    !expensesOnlyMarkup.includes("usa como referencia por separado"),
+  expensesOnlyBreakdownMarkup.includes("Sin ingresos registrados") &&
+    expensesOnlyBreakdownMarkup.includes("-US$ 106") &&
+    !expensesOnlyBreakdownMarkup.includes("usa como referencia por separado"),
   "the breakdown should account for expenses even without income",
 );
 
@@ -578,7 +630,7 @@ const activityMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
 }));
 assert(
   activityMarkup.includes('dateTime="2025-12-17"') &&
-    activityMarkup.includes("−") && activityMarkup.includes("12,5") &&
+    activityMarkup.replaceAll("\u00a0", " ").includes("−ARS 12,50") &&
     activityMarkup.indexOf('dateTime="2026-12-17"') < activityMarkup.indexOf('dateTime="2025-12-17"') &&
     activityMarkup.includes('href="#revision-movimientos"') &&
     activityMarkup.includes(">Ver todos</a>") &&
@@ -588,6 +640,19 @@ assert(
 assert(
   !overviewMarkup.includes('href="#revision-movimientos"'),
   "overview should omit the view-all movements link when there are no confirmed movements",
+);
+const multiCurrencyMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
+  ...overviewProps,
+  transactions: [
+    { ...movement, id: "uyu-tx", noteTitle: "Café", amount: 250, currency: "UYU", type: "gasto", date: "2026-12-16" },
+    { ...movement, id: "usd-tx", noteTitle: "Sueldo", amount: 45.5, currency: "USD", type: "ingreso", date: "2026-12-17" },
+  ],
+})).replaceAll("\u00a0", " ");
+assert(
+  multiCurrencyMarkup.includes("−UYU 250,00") &&
+    multiCurrencyMarkup.includes("+USD 45,50") &&
+    !multiCurrencyMarkup.includes("−$ 250"),
+  "dashboard movements should format two decimals and clearly distinguish UYU from USD using currency codes",
 );
 
 const fiveMovements: ConfirmedFinancialTransaction[] = [

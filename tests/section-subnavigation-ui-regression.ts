@@ -48,6 +48,12 @@ assert(
     hookSource.includes('window.addEventListener("popstate"') &&
     dashboardNavigationSource.includes(
       'aliasedSection.startsWith(`${module.id}-`)',
-    ),
-  "subsection URLs and browser history should remain navigable",
+    ) &&
+    dashboardNavigationSource.includes('semana: "revision"') &&
+    dashboardNavigationSource.includes('"revision-semana": "revision"') &&
+    dashboardNavigationSource.includes('margen: "revision"') &&
+    dashboardNavigationSource.includes('"revision-margen": "revision"') &&
+    dashboardNavigationSource.includes('aumentos: "politica"') &&
+    dashboardNavigationSource.includes('"politica-aumentos": "politica"'),
+  "subsection URLs and browser history should remain navigable and redirect removed Semana, Margen, and Aumentos links",
 );
