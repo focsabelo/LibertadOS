@@ -364,11 +364,6 @@ function buildSummaryDetailRows(
       summary.freedomNumber > 0 ? summary.freedomProgressPercent : "Sin calcular",
       summary.freedomNumber > 0 ? "%" : "",
     ),
-    summaryDetailRow(
-      "Progreso patrimonial",
-      summary.freedomNumber > 0 ? summary.netWorthProgressPercent : "Sin calcular",
-      summary.freedomNumber > 0 ? "%" : "",
-    ),
     summaryDetailRow("Nota del mes", closure.note || "Sin nota", ""),
   ];
 }

@@ -38,7 +38,6 @@ const closure: MonthlyFinancialClosure = {
     investedCapital: 12_000,
     freedomNumber: 300_000,
     freedomProgressPercent: 4,
-    netWorthProgressPercent: 6.67,
   },
   wealthSnapshot: [],
   portfolioSnapshot: [],
@@ -230,7 +229,7 @@ const summaryDetails = summary.detailRows as Array<
   Record<string, string | number | boolean>
 >;
 assertEqual(summaryDetails.find((row) => row.Métrica === "Progreso hacia la libertad")?.Valor, 4, "export invested progress");
-assertEqual(summaryDetails.find((row) => row.Métrica === "Progreso patrimonial")?.Valor, 6.67, "export net worth progress");
+assertEqual(summaryDetails.some((row) => row.Métrica === "Progreso patrimonial"), false, "omit patrimonial progress from Excel");
 assertEqual(
   summaryDetails.find((row) => row.Métrica === "Ingreso base")?.Valor,
   2_000,

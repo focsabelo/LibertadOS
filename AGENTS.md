@@ -70,7 +70,7 @@ Use `PRODUCT.md` as the product source of truth when product intent, scope, or t
 - Freedom number = monthly spend x 12 x 25.
 - Annual spend = monthly spend x 12.
 - Freedom progress = effective invested/productive capital divided by the freedom number. Use this capital for the remaining amount and estimated time.
-- Net worth progress = effective net worth divided by the same freedom number. Show both separately and use the saved month's balances and target for historical closures and Excel.
+- Show effective net worth as an amount in USD. For historical closures and Excel, calculate freedom progress from the invested capital and target saved for that month.
 - Effective net worth is recorded personal assets net of associated debts, plus the separate portfolio, less separately confirmed debt principal. Keep business analytics separate. Never add monthly results, projected salaries or historical cash flow to recorded balances.
 - Income and expenses feed monthly review. Bank and cash balances are reconciled manually. Editing a monthly closure must never alter current balances.
 - Confirmed investments enter the portfolio once. Productive assets count toward invested capital and are already included in net assets. Never add the same investment movement again on top of portfolio totals.

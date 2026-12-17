@@ -74,15 +74,14 @@ en Notas. Evitá también repetir una posición de la cartera como activo person
 
 ### Progreso
 
-Los dos indicadores usan el mismo número de libertad financiera. El primero mide
-cuánto capital productivo acumulaste. El segundo incluye todo el patrimonio neto.
+El avance hacia la libertad se mide sobre el capital invertido y productivo.
+El patrimonio neto se muestra en USD.
 
 ```text
 progreso hacia la libertad (%) = capital invertido o productivo / número de libertad × 100
-progreso patrimonial (%) = patrimonio neto efectivo / número de libertad × 100
 ```
 
-Los indicadores se muestran entre 0 y 100 %. Si falta la meta se muestra
+El avance se muestra entre 0 y 100 %. Si falta la meta se muestra
 «Sin calcular». El capital faltante y el tiempo estimado dependen del capital
 invertido. Los hitos patrimoniales mantienen sus propias metas. Cada cierre
 usa los importes y la meta guardados para ese mes, incluso al exportar a Excel.

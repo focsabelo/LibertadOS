@@ -1,4 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { DashboardOverview } from "../src/components/libertad-dashboard/dashboard-overview";
+import { analyzeFinancialMargin } from "../src/lib/finance";
+import type { ConfirmedFinancialTransaction } from "../src/lib/financial-notes";
 import {
   modules,
   primaryModules,
@@ -113,12 +118,28 @@ const monthlyClosureSource = existsSync(monthlyClosurePanelPath)
   : "";
 const dashboardView =
   dashboardSource
-    .split('activeSection === "dashboard"')[1]
-    ?.split('activeSection === "notas"')[0] ?? "";
+    .split('{activeSection === "dashboard" ? (')[1]
+    ?.split('{activeSection === "notas" ? (')[0] ?? "";
 const libertadView =
   dashboardSource
     .split('activeSection === "palancas"')[1]
     ?.split('activeSection === "revision"')[0] ?? "";
+const overviewProps = {
+  showGettingStarted: false,
+  netWorth: 1_000_000,
+  investedCapital: 180_000,
+  margin: analyzeFinancialMargin({
+    transactions: [],
+    today: new Date(2026, 11, 17),
+    estimatedMonthlyIncome: 1000,
+  }),
+  progress: {
+    freedomNumber: 900_000,
+    freedomProgressPercent: 20,
+  },
+  transactions: [],
+};
+const overviewMarkup = renderToStaticMarkup(createElement(DashboardOverview, overviewProps));
 
 assert(
   !secondaryModuleIds.includes("macro") && !secondaryModuleLabels.includes("Macro"),
@@ -189,11 +210,73 @@ assert(
 );
 
 assert(
-  dashboardView.includes("Patrimonio actual") &&
-    dashboardView.includes("Ver plan de libertad") &&
-    !dashboardView.includes("Numero de libertad financiera") &&
-    !dashboardView.includes("Proximos pasos"),
+  dashboardView.includes("<DashboardOverview") &&
+    overviewMarkup.includes("Patrimonio actual") &&
+    overviewMarkup.includes('href="#notas"') &&
+    overviewMarkup.includes('href="#configuracion-patrimonio"') &&
+    overviewMarkup.includes('href="#revision-mes"') &&
+    overviewMarkup.includes('href="#palancas-objetivo"') &&
+    !overviewMarkup.includes("Número de libertad financiera"),
   "dashboard should prioritize current wealth without a next-steps sidebar",
+);
+assert(
+  overviewMarkup.includes("diciembre de 2026") &&
+    overviewMarkup.includes("Con el ingreso base de Configuración") &&
+    overviewMarkup.includes("1.000.000") &&
+    overviewMarkup.includes("20%") &&
+    !overviewMarkup.includes("Progreso patrimonial") &&
+    overviewMarkup.includes("Progreso hacia la libertad"),
+  "overview should show the monthly margin, net worth amount and one freedom percentage",
+);
+
+const emptyMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
+  ...overviewProps,
+  showGettingStarted: true,
+  netWorth: null,
+  investedCapital: null,
+  margin: analyzeFinancialMargin({ transactions: [], today: new Date(2026, 11, 17) }),
+}));
+assert(
+  emptyMarkup.includes('href="#configuracion-datos"') &&
+    emptyMarkup.includes('href="#notas"') &&
+    !emptyMarkup.includes("Avance hacia la meta"),
+  "new accounts should see setup and Notes without placeholder metrics",
+);
+
+const movement: ConfirmedFinancialTransaction = {
+  id: "expense",
+  noteId: "note1",
+  noteTitle: "Compra",
+  confirmedAt: "2026-12-17T18:00:00Z",
+  sourceText: "Compra en pesos",
+  amount: 12.5,
+  date: "2026-12-17",
+  currency: "ARS",
+  recurring: false,
+  impulse: false,
+  coreExpense: false,
+  category: "comida",
+  type: "gasto",
+  intent: "real",
+  confidence: "alta",
+  freedomImpact: 0,
+  money: { currency: "ARS", amount: 12.5, usdAmount: 0, conversionStatus: "missing" },
+};
+const activityMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
+  ...overviewProps,
+  transactions: [
+    { ...movement, id: "older", noteTitle: "Compras anteriores", date: "2025-12-17" },
+    { ...movement, id: "ignored", noteTitle: "Ignorado", ignored: true },
+    { ...movement, id: "draft", noteTitle: "Pendiente", intent: "intencion" },
+    movement,
+  ],
+}));
+assert(
+  activityMarkup.includes('dateTime="2025-12-17"') &&
+    activityMarkup.includes("−") && activityMarkup.includes("12,5") &&
+    activityMarkup.indexOf('dateTime="2026-12-17"') < activityMarkup.indexOf('dateTime="2025-12-17"') &&
+    !activityMarkup.includes("Ignorado") && !activityMarkup.includes("Pendiente"),
+  "recent confirmed activity should keep original amounts and dates, including movements without a USD quote",
 );
 
 assert(

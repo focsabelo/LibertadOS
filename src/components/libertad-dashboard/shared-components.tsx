@@ -1,35 +1,25 @@
 import { currencyFormatter, formatGoalProgress } from "./formatting";
 
-export function ProgressSummary({
+export function FreedomProgressSummary({
   freedomNumber,
   freedomProgressPercent,
-  netWorthProgressPercent,
+  investedCapital,
 }: {
   freedomNumber: number;
   freedomProgressPercent: number;
-  netWorthProgressPercent: number;
+  investedCapital: number;
 }) {
   return (
     <div className="min-w-0">
-      <dl className="grid grid-cols-2 gap-4 sm:gap-8">
-        <div>
-          <dt className="text-sm font-medium text-stone-700">Progreso hacia la libertad</dt>
-          <dd className="libertad-number mt-1 text-lg font-semibold text-emerald-800">
-            {formatGoalProgress(freedomProgressPercent, freedomNumber)}
-          </dd>
-          <dd className="text-xs text-stone-600">Capital invertido</dd>
-        </div>
-        <div>
-          <dt className="text-sm font-medium text-stone-700">Progreso patrimonial</dt>
-          <dd className="libertad-number mt-1 text-lg font-semibold text-stone-950">
-            {formatGoalProgress(netWorthProgressPercent, freedomNumber)}
-          </dd>
-          <dd className="text-xs text-stone-600">Patrimonio neto</dd>
-        </div>
+      <dl>
+        <dt className="text-sm font-medium text-stone-700">Progreso hacia la libertad</dt>
+        <dd className="libertad-number mt-1 text-2xl font-semibold text-emerald-800">
+          {formatGoalProgress(freedomProgressPercent, freedomNumber)}
+        </dd>
       </dl>
-      <p className="mt-2 text-xs leading-5 text-stone-600">
+      <p className="libertad-number mt-2 break-words text-sm leading-5 text-stone-600">
         {freedomNumber > 0
-          ? `Ambos se comparan con tu meta de ${currencyFormatter.format(freedomNumber)}.`
+          ? `${currencyFormatter.format(investedCapital)} de ${currencyFormatter.format(freedomNumber)} en capital invertido y productivo`
           : "Falta el gasto mensual deseado para calcular la meta."}
       </p>
     </div>

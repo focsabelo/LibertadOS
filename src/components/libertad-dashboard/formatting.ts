@@ -20,12 +20,17 @@ export const numberFormatter = new Intl.NumberFormat("es-UY", {
   maximumFractionDigits: 1,
 });
 
-export function formatCurrencyAmount(currency: string, amount: number) {
+export function formatCurrencyAmount(
+  currency: string,
+  amount: number,
+  maximumFractionDigits = 0,
+) {
   try {
     return new Intl.NumberFormat("es-UY", {
       style: "currency",
       currency,
-      maximumFractionDigits: 0,
+      minimumFractionDigits: 0,
+      maximumFractionDigits,
     }).format(amount);
   } catch {
     return `${currency} ${numberFormatter.format(amount)}`;

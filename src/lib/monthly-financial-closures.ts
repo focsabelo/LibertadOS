@@ -1,6 +1,6 @@
 import {
   analyzeMonthlyReview,
-  financialProgressPercentages,
+  calculateFreedomProgressPercent,
   freedomNumber,
   isRealTransaction,
   toMonthKey,
@@ -28,7 +28,6 @@ export type MonthlyFinancialClosureSummary = {
   investedCapital: number;
   freedomNumber: number;
   freedomProgressPercent: number;
-  netWorthProgressPercent: number;
 };
 
 export type MonthlyFinancialClosurePortfolioItem = Pick<
@@ -135,7 +134,10 @@ export function buildMonthlyFinancialClosureDraft({
       debtAdded: monthlyReview.debtAdded,
       debtBalance: roundToTwo(debtBalance),
       ...balances,
-      ...financialProgressPercentages(balances),
+      freedomProgressPercent: calculateFreedomProgressPercent(
+        balances.investedCapital,
+        balances.freedomNumber,
+      ),
     },
     wealthSnapshot: wealthAssets.map((asset) => ({ ...asset })),
     portfolioSnapshot: portfolioAssets.map((asset) => ({

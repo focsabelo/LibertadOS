@@ -3,9 +3,9 @@ import {
   analyzePartialWithdrawal,
   analyzeTargetPortfolio,
   calculateEffectiveInputs,
+  calculateFreedomProgressPercent,
   confirmedTransactionsSummary,
   DEFAULT_TARGET_PORTFOLIO_SETTINGS,
-  financialProgressPercentages,
   freedomNumber,
   freedomProgressMetrics,
   upsertPartialWithdrawalPolicyRule,
@@ -21,28 +21,14 @@ function assertEqual<T>(actual: T, expected: T, message: string) {
 
 const targetAmount = freedomNumber(4000);
 const progress = freedomProgressMetrics({
-  netWorth: 1_100_000,
   investedCapital: 900000,
   targetAmount,
   monthlyContribution: 0,
   annualReturnPercent: 0,
 });
-assertEqual(progress.netWorthProgressPercent, 91.67, "net worth has its own progress");
-const example = financialProgressPercentages({
-  netWorth: 100_000, investedCapital: 60_000, freedomNumber: 900_000,
-});
-assertEqual(example.freedomProgressPercent, 6.67, "productive capital over the freedom number");
-assertEqual(example.netWorthProgressPercent, 11.11, "net worth over the same target");
-const noTarget = financialProgressPercentages({
-  netWorth: 100_000, investedCapital: 60_000, freedomNumber: 0,
-});
-assertEqual(noTarget.freedomProgressPercent, 0, "missing target avoids division by zero");
-assertEqual(noTarget.netWorthProgressPercent, 0, "missing target is safe for net worth");
-const leveraged = financialProgressPercentages({
-  netWorth: -100, investedCapital: 150_000, freedomNumber: 100_000,
-});
-assertEqual(leveraged.freedomProgressPercent, 100, "completion is capped at 100");
-assertEqual(leveraged.netWorthProgressPercent, 0, "negative wealth has zero progress");
+assertEqual(calculateFreedomProgressPercent(60_000, 900_000), 6.67, "productive capital over the freedom number");
+assertEqual(calculateFreedomProgressPercent(60_000, 0), 0, "missing target avoids division by zero");
+assertEqual(calculateFreedomProgressPercent(150_000, 100_000), 100, "completion is capped at 100");
 
 assertEqual(
   progress.currentAmount,
@@ -52,7 +38,7 @@ assertEqual(
 assertEqual(
   progress.completed,
   75,
-  "freedom progress ignores higher net worth and uses invested capital",
+  "freedom progress uses invested capital",
 );
 assertEqual(
   progress.remaining,

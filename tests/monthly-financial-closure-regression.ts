@@ -211,7 +211,8 @@ assertEqual(draft.summary.monthlyResult, 1_400, "result subtracts expenses and d
 assertEqual(draft.summary.debtBalance, 23_000, "debt balance combines assets, businesses, and confirmed debt");
 assertEqual(draft.summary.freedomNumber, 300_000, "freedom number keeps the product formula");
 assertEqual(draft.summary.freedomProgressPercent, 6.67, "freedom uses invested capital");
-assertEqual(draft.summary.netWorthProgressPercent, 16.67, "wealth uses effective net worth");
+assertEqual(draft.summary.netWorth, 50_000, "the closure keeps the net worth amount");
+assert(!("netWorthProgressPercent" in draft.summary), "the summary only tracks freedom progress");
 assertEqual(draft.wealthSnapshot.length, 1, "wealth detail is preserved");
 assertEqual(draft.portfolioSnapshot[0]?.currentAmount, 12_400, "portfolio detail is preserved");
 assertEqual(draft.businessesSnapshot[0]?.monthlyProfit, 1_800, "business result is frozen");

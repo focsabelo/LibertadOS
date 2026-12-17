@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* El avance hacia la libertad se mide únicamente sobre el capital invertido y productivo. El inicio, los cierres y el Excel muestran el patrimonio neto como monto en dólares.
+
+* El inicio separa patrimonio, margen mensual y avance hacia la meta. Agrega accesos directos a Notas, Patrimonio, Revisión y Libertad, y muestra los movimientos confirmados recientes en su moneda original con sus centavos.
+
 * El patrimonio se calcula desde los activos registrados, la cartera y las deudas personales. El resultado mensual queda en Revisión. Los saldos bancarios y de efectivo se actualizan manualmente, y el cierre puede registrar patrimonio negativo sin modificar los saldos actuales.
 
 * El tablero, Libertad, el cierre mensual y el Excel separan el progreso hacia la libertad (capital invertido) del progreso patrimonial (patrimonio neto). Ambos usan la misma meta. Inversiones muestra la meta calculada según el gasto deseado. Los cierres anteriores conservan sus importes originales.

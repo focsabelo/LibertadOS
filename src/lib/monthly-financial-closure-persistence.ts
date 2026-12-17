@@ -6,7 +6,7 @@ import {
   type MonthlyFinancialClosureSummary,
 } from "./monthly-financial-closures";
 import { normalizeSupabasePersistenceError } from "./supabase-persistence";
-import { financialProgressPercentages, type WealthAsset } from "./finance";
+import { calculateFreedomProgressPercent, type WealthAsset } from "./finance";
 
 type MonthlyFinancialClosureRow = {
   id?: unknown;
@@ -47,7 +47,7 @@ export function monthlyFinancialClosureToPayload(
     status: closure.status,
     version: Math.max(1, Math.trunc(closure.version)),
     source_transaction_cutoff: closure.sourceTransactionCutoff,
-    summary: { ...closure.summary, ...financialProgressPercentages(closure.summary) },
+    summary: normalizeSummary(closure.summary),
     wealth_snapshot: closure.wealthSnapshot,
     portfolio_snapshot: closure.portfolioSnapshot,
     businesses_snapshot: closure.businessesSnapshot,
@@ -170,8 +170,8 @@ async function mutateMonthlyFinancialClosure(
 
 function normalizeSummary(value: unknown): MonthlyFinancialClosureSummary {
   const record = value && typeof value === "object" ? value as Record<string, unknown> : {};
-  // Legacy closures stored net worth under freedomProgressPercent. Derive
-  // both ratios from this month's snapshot without rewriting saved rows.
+  // Older summaries may contain a percentage based on net worth.
+  // Recalculate with the invested capital and target saved for that month.
   const balances = {
     netWorth: numberValue(record.netWorth),
     investedCapital: numberValue(record.investedCapital),
@@ -189,7 +189,10 @@ function normalizeSummary(value: unknown): MonthlyFinancialClosureSummary {
     debtAdded: numberValue(record.debtAdded),
     debtBalance: numberValue(record.debtBalance),
     ...balances,
-    ...financialProgressPercentages(balances),
+    freedomProgressPercent: calculateFreedomProgressPercent(
+      balances.investedCapital,
+      balances.freedomNumber,
+    ),
   };
 }
 

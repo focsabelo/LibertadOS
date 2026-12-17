@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { currencyFormatter } from "@/components/libertad-dashboard/formatting";
-import { MetricCard, ProgressSummary } from "@/components/libertad-dashboard/shared-components";
-import { financialProgressPercentages } from "@/lib/finance";
+import { FreedomProgressSummary, MetricCard } from "@/components/libertad-dashboard/shared-components";
+import { calculateFreedomProgressPercent } from "@/lib/finance";
 import type { ConfirmedFinancialTransaction } from "@/lib/financial-notes";
 import {
   buildMonthlyExcelReport,
@@ -122,7 +122,13 @@ export function MonthlyFinancialClosurePanel({
 
       return {
         ...current,
-        summary: { ...summary, ...financialProgressPercentages(summary) },
+        summary: {
+          ...summary,
+          freedomProgressPercent: calculateFreedomProgressPercent(
+            summary.investedCapital,
+            summary.freedomNumber,
+          ),
+        },
       };
     });
   }
@@ -256,10 +262,10 @@ export function MonthlyFinancialClosurePanel({
       </div>
 
       <div className="mt-4 border-t border-stone-200 pt-4">
-        <ProgressSummary
+        <FreedomProgressSummary
           freedomNumber={workingClosure.summary.freedomNumber}
           freedomProgressPercent={workingClosure.summary.freedomProgressPercent}
-          netWorthProgressPercent={workingClosure.summary.netWorthProgressPercent}
+          investedCapital={workingClosure.summary.investedCapital}
         />
       </div>
 

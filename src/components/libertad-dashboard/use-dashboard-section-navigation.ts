@@ -14,6 +14,8 @@ const legacySectionAliases: Partial<Record<string, string>> = {
 };
 
 function normalizedSectionFromHash(hashSection: string) {
+  if (!hashSection) return "dashboard";
+
   const aliasedSection = legacySectionAliases[hashSection] ?? hashSection;
   const matchingSection = modules.find(
     (module) =>

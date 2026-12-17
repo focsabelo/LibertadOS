@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { shouldResetPrivateDataForAuthChange } from "@/lib/auth-state";
 import {
@@ -11,15 +11,15 @@ import {
 } from "@/components/libertad-dashboard/auth-panel";
 import {
   currencyFormatter,
-  formatCurrencyAmount,
-  numberFormatter,
   formatGoalProgress,
+  numberFormatter,
 } from "@/components/libertad-dashboard/formatting";
+import { DashboardOverview } from "@/components/libertad-dashboard/dashboard-overview";
 import {
   inputClass,
   inputShellClass,
 } from "@/components/libertad-dashboard/form-styles";
-import { MetricCard, ProgressSummary } from "@/components/libertad-dashboard/shared-components";
+import { MetricCard } from "@/components/libertad-dashboard/shared-components";
 import { SectionSubnavigation } from "@/components/libertad-dashboard/section-subnavigation";
 import {
   baseFinancialInputKeys,
@@ -186,67 +186,6 @@ function sortFixedMonthlyExpenses(expenses: FixedMonthlyExpense[]) {
   });
 }
 
-function confirmedTransactionTime(transaction: ConfirmedFinancialTransaction) {
-  return parseConfirmedTransactionDate(transaction)?.getTime() ?? 0;
-}
-
-function parseConfirmedTransactionDate(
-  transaction: ConfirmedFinancialTransaction,
-) {
-  const rawDate = transaction.date || transaction.confirmedAt;
-
-  if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
-    const [year, month, day] = rawDate.split("-").map(Number);
-
-    return new Date(year, month - 1, day);
-  }
-
-  const parsedDate = rawDate ? new Date(rawDate) : null;
-
-  return parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : null;
-}
-
-function formatConfirmedTransactionAmount(
-  transaction: ConfirmedFinancialTransaction,
-) {
-  const formattedAmount = formatCurrencyAmount(
-    (transaction.currency || "USD").toUpperCase(),
-    transaction.amount,
-  );
-  const isOutflow =
-    transaction.type === "gasto" || transaction.type === "deuda";
-  const isInflow =
-    transaction.type === "ingreso" ||
-    transaction.type === "inversion" ||
-    transaction.type === "ahorro";
-
-  if (isOutflow) {
-    return `- ${formattedAmount}`;
-  }
-
-  if (isInflow) {
-    return `+ ${formattedAmount}`;
-  }
-
-  return formattedAmount;
-}
-
-function formatConfirmedTransactionDate(
-  transaction: ConfirmedFinancialTransaction,
-) {
-  const parsedDate = parseConfirmedTransactionDate(transaction);
-
-  if (!parsedDate) {
-    return "Sin fecha";
-  }
-
-  return new Intl.DateTimeFormat("es-UY", {
-    day: "2-digit",
-    month: "short",
-  }).format(parsedDate);
-}
-
-
 function nextBotOperaMonth(month?: string) {
   if (!month) {
     return new Date().toISOString().slice(0, 7);
@@ -336,6 +275,22 @@ export function LibertadDashboard() {
   const currentUserIdRef = useRef<string | null>(null);
   const userId = session?.user.id ?? null;
   const { activeSection, selectSection } = useDashboardSectionNavigation();
+  const sectionViewRef = useRef<HTMLDivElement>(null);
+  const focusAfterOverviewLink = useRef(false);
+
+  useEffect(() => {
+    if (activeSection === "dashboard" || !focusAfterOverviewLink.current) return;
+
+    focusAfterOverviewLink.current = false;
+    sectionViewRef.current?.focus();
+  }, [activeSection]);
+
+  function handleOverviewLink(event: MouseEvent<HTMLAnchorElement>) {
+    if (!event.defaultPrevented && event.button === 0 &&
+      !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      focusAfterOverviewLink.current = true;
+    }
+  }
   const { activeItem: policySubsection, selectItem: selectPolicySubsection } =
     useSectionSubnavigation({
       defaultItem: "reglas",
@@ -764,7 +719,6 @@ export function LibertadDashboard() {
     const annual = annualSpend(effectiveInputs.desiredMonthlySpend);
     const freedomProgress = freedomProgressMetrics({
       investedCapital: effectiveInputs.investedCapital,
-      netWorth: effectiveInputs.netWorth,
       targetAmount: target,
       monthlyContribution: effectiveInputs.monthlyContribution,
       annualReturnPercent: effectiveInputs.expectedAnnualReturn,
@@ -774,7 +728,6 @@ export function LibertadDashboard() {
       annual,
       target,
       completed: freedomProgress.completed,
-      netWorthProgressPercent: freedomProgress.netWorthProgressPercent,
       years: freedomProgress.years,
       currentFreedomCapital: freedomProgress.currentAmount,
       remaining: freedomProgress.remaining,
@@ -1529,16 +1482,6 @@ export function LibertadDashboard() {
     setWeeklyExecutionReviews([]);
   }
 
-  const recentConfirmedTransactions = useMemo(
-    () =>
-      [...confirmedTransactions]
-        .sort(
-          (a, b) => confirmedTransactionTime(b) - confirmedTransactionTime(a),
-        )
-        .slice(0, 5),
-    [confirmedTransactions],
-  );
-
   if (supabaseConfigError) {
     return (
       <AccessState
@@ -1713,169 +1656,24 @@ export function LibertadDashboard() {
         ) : null}
         <div
           id={`${activeSection}-view`}
-          className="grid gap-5 scroll-mt-6"
+          ref={sectionViewRef}
+          tabIndex={-1}
+          className="grid gap-5 scroll-mt-6 focus:outline-none"
           aria-live="polite"
         >
           {activeSection === "dashboard" ? (
-            <>
-              {isGuidedEmptyState ? (
-                <section className="libertad-surface rounded-lg p-5 sm:p-6">
-                  <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                    <div className="max-w-3xl">
-                      <p className="text-sm font-semibold text-emerald-800">
-                        Cuenta nueva
-                      </p>
-                      <h2 className="mt-1 text-2xl font-semibold text-stone-950 text-balance">
-                        Carga tus datos base o confirma una nota para activar el tablero.
-                      </h2>
-                      <p className="mt-2 text-sm leading-6 text-stone-600">
-                        Libertad OS no usa ejemplos como datos reales. Los
-                        numeros aparecen cuando cargues patrimonio, capital,
-                        gasto mensual y aporte, o cuando confirmes movimientos.
-                      </p>
-                    </div>
-                    <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
-                      <button
-                        className="inline-flex min-h-11 items-center justify-center rounded-md bg-stone-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-stone-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-                        type="button"
-                        onClick={() => selectSection("configuracion")}
-                      >
-                        Cargar datos base
-                      </button>
-                      <button
-                        className="inline-flex min-h-11 items-center justify-center rounded-md border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800 transition-colors hover:border-stone-400 hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-                        type="button"
-                        onClick={() => selectSection("notas")}
-                      >
-                        Capturar una nota
-                      </button>
-                    </div>
-                  </div>
-                </section>
-              ) : null}
-
-              <section>
-                <div className="libertad-surface rounded-lg p-5 sm:p-6">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-emerald-800">
-                      Situacion actual
-                    </p>
-                    <h2 className="mt-1 text-xl font-semibold text-stone-950">
-                      Patrimonio actual
-                    </h2>
-                    <p className="libertad-number mt-2 break-words text-4xl font-semibold leading-tight text-stone-950 sm:text-5xl">
-                      {hasRecordedBalances
-                        ? currencyFormatter.format(effectiveInputs.netWorth)
-                        : "Sin cargar"}
-                    </p>
-                    <p className="mt-2 max-w-xl text-sm leading-6 text-stone-600">
-                      Activos e inversiones menos deudas. Los ingresos y gastos
-                      del mes se reflejan en Revisión.
-                    </p>
-                  </div>
-
-                  <div className="libertad-card-grid mt-7 grid gap-3">
-                    <MetricCard
-                      label="Capital de inversiones"
-                      value={currencyFormatter.format(
-                        effectiveInputs.investedCapital,
-                      )}
-                      tone="blue"
-                    />
-                    <MetricCard
-                      label="Margen mensual"
-                      value={
-                        isGuidedEmptyState
-                          ? "Sin movimientos"
-                          : currencyFormatter.format(
-                              financialMargin.availableMonthlyMargin,
-                            )
-                      }
-                      tone={
-                        financialMargin.state === "fragil"
-                          ? "red"
-                          : financialMargin.state === "ajustado"
-                            ? "amber"
-                            : "green"
-                      }
-                    />
-                  </div>
-
-                  <div className="mt-5 flex flex-col gap-3 border-t border-stone-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
-                    <ProgressSummary
-                      freedomNumber={metrics.target}
-                      freedomProgressPercent={metrics.completed}
-                      netWorthProgressPercent={metrics.netWorthProgressPercent}
-                    />
-                    <button
-                      className="inline-flex min-h-11 items-center justify-center rounded-md border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800 transition-colors hover:border-stone-400 hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-                      type="button"
-                      onClick={() => selectSection("palancas")}
-                    >
-                      Ver plan de libertad
-                    </button>
-                  </div>
-                </div>
-              </section>
-
-              <section className="libertad-surface rounded-lg p-5 sm:p-6">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold text-emerald-800">
-                      Actividad real
-                    </p>
-                    <h2 className="mt-1 text-xl font-semibold text-stone-950">
-                      Ultimos movimientos
-                    </h2>
-                  </div>
-                  <button
-                    className="text-sm font-semibold text-stone-500 transition-colors hover:text-stone-950 focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-                    type="button"
-                    onClick={() => selectSection("notas")}
-                  >
-                    Ver notas
-                  </button>
-                </div>
-
-                <div className="mt-4 grid gap-2">
-                  {recentConfirmedTransactions.length > 0 ? (
-                    recentConfirmedTransactions.map((transaction) => (
-                      <div
-                        key={`${transaction.noteId}-${transaction.id}`}
-                        className="flex min-h-16 items-center justify-between gap-4 rounded-lg border border-stone-200 bg-white px-4 py-3"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-stone-950">
-                            {transaction.noteTitle || transaction.sourceText}
-                          </p>
-                          <p className="mt-1 truncate text-xs text-stone-500">
-                            {transaction.category || transaction.type}
-                          </p>
-                        </div>
-                        <div className="shrink-0 text-right">
-                          <p className="libertad-number text-sm font-semibold text-stone-950">
-                            {formatConfirmedTransactionAmount(transaction)}
-                          </p>
-                          <p className="mt-1 text-xs text-stone-500">
-                            {formatConfirmedTransactionDate(transaction)}
-                          </p>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="rounded-lg border border-dashed border-stone-300 bg-white px-4 py-4">
-                      <p className="text-sm font-semibold text-stone-950">
-                        Sin movimientos confirmados
-                      </p>
-                      <p className="mt-1 text-sm leading-6 text-stone-600">
-                        Las notas detectadas aparecen aca recien despues de
-                        confirmarlas manualmente.
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </section>
-            </>
+            <DashboardOverview
+              showGettingStarted={isGuidedEmptyState}
+              netWorth={hasRecordedBalances ? effectiveInputs.netWorth : null}
+              investedCapital={hasRecordedBalances ? effectiveInputs.investedCapital : null}
+              margin={financialMargin}
+              progress={{
+                freedomNumber: metrics.target,
+                freedomProgressPercent: metrics.completed,
+              }}
+              transactions={allConfirmedTransactions}
+              onNavigate={handleOverviewLink}
+            />
           ) : null}
 
           {activeSection === "notas" ? (
@@ -2100,11 +1898,6 @@ export function LibertadDashboard() {
                     )}
                     detail="Capital invertido y productivo usado para calcular la libertad financiera."
                     tone="blue"
-                  />
-                  <MetricCard
-                    label="Progreso patrimonial"
-                    value={formatGoalProgress(metrics.netWorthProgressPercent, metrics.target)}
-                    detail="Patrimonio neto dividido por el número de libertad."
                   />
                 </div>
               </section>
