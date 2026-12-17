@@ -1,10 +1,19 @@
 import { useMemo, type MouseEventHandler } from "react";
-import type { FinancialMarginAnalysis } from "../../lib/finance/types";
+import type {
+  FinancialMarginAnalysis,
+  WealthRoadmapAnalysis,
+} from "../../lib/finance/types";
+import type { WealthMilestoneDraft } from "../../lib/finance/wealth-roadmap";
 import type { ConfirmedFinancialTransaction } from "../../lib/financial-notes/types";
-import { toLocalDateKey } from "../../lib/local-date";
+import {
+  ConfirmedMovementsList,
+  RECENT_MOVEMENTS_LIMIT,
+  sortConfirmedMovements,
+} from "./confirmed-movements";
 import { currencyFormatter, formatCurrencyAmount } from "./formatting";
 import { MarginBreakdown } from "./margin-breakdown";
 import { FreedomProgressSummary } from "./shared-components";
+import { UpcomingMilestones } from "./upcoming-milestones";
 
 const sectionLink =
   "inline-flex min-h-11 w-fit shrink-0 items-center rounded-md px-2 text-sm font-semibold text-emerald-800 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
@@ -16,21 +25,6 @@ const monthFormatter = new Intl.DateTimeFormat("es-UY", {
   year: "numeric",
   timeZone: "UTC",
 });
-const dateFormatter = new Intl.DateTimeFormat("es-UY", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-const movementTypeLabels: Record<ConfirmedFinancialTransaction["type"], string> = {
-  gasto: "Gasto",
-  ingreso: "Ingreso",
-  inversion: "Inversión",
-  ahorro: "Ahorro",
-  deuda: "Deuda",
-  decision: "Decisión",
-};
 
 const marginIncomeLabels: Record<FinancialMarginAnalysis["marginIncomeSource"], string> = {
   confirmed: "Con ingresos confirmados en Notas",
@@ -47,8 +41,14 @@ type OverviewProps = {
     freedomNumber: number;
     freedomProgressPercent: number;
   };
+  roadmap: WealthRoadmapAnalysis;
   transactions: readonly ConfirmedFinancialTransaction[];
   onNavigate?: MouseEventHandler<HTMLAnchorElement>;
+  onSaveMilestone?: (
+    milestoneId: string,
+    draft: WealthMilestoneDraft,
+  ) => Promise<void> | void;
+  onRestoreMilestone?: (milestoneId: string) => Promise<void> | void;
 };
 
 export function DashboardOverview({
@@ -57,11 +57,24 @@ export function DashboardOverview({
   investedCapital,
   margin,
   progress,
+  roadmap,
   transactions,
   onNavigate,
+  onSaveMilestone,
+  onRestoreMilestone,
 }: OverviewProps) {
-  const recentMovements = useMemo(() => recentConfirmedMovements(transactions), [transactions]);
+  const recentMovements = useMemo(
+    () => sortConfirmedMovements(transactions).slice(0, RECENT_MOVEMENTS_LIMIT),
+    [transactions],
+  );
   const hasMarginData = margin.marginIncomeSource !== "none" || margin.monthlyBurnRate > 0;
+  const marginTone = !hasMarginData
+    ? "text-stone-950"
+    : margin.availableMonthlyMargin > 0
+      ? "text-emerald-800"
+      : margin.availableMonthlyMargin < 0
+        ? "text-red-800"
+        : "text-stone-950";
 
   if (showGettingStarted && !hasMarginData && recentMovements.length === 0) {
     return (
@@ -121,13 +134,16 @@ export function DashboardOverview({
           <p className="mt-1 text-sm text-stone-600 first-letter:uppercase">
             {monthFormatter.format(new Date(`${margin.monthKey}-01T00:00:00Z`))}
           </p>
-          <p className={`libertad-number mt-2 break-words text-2xl font-semibold leading-tight ${margin.availableMonthlyMargin < 0 ? "text-red-800" : "text-stone-950"}`}>
+          <p className={`libertad-number mt-2 break-words text-2xl font-semibold leading-tight ${marginTone}`}>
             {hasMarginData
               ? formatCurrencyAmount("USD", margin.availableMonthlyMargin, 2)
               : "Sin datos del mes"}
           </p>
+          <p className="mt-2 text-sm text-stone-600">
+            Lo que te queda del mes antes de invertir
+          </p>
           {hasMarginData ? (
-            <p className="mt-2 text-sm text-stone-600">{marginIncomeLabels[margin.marginIncomeSource]}</p>
+            <p className="mt-1 text-xs text-stone-600">{marginIncomeLabels[margin.marginIncomeSource]}</p>
           ) : null}
           {hasMarginData ? (
             <details className="mt-2 border-t border-stone-200">
@@ -135,7 +151,7 @@ export function DashboardOverview({
                 Ver cálculo del margen
               </summary>
               <div className="pb-2">
-                <MarginBreakdown analysis={margin} />
+                <MarginBreakdown analysis={margin} onNavigate={onNavigate} />
               </div>
             </details>
           ) : null}
@@ -153,38 +169,30 @@ export function DashboardOverview({
         </section>
       </div>
 
+      <UpcomingMilestones
+        roadmap={roadmap}
+        onRestoreMilestone={onRestoreMilestone}
+        onSaveMilestone={onSaveMilestone}
+      />
+
       <section aria-labelledby="dashboard-movements" className="libertad-surface rounded-lg px-5 py-4 sm:px-7">
-        <h2 id="dashboard-movements" className="text-lg font-semibold tracking-tight">
-          Últimos movimientos
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <h2 id="dashboard-movements" className="text-lg font-semibold tracking-tight">
+            Últimos movimientos
+          </h2>
+          {recentMovements.length > 0 ? (
+            <a
+              aria-label="Ver todos los movimientos"
+              className={`${sectionLink} -ml-2 sm:ml-0`}
+              href="#revision-movimientos"
+              onClick={onNavigate}
+            >
+              Ver todos
+            </a>
+          ) : null}
+        </div>
         {recentMovements.length ? (
-          <ul className="mt-2 divide-y divide-stone-200 border-t border-stone-200">
-            {recentMovements.map(({ date, movement }) => (
-              <li key={movement.id} className="grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 py-3.5">
-                <div className="min-w-0">
-                  <p className="line-clamp-2 break-words text-sm font-semibold">
-                    {movement.noteTitle?.trim() || movement.sourceText?.trim() || "Movimiento sin título"}
-                  </p>
-                  <p className="mt-0.5 break-words text-sm text-stone-600">
-                    {movementTypeLabels[movement.type]}
-                    {movement.category && movement.category !== movement.type
-                      ? ` · ${movement.category.replaceAll("_", " ")}`
-                      : ""}
-                  </p>
-                </div>
-                <div className="max-w-36 text-right sm:max-w-none">
-                  <p className="libertad-number break-words text-sm font-semibold">
-                    {formatMovementAmount(movement)}
-                  </p>
-                  <p className="mt-0.5 text-xs text-stone-600">
-                    {date ? (
-                      <time dateTime={date}>{dateFormatter.format(new Date(`${date}T00:00:00Z`))}</time>
-                    ) : "Sin fecha"}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <ConfirmedMovementsList items={recentMovements} />
         ) : (
           <p className="mt-2 border-t border-stone-200 py-4 text-sm text-stone-600">
             Tus movimientos van a aparecer acá después de confirmarlos en Notas.
@@ -193,27 +201,4 @@ export function DashboardOverview({
       </section>
     </>
   );
-}
-
-function recentConfirmedMovements(transactions: readonly ConfirmedFinancialTransaction[]) {
-  return transactions
-    .filter((movement) => movement.intent === "real" && !movement.ignored &&
-      Number.isFinite(movement.amount) && movement.amount > 0)
-    .map((movement) => ({
-      movement,
-      date: validDateKey(movement.date) || validDateKey(movement.confirmedAt),
-    }))
-    .sort((a, b) => b.date.localeCompare(a.date) ||
-      (b.movement.confirmedAt ?? "").localeCompare(a.movement.confirmedAt ?? ""))
-    .slice(0, 5);
-}
-
-function validDateKey(rawDate: string) {
-  const date = toLocalDateKey(rawDate);
-  return Number.isFinite(Date.parse(date)) ? date : "";
-}
-
-function formatMovementAmount(movement: ConfirmedFinancialTransaction) {
-  const sign = movement.type === "gasto" ? "−" : movement.type === "ingreso" ? "+" : "";
-  return sign + formatCurrencyAmount(movement.currency || "USD", movement.amount, 2);
 }

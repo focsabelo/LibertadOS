@@ -444,7 +444,7 @@ function DetectedItemCard({
             ? "Falta la cotización a USD. Revisá la moneda y el importe antes de confirmar."
             : missingInvestmentDestination
             ? "Elegí dónde invertiste antes de confirmar."
-            : "No se guarda en Notas. Solo gastos, compras grandes, ingresos extra o inversiones reales con destino pasan al dashboard."}
+            : "No se guarda en Notas. Solo gastos, compras grandes, ingresos o inversiones reales con destino pasan al dashboard."}
         </div>
       ) : null}
     </div>

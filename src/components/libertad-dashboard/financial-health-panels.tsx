@@ -45,7 +45,11 @@ export function FinancialMarginPanel({
             value={formatCurrencyAmount("USD", analysis.estimatedAvailableMonthlyMargin, 2)}
             detail="Referencia con el sueldo de Configuración"
             tone={
-              analysis.estimatedAvailableMonthlyMargin < 0 ? "red" : "green"
+              analysis.estimatedAvailableMonthlyMargin > 0
+                ? "green"
+                : analysis.estimatedAvailableMonthlyMargin < 0
+                  ? "red"
+                  : "neutral"
             }
           />
         ) : null}
@@ -178,9 +182,9 @@ function financialMarginIncomeSourceDetail(
   source: ReturnType<typeof analyzeFinancialMargin>["marginIncomeSource"],
 ) {
   const details = {
-    confirmed: "Calculado con ingresos extra confirmados en Notas este mes.",
+    confirmed: "Calculado con ingresos confirmados en Notas este mes.",
     estimated: "Calculado con sueldo mensual confirmado en Config.",
-    none: "Sin sueldo confirmado ni ingresos extra del mes.",
+    none: "Sin ingresos confirmados en Notas ni sueldo de referencia.",
   };
 
   return details[source];

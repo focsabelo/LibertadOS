@@ -129,8 +129,8 @@ export function MonthlyReviewPanel({
 
         {!analysis.hasConfirmedData ? (
           <div className="mt-5 rounded-md border border-dashed border-stone-300 bg-stone-50 p-4 text-sm leading-6 text-stone-700">
-            No hay sueldo confirmado ni movimientos reales para este mes. Carga
-            el sueldo en Configuracion y usa Notas para gastos e ingresos extra.
+            No hay ingresos ni movimientos reales para este mes. Cargá tus ingresos
+            y gastos en Notas (o un sueldo de referencia en Configuración).
           </div>
         ) : null}
       </div>

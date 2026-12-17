@@ -37,8 +37,9 @@ export function MonthlyReviewTrend({
       <figcaption>
         <p className="text-sm font-semibold text-stone-950">Evolucion mensual</p>
         <p className="mt-1 max-w-3xl text-sm leading-6 text-stone-600">
-          El mes actual incluye el sueldo base y los fijos pendientes de registrar
-          en Notas. Los meses anteriores muestran sus movimientos confirmados.
+          El mes actual usa los ingresos confirmados en Notas (o el sueldo base si
+          no hay) y los fijos pendientes de registrar. Los meses anteriores
+          muestran sus movimientos confirmados.
         </p>
       </figcaption>
 

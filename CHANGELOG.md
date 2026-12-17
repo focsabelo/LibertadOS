@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+* Notas permite confirmar ingresos reales de sueldo o salario, y Revisión y los nuevos borradores de Cierre pasan a usar los ingresos confirmados en Notas cuando existen (dejando el sueldo de Configuración solo como respaldo opcional) para evitar duplicaciones con Margen mensual. Además, Margen mensual explica que mide el resto del mes antes de invertir, incluye gastos con `monthlyMarginImpact` sin omitirlos y unifica su color entre Inicio y Margen (verde positivo, rojo negativo, neutro en cero).
+
+* El próximo hito financiero ahora se puede editar directamente desde Inicio (nombre, base de cálculo, objetivo y valor actual en hitos manuales o de propiedades, con opción de restaurar el predeterminado), guardado en tu configuración de Supabase y sincronizado con Roadmap.
+
+* En Inicio, el monto de Margen mensual se muestra en verde cuando es positivo, en rojo cuando es negativo y en tono neutro en cero; además, el título «Gastos fijos» del desglose del margen enlaza a Configuración → Gastos fijos.
+
+* Inicio limita Últimos movimientos a los 3 registros confirmados más recientes y agrega el enlace «Ver todos», que abre la nueva subsección Movimientos dentro de Revisión con el listado completo en su moneda original.
+
+* Inicio suma un bloque simple de Próximos hitos financieros con el siguiente objetivo pendiente del Roadmap (título, porcentaje, barra de progreso y actual / objetivo).
+
 * Revisión y los nuevos borradores de Cierre suman los gastos fijos que todavía no tienen un pago recurrente equivalente en Notas. El subtotal queda visible y se guarda con el cierre y el Excel. Los fijos de meses anteriores se pueden ajustar en el borrador.
 
 * Inicio y Margen muestran qué ingresos se suman, qué gastos y cuotas se restan y cómo se obtiene el margen disponible. El desglose distingue el sueldo de referencia cuando el cálculo usa ingresos de Notas.

@@ -63,7 +63,7 @@ const quickCaptureActions = [
   { label: "Comida", text: "Gaste 0 en comida." },
   { label: "Transporte", text: "Gaste 0 en transporte." },
   { label: "Vivienda", text: "Pague 0 de vivienda mensual." },
-  { label: "Ingreso extra", text: "Cobre 0 de ingreso extra." },
+  { label: "Ingreso", text: "Cobre 0." },
   { label: "Compra grande", text: "Compre 0 en una compra grande." },
 ];
 
@@ -1187,7 +1187,7 @@ export function FinancialNotesModule({
                       aria-label="Nota financiera"
                       className="libertad-field libertad-ledger h-full min-h-[360px] w-full resize-none rounded-md bg-white px-4 py-3 text-lg leading-8 text-stone-950 placeholder:text-stone-500 sm:min-h-[430px] xl:min-h-[520px]"
                       name="financial-note"
-                      placeholder="Ej: Hoy gaste 350 en comida, 90 en transporte y 1200 en ropa. Tambien cobre 500 de ingreso extra..."
+                      placeholder="Ej: Hoy gaste 350 en comida, 90 en transporte y 1200 en ropa. Tambien cobre 500 de sueldo..."
                       value={selectedNote.body}
                       onChange={(event) => updateSelectedNote(event.target.value)}
                     />

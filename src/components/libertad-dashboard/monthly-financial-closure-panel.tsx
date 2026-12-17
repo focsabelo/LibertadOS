@@ -49,7 +49,7 @@ const editableFields: {
   {
     key: "baseMonthlyIncome",
     label: "Ingreso base del mes",
-    detail: "Ajustalo si el sueldo de ese mes fue distinto al actual.",
+    detail: "Opcional: se usa si no cargaste ingresos en Notas ese mes, o para sumar un monto aparte en el cierre.",
   },
   {
     key: "netWorth",

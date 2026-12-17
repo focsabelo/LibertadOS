@@ -269,12 +269,14 @@ const draft = buildMonthlyFinancialClosureDraft({
 
 assertEqual(draft.status, "draft", "a generated closure starts as draft");
 assertEqual(draft.version, 1, "the first closure starts at version one");
-assertEqual(draft.summary.baseMonthlyIncome, 2_000, "base income is explicit");
-assertEqual(draft.summary.extraIncome, 300, "extra income only uses real monthly items");
-assertEqual(draft.summary.monthlyIncome, 2_300, "income combines base and extra income");
+assertEqual(draft.summary.baseMonthlyIncome, 0, "base income stays at zero when the month has confirmed Notes income");
+assertEqual(draft.summary.extraIncome, 300, "Notes income only uses real monthly items");
+assertEqual(draft.summary.monthlyIncome, 300, "income avoids double-counting configured salary with Notes income");
 assertEqual(draft.summary.monthlyExpenses, 800, "expenses use the selected month");
 assertEqual(draft.summary.investmentAmount, 400, "investments use confirmed items");
-assertEqual(draft.summary.monthlyResult, 1_400, "result subtracts expenses and debt pressure");
+assertEqual(draft.summary.monthlyResult, -600, "result subtracts expenses and debt pressure");
+assertEqual(decemberClosure.summary.baseMonthlyIncome, 2_000, "base income fills in when the month has no Notes income");
+assertEqual(decemberClosure.summary.extraIncome, 0, "no extra income is recorded when there are no Notes inflows");
 assertEqual(draft.summary.debtBalance, 23_000, "debt balance combines assets, businesses, and confirmed debt");
 assertEqual(draft.summary.freedomNumber, 300_000, "freedom number keeps the product formula");
 assertEqual(draft.summary.freedomProgressPercent, 6.67, "freedom uses invested capital");
@@ -323,5 +325,5 @@ assert(comparison, "two closures produce a comparison");
 assertEqual(comparison.netWorth, 5_000, "comparison calculates net worth change");
 assertEqual(comparison.investedCapital, 2_000, "comparison calculates invested change");
 assertEqual(comparison.monthlyExpenses, -100, "comparison preserves favorable expense reduction");
-assertEqual(comparison.monthlyResult, 300, "comparison calculates result change");
+assertEqual(comparison.monthlyResult, -1_700, "comparison calculates result change");
 assertEqual(comparison.debtBalance, -1_000, "comparison calculates debt reduction");

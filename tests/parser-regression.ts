@@ -224,7 +224,7 @@ const cases: ExpectedCase[] = [
     text: "Cobre 28000 de sueldo",
     type: "ingreso",
     intent: "real",
-    confirmable: false,
+    confirmable: true,
     amount: 28000,
     category: "salario",
     freedomImpact: 0,
@@ -2723,6 +2723,68 @@ assert(
     "Margen disponible usa sueldo mensual confirmado desde Config.",
   ),
   "Sueldo mensual confirmado aparece como senal visible en margen disponible",
+);
+
+const tightPositiveMargin = analyzeFinancialMargin({
+  transactions: [
+    marginTx("ingreso", 1000, "2026-06-02"),
+    marginTx("gasto", 960, "2026-06-05", {
+      debt: {
+        kind: "tarjeta",
+        monthlyMarginImpact: 100,
+        annualCost: 1200,
+        fireImpact: freedomNumber(100),
+        totalCost: 960,
+        totalInterest: 0,
+        use: "consumo",
+        risk: "medio",
+        signals: [],
+        missingFields: [],
+      },
+    }),
+  ],
+  today: new Date("2026-06-18T12:00:00Z"),
+});
+assertEqual(
+  tightPositiveMargin.variableMonthlyExpenses,
+  960,
+  "Gasto con debt.monthlyMarginImpact no queda omitido del margen",
+  "variableMonthlyExpenses",
+);
+assertEqual(
+  tightPositiveMargin.availableMonthlyMarginTone,
+  "green",
+  "Margen positivo menor al 5% tambien se muestra en verde",
+  "availableMonthlyMarginTone",
+);
+const zeroMargin = analyzeFinancialMargin({
+  transactions: [
+    marginTx("ingreso", 500, "2026-06-02"),
+    marginTx("gasto", 500, "2026-06-05"),
+  ],
+  today: new Date("2026-06-18T12:00:00Z"),
+});
+assertEqual(
+  zeroMargin.availableMonthlyMarginTone,
+  "neutral",
+  "Margen en cero se muestra neutro",
+  "availableMonthlyMarginTone",
+);
+const reviewWithNotesAndBase = analyzeMonthlyReview({
+  transactions: [monthlyTx("ingreso", 300, "2026-06-02")],
+  confirmedMonthlyIncome: 2000,
+  today: new Date("2026-06-18T12:00:00Z"),
+});
+assertEqual(
+  reviewWithNotesAndBase.monthlyIncome,
+  300,
+  "Revision mensual no duplica sueldo base cuando ya hay ingresos en Notas",
+  "monthlyIncome",
+);
+assert(
+  analyzeFinancialNote("No cobre el sueldo de 28000").every((item) => !isConfirmable(item)) &&
+    analyzeFinancialNote("Quiero cobrar 28000 de sueldo").every((item) => !isConfirmable(item)),
+  "Negaciones e intenciones de sueldo siguen sin ser confirmables",
 );
 
 const effectiveInputsCases: EffectiveInputsCase[] = [

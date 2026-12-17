@@ -7,6 +7,7 @@ import type {
 } from "@/lib/finance";
 import { currencyFormatter, numberFormatter, percentFormatter } from "./formatting";
 import { inputClass, inputShellClass } from "./form-styles";
+import { formatRoadmapValue, roadmapBasisLabel } from "./roadmap-formatting";
 import { MetricCard, SignalRow } from "./shared-components";
 
 export function WeeklyExecutionPanel({
@@ -548,32 +549,6 @@ function roadmapStatusCopy(status: MilestoneProgress["status"]) {
   };
 
   return copy[status];
-}
-
-function roadmapBasisLabel(basis: MilestoneProgress["milestone"]["basis"]) {
-  const labels = {
-    invested_capital: "capital de inversiones",
-    net_worth: "patrimonio neto",
-    bot_operational_capital: "capital operativo confirmado del bot",
-    section8_property_count: "propiedades Section 8 confirmadas",
-    positive_cash_flow_property_count:
-      "propiedades con cash flow neto positivo",
-  };
-
-  return labels[basis];
-}
-
-function formatRoadmapValue(
-  value: number,
-  valueKind: MilestoneProgress["valueKind"],
-) {
-  if (valueKind === "properties") {
-    return `${numberFormatter.format(value)} ${
-      Math.abs(value) === 1 ? "propiedad" : "propiedades"
-    }`;
-  }
-
-  return currencyFormatter.format(value);
 }
 
 function formatMonths(months?: number) {

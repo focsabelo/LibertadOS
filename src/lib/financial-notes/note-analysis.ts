@@ -1,4 +1,3 @@
-import { hasAny, normalize } from "./parser-text";
 import { isNoteInvestmentDestination } from "../investment-destinations";
 import type {
   DetectedFinancialItem,
@@ -53,7 +52,7 @@ export function isConfirmable(
     typeof options === "number" ? undefined : options.investmentDestinationIds;
   const confirmableType =
     item.type === "gasto" ||
-    isConfirmableExtraIncome(item) ||
+    item.type === "ingreso" ||
     (item.type === "inversion" &&
       isNoteInvestmentDestination(
         item.category,
@@ -68,41 +67,4 @@ export function isConfirmable(
     item.amount > 0 &&
     !item.ignored
   );
-}
-
-function isConfirmableExtraIncome(item: DetectedFinancialItem) {
-  if (item.type !== "ingreso") {
-    return false;
-  }
-
-  if (item.incomeIncrease) {
-    return true;
-  }
-
-  const normalizedText = normalize(item.sourceText);
-
-  if (
-    hasAny(normalizedText, ["cobre"]) &&
-    !hasAny(normalizedText, ["sueldo", "salario"])
-  ) {
-    return true;
-  }
-
-  return hasAny(normalizedText, [
-    "ingreso extra",
-    "extra",
-    "adicional",
-    "bono",
-    "bonus",
-    "comision",
-    "freelance",
-    "freela",
-    "cliente",
-    "proyecto",
-    "reintegro",
-    "devolucion",
-    "venta",
-    "aguinaldo",
-    "gane",
-  ]);
 }

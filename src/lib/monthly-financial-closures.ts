@@ -4,6 +4,7 @@ import {
   freedomNumber,
   isRealTransaction,
   toMonthKey,
+  transactionAmountForUsdAnalysis,
   transactionValueForUsdAnalysis,
   type FreedomInputs,
   type MonthlyReviewTransaction,
@@ -130,16 +131,33 @@ export function buildMonthlyFinancialClosureDraft({
     ownedBusinesses,
   });
 
+  const confirmedNotesIncome = roundToTwo(
+    transactions.reduce((total, transaction) => {
+      if (
+        !isRealTransaction(transaction) ||
+        toMonthKey(transaction.date) !== monthKey ||
+        transaction.type !== "ingreso"
+      ) {
+        return total;
+      }
+
+      return total + transactionAmountForUsdAnalysis(transaction);
+    }, 0),
+  );
+  const appliedBaseMonthlyIncome =
+    confirmedNotesIncome > 0
+      ? 0
+      : roundToTwo(Math.max(0, financialInputs.estimatedMonthlyIncome));
+  const extraIncome = confirmedNotesIncome > 0 ? confirmedNotesIncome : 0;
+
   return {
     monthKey,
     status: "draft",
     version: Math.max(1, Math.trunc(existingVersion)),
     sourceTransactionCutoff: generatedAt,
     summary: {
-      baseMonthlyIncome: roundToTwo(financialInputs.estimatedMonthlyIncome),
-      extraIncome: roundToTwo(
-        monthlyReview.monthlyIncome - financialInputs.estimatedMonthlyIncome,
-      ),
+      baseMonthlyIncome: appliedBaseMonthlyIncome,
+      extraIncome,
       monthlyIncome: monthlyReview.monthlyIncome,
       monthlyExpenses: monthlyReview.monthlyExpenses,
       fixedExpensesOutsideNotes: monthlyReview.fixedExpensesOutsideNotes,

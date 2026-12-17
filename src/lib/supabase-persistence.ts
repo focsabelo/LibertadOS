@@ -7,12 +7,14 @@ import {
   normalizeOwnedBusinesses,
   normalizeTargetPortfolioSettings,
   normalizeWealthAssets,
+  normalizeWealthMilestones,
   type BotOpera24hsInvestment,
   type FreedomInputs,
   type InvestmentPolicySettings,
   type OwnedBusiness,
   type TargetPortfolioSettings,
   type WealthAsset,
+  type WealthMilestone,
   type WeeklyExecutionItemId,
   type WeeklyExecutionReview,
 } from "./finance";
@@ -61,6 +63,7 @@ export function normalizePersistedFinancialNoteAnalysis(
 type DashboardSettingsInputs = Partial<FreedomInputs> & {
   wealthAssets?: unknown;
   ownedBusinesses?: unknown;
+  roadmapMilestones?: unknown;
 };
 
 type PersistedPortfolioTargets = Partial<TargetPortfolioSettings["targets"]> & {
@@ -82,6 +85,7 @@ export type DashboardData = {
   inputs: FreedomInputs;
   wealthAssets: WealthAsset[];
   ownedBusinesses: OwnedBusiness[];
+  roadmapMilestones?: WealthMilestone[];
   portfolioSettings: TargetPortfolioSettings;
   botOperaInvestment: BotOpera24hsInvestment;
   weeklyExecutionReviews: WeeklyExecutionReview[];
@@ -99,6 +103,7 @@ export type DashboardSettingsPayload = {
   inputs: FreedomInputs & {
     wealthAssets: WealthAsset[];
     ownedBusinesses: OwnedBusiness[];
+    roadmapMilestones?: WealthMilestone[];
   };
   roadmap_simulated_contribution: number;
   onboarding_seen: boolean;
@@ -109,6 +114,7 @@ export function createDefaultDashboardData(): DashboardData {
     inputs: DEFAULT_FREEDOM_INPUTS,
     wealthAssets: [],
     ownedBusinesses: [],
+    roadmapMilestones: undefined,
     portfolioSettings: DEFAULT_TARGET_PORTFOLIO_SETTINGS,
     botOperaInvestment: DEFAULT_BOT_OPERA24HS_INVESTMENT,
     weeklyExecutionReviews: [],
@@ -127,17 +133,24 @@ export function createDashboardSettingsPayload({
     | "inputs"
     | "wealthAssets"
     | "ownedBusinesses"
+    | "roadmapMilestones"
     | "roadmapSimulatedContribution"
     | "onboardingSeen"
   >;
 }): DashboardSettingsPayload {
+  const inputsPayload: DashboardSettingsPayload["inputs"] = {
+    ...data.inputs,
+    wealthAssets: data.wealthAssets,
+    ownedBusinesses: data.ownedBusinesses,
+  };
+
+  if (data.roadmapMilestones !== undefined) {
+    inputsPayload.roadmapMilestones = data.roadmapMilestones;
+  }
+
   return {
     user_id: userId,
-    inputs: {
-      ...data.inputs,
-      wealthAssets: data.wealthAssets,
-      ownedBusinesses: data.ownedBusinesses,
-    },
+    inputs: inputsPayload,
     roadmap_simulated_contribution: data.roadmapSimulatedContribution,
     onboarding_seen: data.onboardingSeen,
   };
@@ -179,6 +192,9 @@ export function normalizeDashboardData(rows: {
   const normalizedOwnedBusinesses = normalizeOwnedBusinesses(
     rows.settings?.inputs?.ownedBusinesses,
   );
+  const normalizedRoadmapMilestones = normalizeWealthMilestones(
+    rows.settings?.inputs?.roadmapMilestones,
+  );
   const legacyManualWealthAssets =
     normalizedWealthAssets.length === 0
       ? legacyManualNetWorthAsset(normalizedInputs)
@@ -194,6 +210,7 @@ export function normalizeDashboardData(rows: {
         ? normalizedWealthAssets
         : legacyManualWealthAssets,
     ownedBusinesses: normalizedOwnedBusinesses,
+    roadmapMilestones: normalizedRoadmapMilestones,
     portfolioSettings: normalizeTargetPortfolioSettings({
       targets: migrateLegacyUnequalEtfTargets(rows.portfolio?.targets),
       manualAmounts: rows.portfolio
@@ -368,6 +385,7 @@ export async function saveDashboardSettings(
     | "inputs"
     | "wealthAssets"
     | "ownedBusinesses"
+    | "roadmapMilestones"
     | "roadmapSimulatedContribution"
     | "onboardingSeen"
   >,

@@ -9,6 +9,7 @@ import type {
   OwnedBusiness,
   TargetPortfolioSettings,
   WealthAsset,
+  WealthMilestone,
 } from "@/lib/finance";
 import {
   saveBotOpera24hsInvestment,
@@ -25,6 +26,7 @@ type DashboardAutosaveProps = {
   inputs: FreedomInputs;
   wealthAssets: WealthAsset[];
   ownedBusinesses: OwnedBusiness[];
+  roadmapMilestones?: WealthMilestone[];
   roadmapSimulatedContribution: number;
   onboardingSeen: boolean;
   portfolioSettings: TargetPortfolioSettings;
@@ -38,6 +40,7 @@ export function useDashboardAutosave({
   inputs,
   wealthAssets,
   ownedBusinesses,
+  roadmapMilestones,
   roadmapSimulatedContribution,
   onboardingSeen,
   portfolioSettings,
@@ -48,6 +51,11 @@ export function useDashboardAutosave({
   const skipInitialDashboardSaveRef = useRef(true);
   const skipInitialPortfolioSaveRef = useRef(true);
   const skipInitialBotSaveRef = useRef(true);
+  const roadmapMilestonesRef = useRef(roadmapMilestones);
+
+  useEffect(() => {
+    roadmapMilestonesRef.current = roadmapMilestones;
+  }, [roadmapMilestones]);
 
   useEffect(() => {
     if (hasLoaded) {
@@ -76,6 +84,7 @@ export function useDashboardAutosave({
         inputs,
         wealthAssets,
         ownedBusinesses,
+        roadmapMilestones: roadmapMilestonesRef.current,
         roadmapSimulatedContribution,
         onboardingSeen,
       })

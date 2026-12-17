@@ -71,7 +71,10 @@ const december = calculateEffectiveInputs(base, confirmedTransactionsSummary(his
 assertEqual(december.netWorth, november.netWorth, "new month and income do not change wealth");
 assertEqual(analyzeMonthlyReview({
   transactions: history, today: new Date(2026, 11, 10), confirmedMonthlyIncome: base.estimatedMonthlyIncome,
-}).savingsAmount, 2_300, "income still increases the monthly result");
+}).savingsAmount, 800, "confirmed Notes income is not double-counted with configured base salary");
+assertEqual(analyzeMonthlyReview({
+  transactions: expenses, today: new Date(2026, 11, 10), confirmedMonthlyIncome: base.estimatedMonthlyIncome,
+}).savingsAmount, 1_500, "configured base salary applies when the month has no confirmed Notes income");
 const reconciled = balances.map((asset) => asset.id === "cash" ? { ...asset, estimatedValue: 4_500 } : asset);
 assertEqual(calculateEffectiveInputs(base, confirmedTransactionsSummary(history), {
   ...account, wealthAssets: reconciled,

@@ -1,8 +1,20 @@
 import { existsSync, readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { ConfirmedMovementsPanel } from "../src/components/libertad-dashboard/confirmed-movements";
 import { DashboardOverview } from "../src/components/libertad-dashboard/dashboard-overview";
-import { analyzeFinancialMargin } from "../src/lib/finance";
+import {
+  UpcomingMilestoneEditor,
+  validateMilestoneFormValues,
+} from "../src/components/libertad-dashboard/upcoming-milestones";
+import {
+  analyzeFinancialMargin,
+  analyzeWealthRoadmap,
+  applyWealthMilestoneUpdate,
+  DEFAULT_WEALTH_MILESTONES,
+  isWealthMilestoneCustomized,
+  restoreDefaultWealthMilestone,
+} from "../src/lib/finance";
 import type { ConfirmedFinancialTransaction } from "../src/lib/financial-notes";
 import {
   modules,
@@ -137,6 +149,13 @@ const overviewProps = {
     freedomNumber: 900_000,
     freedomProgressPercent: 20,
   },
+  roadmap: analyzeWealthRoadmap({
+    netWorth: 1_000_000,
+    investedCapital: 180_000,
+    botOperationalCapital: 4_000,
+    monthlyContribution: 500,
+    annualReturnPercent: 7,
+  }),
   transactions: [],
 };
 const overviewMarkup = renderToStaticMarkup(createElement(DashboardOverview, overviewProps));
@@ -211,6 +230,7 @@ assert(
 
 assert(
   dashboardView.includes("<DashboardOverview") &&
+    dashboardView.includes("roadmap={wealthRoadmap}") &&
     overviewMarkup.includes("Patrimonio actual") &&
     overviewMarkup.includes('href="#notas"') &&
     overviewMarkup.includes('href="#configuracion-patrimonio"') &&
@@ -221,12 +241,232 @@ assert(
 );
 assert(
   overviewMarkup.includes("diciembre de 2026") &&
+    overviewMarkup.includes("Lo que te queda del mes antes de invertir") &&
     overviewMarkup.includes("Con el ingreso base de Configuración") &&
     overviewMarkup.includes("1.000.000") &&
     overviewMarkup.includes("20%") &&
     !overviewMarkup.includes("Progreso patrimonial") &&
     overviewMarkup.includes("Progreso hacia la libertad"),
   "overview should show the monthly margin, net worth amount and one freedom percentage",
+);
+
+const normalizedOverviewMarkup = overviewMarkup.replaceAll("\u00a0", " ");
+const upcomingMilestonesSource = readFileSync(
+  "src/components/libertad-dashboard/upcoming-milestones.tsx",
+  "utf8",
+);
+const dashboardOverviewSource = readFileSync(
+  "src/components/libertad-dashboard/dashboard-overview.tsx",
+  "utf8",
+);
+assert(
+  !upcomingMilestonesSource.includes("weekly-roadmap-panel") &&
+    !dashboardOverviewSource.includes("weekly-roadmap-panel"),
+  "upcoming dashboard milestones must not eagerly pull the lazy Roadmap panel",
+);
+assert(
+  normalizedOverviewMarkup.includes("Próximos hitos financieros") &&
+    normalizedOverviewMarkup.includes("Bot 10K") &&
+    normalizedOverviewMarkup.includes("33,3%") &&
+    normalizedOverviewMarkup.includes('role="progressbar"') &&
+    normalizedOverviewMarkup.includes('aria-valuenow="33.3"') &&
+    normalizedOverviewMarkup.includes("US$ 4.000 / US$ 12.000") &&
+    !normalizedOverviewMarkup.includes("Etapa 1") &&
+    !normalizedOverviewMarkup.includes("Faltan US$") &&
+    !normalizedOverviewMarkup.includes("Bot 50K") &&
+    normalizedOverviewMarkup.indexOf("Próximos hitos financieros") <
+      normalizedOverviewMarkup.indexOf("Últimos movimientos"),
+  "overview should render a minimal next-milestone bar with title, percent, and current / target before recent movements",
+);
+
+const advancedRoadmapMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
+  ...overviewProps,
+  roadmap: analyzeWealthRoadmap({
+    netWorth: 200_000,
+    investedCapital: 50_000,
+    botOperationalCapital: 12_000,
+    monthlyContribution: 500,
+    annualReturnPercent: 7,
+  }),
+})).replaceAll("\u00a0", " ");
+assert(
+  !advancedRoadmapMarkup.includes("Bot 10K") &&
+    advancedRoadmapMarkup.includes("Bot 50K") &&
+    advancedRoadmapMarkup.includes("US$ 12.000 / US$ 50.000") &&
+    !advancedRoadmapMarkup.includes("Primera casa Section 8"),
+  "overview should skip reached milestones and show only the next one",
+);
+
+const propertyMilestoneMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
+  ...overviewProps,
+  roadmap: analyzeWealthRoadmap({
+    netWorth: 200_000,
+    investedCapital: 50_000,
+    botOperationalCapital: 50_000,
+    monthlyContribution: 500,
+    annualReturnPercent: 7,
+  }),
+})).replaceAll("\u00a0", " ");
+assert(
+  propertyMilestoneMarkup.includes("Primera casa Section 8") &&
+    propertyMilestoneMarkup.includes("0 propiedades / 1 propiedad") &&
+    !propertyMilestoneMarkup.includes("3 propiedades"),
+  "overview should format property milestones with current / target",
+);
+
+const nearlyDoneMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
+  ...overviewProps,
+  roadmap: analyzeWealthRoadmap({
+    netWorth: 0,
+    investedCapital: 0,
+    botOperationalCapital: 11_996,
+    monthlyContribution: 500,
+    annualReturnPercent: 0,
+  }),
+})).replaceAll("\u00a0", " ");
+assert(nearlyDoneMarkup.includes("99,9%") &&
+    !nearlyDoneMarkup.includes('aria-valuenow="100"'),
+  "unreached milestones should not round up to 100% while an amount is still missing",
+);
+
+const completedRoadmapMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
+  ...overviewProps,
+  roadmap: analyzeWealthRoadmap({
+    netWorth: 1_000_000,
+    investedCapital: 500_000,
+    botOperationalCapital: 50_000,
+    section8PropertyCount: 1,
+    positiveCashFlowPropertyCount: 5,
+    monthlyContribution: 500,
+    annualReturnPercent: 7,
+  }),
+}));
+assert(
+  completedRoadmapMarkup.includes("Todos los hitos alcanzados") &&
+    completedRoadmapMarkup.includes("7 / 7") &&
+    completedRoadmapMarkup.includes('aria-valuenow="100"'),
+  "overview should show a completed 100% state once every roadmap milestone is reached",
+);
+
+const editableOverviewMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
+  ...overviewProps,
+  onSaveMilestone: () => {},
+  onRestoreMilestone: () => {},
+}));
+assert(
+  editableOverviewMarkup.includes('aria-label="Editar Bot 10K"') &&
+    editableOverviewMarkup.includes(">Editar</button>") &&
+    dashboardView.includes("onSaveMilestone={handleSaveRoadmapMilestone}") &&
+    dashboardView.includes("onRestoreMilestone={handleRestoreRoadmapMilestone}"),
+  "overview should expose an edit button for the next milestone wired to dashboard persistence",
+);
+
+const completedEditableMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
+  ...overviewProps,
+  roadmap: analyzeWealthRoadmap({
+    netWorth: 1_000_000,
+    investedCapital: 500_000,
+    botOperationalCapital: 50_000,
+    section8PropertyCount: 1,
+    positiveCashFlowPropertyCount: 5,
+    monthlyContribution: 500,
+    annualReturnPercent: 7,
+  }),
+  onSaveMilestone: () => {},
+}));
+assert(
+  !completedEditableMarkup.includes(">Editar</button>"),
+  "completed roadmaps without a pending milestone should omit the dashboard edit button",
+);
+
+const autoEditorMarkup = renderToStaticMarkup(createElement(UpcomingMilestoneEditor, {
+  milestone: overviewProps.roadmap.milestones[0],
+  onSave: () => {},
+  onCancel: () => {},
+}));
+assert(
+  autoEditorMarkup.includes('name="milestone-label"') &&
+    autoEditorMarkup.includes('name="milestone-basis"') &&
+    autoEditorMarkup.includes('name="milestone-target"') &&
+    !autoEditorMarkup.includes('name="milestone-current"') &&
+    !autoEditorMarkup.includes(">Restaurar</button>"),
+  "automatic milestone bases should hide the manual current input and restore button when unchanged",
+);
+
+const customManualMilestones = applyWealthMilestoneUpdate(
+  DEFAULT_WEALTH_MILESTONES,
+  "bot_10k",
+  {
+    label: "Fondo de reserva 5K",
+    basis: "manual",
+    targetAmount: 5_000,
+    manualCurrentAmount: 1_500,
+  },
+);
+assert(customManualMilestones !== undefined, "editing a default milestone should return custom milestones");
+const updatedFirst = customManualMilestones[0];
+assert(
+  updatedFirst.label === "Fondo de reserva 5K" &&
+    updatedFirst.basis === "manual" &&
+    updatedFirst.targetAmount === 5_000 &&
+    updatedFirst.manualCurrentAmount === 1_500 &&
+    updatedFirst.setupCostAmount === undefined &&
+    updatedFirst.operationalTargetAmount === undefined &&
+    updatedFirst.description === "" &&
+    isWealthMilestoneCustomized(updatedFirst),
+  "editing a default milestone should clear stale bot breakdown/description and mark it customized",
+);
+const customRoadmap = analyzeWealthRoadmap({
+  netWorth: 2_000,
+  investedCapital: 250,
+  botOperationalCapital: 0,
+  monthlyContribution: 500,
+  annualReturnPercent: 7,
+  milestones: customManualMilestones,
+});
+assert(
+  customRoadmap.milestones[0].currentValue === 1_500 &&
+    customRoadmap.milestones[0].progressPercentage === 30 &&
+    customRoadmap.milestones[0].status === "in_progress",
+  "manual milestone basis should calculate progress from manualCurrentAmount without touching net worth",
+);
+const manualEditorMarkup = renderToStaticMarkup(createElement(UpcomingMilestoneEditor, {
+  milestone: customRoadmap.milestones[0],
+  onSave: () => {},
+  onCancel: () => {},
+  onRestore: () => {},
+}));
+assert(
+  manualEditorMarkup.includes('name="milestone-current"') &&
+    manualEditorMarkup.includes("No modifica tu patrimonio ni tus inversiones") &&
+    manualEditorMarkup.includes(">Restaurar</button>"),
+  "manual customized milestones should show the manual current input, disclaimer, and restore button",
+);
+
+const restoredMilestones = restoreDefaultWealthMilestone(customManualMilestones, "bot_10k");
+assert(
+  restoredMilestones === undefined,
+  "restoring the only customized milestone should collapse back to default undefined",
+);
+
+assert(
+  validateMilestoneFormValues({ label: "   ", basis: "net_worth", targetAmount: "5000", currentAmount: "0" }).ok === false &&
+    validateMilestoneFormValues({ label: "Meta", basis: "net_worth", targetAmount: "0", currentAmount: "0" }).ok === false &&
+    validateMilestoneFormValues({ label: "Casa", basis: "section8_property_count", targetAmount: "1.5", currentAmount: "0" }).ok === false &&
+    validateMilestoneFormValues({ label: "Fondo", basis: "manual", targetAmount: "1000", currentAmount: "-10" }).ok === false,
+  "milestone form validation should reject blank names, non-positive targets, fractional properties, and negative manual amounts",
+);
+const validManualDraft = validateMilestoneFormValues({
+  label: "  Fondo  ",
+  basis: "manual",
+  targetAmount: "1000",
+  currentAmount: "",
+});
+assert(
+  validManualDraft.ok &&
+    validManualDraft.draft.label === "Fondo" &&
+    validManualDraft.draft.manualCurrentAmount === 0,
+  "milestone form validation should trim labels and default blank manual current amounts to 0",
 );
 
 const emptyMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
@@ -239,7 +479,8 @@ const emptyMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
 assert(
   emptyMarkup.includes('href="#configuracion-datos"') &&
     emptyMarkup.includes('href="#notas"') &&
-    !emptyMarkup.includes("Progreso hacia la libertad"),
+    !emptyMarkup.includes("Progreso hacia la libertad") &&
+    !emptyMarkup.includes("Próximos hitos financieros"),
   "new accounts should see setup and Notes without placeholder metrics",
 );
 
@@ -262,6 +503,8 @@ assert(
   deficitMarkup.includes("<summary") &&
     deficitMarkup.includes("Ver cálculo del margen") &&
     deficitMarkup.includes("Ingresos de Notas") &&
+    deficitMarkup.includes('href="#configuracion-gastos"') &&
+    deficitMarkup.includes(">Gastos fijos</a>") &&
     deficitMarkup.includes("+US$ 200") &&
     deficitMarkup.includes("-US$ 254,75") &&
     deficitMarkup.includes("-US$ 27,25") &&
@@ -269,8 +512,26 @@ assert(
     deficitMarkup.includes("Margen disponible") &&
     deficitMarkup.includes("-US$ 24") &&
     deficitMarkup.includes("-US$ 106") &&
-    deficitMarkup.includes("usa como referencia por separado"),
-  "the detailed calculation should show each signed amount, the margin, and the excluded salary separately",
+    deficitMarkup.includes("usa como referencia por separado") &&
+    /text-red-800[^>]*>-US\$ 106<\/p>/.test(deficitMarkup),
+  "the detailed calculation should show each signed amount, the margin, the fixed-expenses link, and the excluded salary separately",
+);
+assert(
+  /text-emerald-800[^>]*>US\$ 1\.000<\/p>/.test(normalizedOverviewMarkup),
+  "positive monthly margin on the dashboard should render in emerald",
+);
+const zeroMarginMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
+  ...overviewProps,
+  margin: analyzeFinancialMargin({
+    today: new Date(2026, 11, 17),
+    estimatedMonthlyIncome: 100,
+    fixedExpenses: [{ name: "Internet", currency: "USD", monthlyAmount: 100 }],
+    transactions: [],
+  }),
+})).replaceAll("\u00a0", " ");
+assert(
+  /text-stone-950[^>]*>US\$ 0<\/p>/.test(zeroMarginMarkup),
+  "zero monthly margin on the dashboard should stay neutral",
 );
 const expensesOnlyMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
   ...overviewProps,
@@ -319,8 +580,58 @@ assert(
   activityMarkup.includes('dateTime="2025-12-17"') &&
     activityMarkup.includes("−") && activityMarkup.includes("12,5") &&
     activityMarkup.indexOf('dateTime="2026-12-17"') < activityMarkup.indexOf('dateTime="2025-12-17"') &&
+    activityMarkup.includes('href="#revision-movimientos"') &&
+    activityMarkup.includes(">Ver todos</a>") &&
     !activityMarkup.includes("Ignorado") && !activityMarkup.includes("Pendiente"),
-  "recent confirmed activity should keep original amounts and dates, including movements without a USD quote",
+  "recent confirmed activity should keep original amounts and dates, including movements without a USD quote, and link to all movements",
+);
+assert(
+  !overviewMarkup.includes('href="#revision-movimientos"'),
+  "overview should omit the view-all movements link when there are no confirmed movements",
+);
+
+const fiveMovements: ConfirmedFinancialTransaction[] = [
+  { ...movement, id: "m1", noteTitle: "Cuarto movimiento", date: "2026-12-10" },
+  { ...movement, id: "m2", noteTitle: "Tercer movimiento", date: "2026-12-12" },
+  { ...movement, id: "m3", noteTitle: "Segundo movimiento", date: "2026-12-15" },
+  { ...movement, id: "m4", noteTitle: "Primer movimiento", date: "2026-12-17" },
+  { ...movement, id: "m-ignored", noteTitle: "Ignorado extra", date: "2026-12-18", ignored: true },
+];
+const cappedMovementsMarkup = renderToStaticMarkup(createElement(DashboardOverview, {
+  ...overviewProps,
+  transactions: fiveMovements,
+}));
+assert(
+  cappedMovementsMarkup.includes("Primer movimiento") &&
+    cappedMovementsMarkup.includes("Segundo movimiento") &&
+    cappedMovementsMarkup.includes("Tercer movimiento") &&
+    !cappedMovementsMarkup.includes("Cuarto movimiento") &&
+    cappedMovementsMarkup.includes('aria-label="Ver todos los movimientos"') &&
+    cappedMovementsMarkup.includes('href="#revision-movimientos"'),
+  "overview should display only the 3 latest confirmed movements alongside a Ver todos link",
+);
+
+const allMovementsMarkup = renderToStaticMarkup(createElement(ConfirmedMovementsPanel, {
+  transactions: fiveMovements,
+}));
+assert(
+  allMovementsMarkup.includes("4 movimientos confirmados") &&
+    allMovementsMarkup.includes("Primer movimiento") &&
+    allMovementsMarkup.includes("Cuarto movimiento") &&
+    allMovementsMarkup.indexOf("Primer movimiento") < allMovementsMarkup.indexOf("Cuarto movimiento") &&
+    !allMovementsMarkup.includes("Ignorado extra") &&
+    allMovementsMarkup.includes('href="#notas"'),
+  "all movements panel should list every confirmed real movement newest-first",
+);
+const revisionMovementsView =
+  dashboardSource
+    .split('id="revision-movimientos-view"')[1]
+    ?.split("</div>")[0] ?? "";
+assert(
+  dashboardSource.includes('reviewSubsection === "movimientos"') &&
+    revisionMovementsView.includes("<ConfirmedMovementsPanel") &&
+    revisionMovementsView.includes("transactions={allConfirmedTransactions}"),
+  "Revision should expose the Movimientos subsection with all confirmed transactions",
 );
 
 assert(

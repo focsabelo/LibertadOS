@@ -21,7 +21,7 @@ export const fields: Field[] = [
     id: "estimatedMonthlyIncome",
     label: "Sueldo mensual confirmado",
     description:
-      "Ingreso fijo del mes. Notas queda para gastos e ingresos extra.",
+      "Opcional. Si anotás tu sueldo en Notas, dejalo en 0; solo se usa cuando el mes todavía no tiene ingresos en Notas.",
     prefix: "USD",
     step: "100",
   },

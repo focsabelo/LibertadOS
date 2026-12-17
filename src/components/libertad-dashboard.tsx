@@ -14,6 +14,7 @@ import {
   formatGoalProgress,
   numberFormatter,
 } from "@/components/libertad-dashboard/formatting";
+import { ConfirmedMovementsPanel } from "@/components/libertad-dashboard/confirmed-movements";
 import { DashboardOverview } from "@/components/libertad-dashboard/dashboard-overview";
 import {
   inputClass,
@@ -49,6 +50,7 @@ import {
   analyzeWealthAssets,
   analyzeWealthRoadmap,
   annualSpend,
+  applyWealthMilestoneUpdate,
   calculateEffectiveInputs,
   confirmedTransactionsSummary,
   selectUsdDashboardData,
@@ -58,12 +60,14 @@ import {
   DEFAULT_FREEDOM_INPUTS,
   DEFAULT_INCOME_INCREASE_RULE_SETTINGS,
   DEFAULT_TARGET_PORTFOLIO_SETTINGS,
+  DEFAULT_WEALTH_MILESTONES,
   freedomNumber,
   freedomProgressMetrics,
   normalizeBotOpera24hsInvestment,
   normalizeOwnedBusinesses,
   normalizeTargetPortfolioSettings,
   PARTIAL_WITHDRAWAL_POLICY_RULE_ID,
+  restoreDefaultWealthMilestone,
   toMonthKey,
   upsertPartialWithdrawalPolicyRule,
   type BotOpera24hsInvestment,
@@ -77,6 +81,8 @@ import {
   type TargetPortfolioCustomAsset,
   type TargetPortfolioSettings,
   type WealthAsset,
+  type WealthMilestone,
+  type WealthMilestoneDraft,
   type WeeklyExecutionItemId,
   type WeeklyExecutionReview,
 } from "@/lib/finance";
@@ -102,6 +108,7 @@ import {
   loadConfirmedTransactions,
   loadDashboardData,
   loadFixedMonthlyExpenses,
+  saveDashboardSettings,
   saveWeeklyExecutionReview,
   updateFixedMonthlyExpense,
 } from "@/lib/supabase-persistence";
@@ -153,9 +160,10 @@ const FREEDOM_SUBSECTIONS = [
   { id: "palancas", label: "Palancas" },
 ] as const;
 
-const REVIEW_SUBSECTION_IDS = ["mes", "cierre", "semana"] as const;
+const REVIEW_SUBSECTION_IDS = ["mes", "movimientos", "cierre", "semana"] as const;
 const REVIEW_SUBSECTIONS = [
   { id: "mes", label: "Mes" },
+  { id: "movimientos", label: "Movimientos" },
   { id: "cierre", label: "Cierre" },
   { id: "semana", label: "Semana" },
 ] as const;
@@ -231,6 +239,9 @@ export function LibertadDashboard() {
   >([]);
   const [wealthAssets, setWealthAssets] = useState<WealthAsset[]>([]);
   const [ownedBusinesses, setOwnedBusinesses] = useState<OwnedBusiness[]>([]);
+  const [roadmapMilestones, setRoadmapMilestones] = useState<
+    WealthMilestone[] | undefined
+  >(undefined);
   const [roadmapSimulatedContribution, setRoadmapSimulatedContribution] =
     useState(0);
   const [incomeIncreaseRule, setIncomeIncreaseRule] =
@@ -341,6 +352,7 @@ export function LibertadDashboard() {
       inputs,
       wealthAssets,
       ownedBusinesses,
+      roadmapMilestones,
       roadmapSimulatedContribution,
       onboardingSeen,
       portfolioSettings,
@@ -461,6 +473,7 @@ export function LibertadDashboard() {
       setWeeklyExecutionReviews([]);
       setWealthAssets([]);
       setOwnedBusinesses([]);
+      setRoadmapMilestones(undefined);
       setFixedExpenseDraftText("");
       setEditingFixedExpenseId("");
       setFixedExpenseStatus("idle");
@@ -485,6 +498,7 @@ export function LibertadDashboard() {
         setWeeklyExecutionReviews([]);
         setWealthAssets([]);
         setOwnedBusinesses([]);
+        setRoadmapMilestones(undefined);
       });
       return;
     }
@@ -514,6 +528,7 @@ export function LibertadDashboard() {
         setWeeklyExecutionReviews(dashboardData.weeklyExecutionReviews);
         setWealthAssets(dashboardData.wealthAssets);
         setOwnedBusinesses(dashboardData.ownedBusinesses);
+        setRoadmapMilestones(dashboardData.roadmapMilestones);
         setRoadmapSimulatedContribution(
           dashboardData.roadmapSimulatedContribution,
         );
@@ -749,6 +764,7 @@ export function LibertadDashboard() {
         monthlyContribution: inputs.monthlyContribution,
         annualReturnPercent: inputs.expectedAnnualReturn,
         simulatedMonthlyContribution: roadmapSimulatedContribution,
+        milestones: roadmapMilestones,
       }),
     [
       effectiveInputs.investedCapital,
@@ -756,6 +772,7 @@ export function LibertadDashboard() {
       botOperaAnalysis.currentOperationalCapital,
       inputs.expectedAnnualReturn,
       inputs.monthlyContribution,
+      roadmapMilestones,
       roadmapSimulatedContribution,
     ],
   );
@@ -1127,6 +1144,56 @@ export function LibertadDashboard() {
     setRoadmapSimulatedContribution(
       Number.isFinite(parsedValue) ? Math.max(0, parsedValue) : 0,
     );
+  }
+
+  async function persistRoadmapMilestones(
+    nextMilestones: WealthMilestone[] | undefined,
+  ) {
+    if (!supabase || !userId) {
+      throw new Error("Iniciá sesión para guardar los cambios del hito.");
+    }
+
+    setSaveStatus("saving");
+    setSaveError("");
+
+    try {
+      await saveDashboardSettings(supabase, userId, {
+        inputs,
+        wealthAssets,
+        ownedBusinesses,
+        roadmapMilestones: nextMilestones,
+        roadmapSimulatedContribution,
+        onboardingSeen,
+      });
+      setRoadmapMilestones(nextMilestones);
+      setSaveStatus("saved");
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "No se pudo guardar el hito.";
+      setSaveStatus("error");
+      setSaveError(message);
+      throw new Error(message);
+    }
+  }
+
+  async function handleSaveRoadmapMilestone(
+    milestoneId: string,
+    draft: WealthMilestoneDraft,
+  ) {
+    const nextMilestones = applyWealthMilestoneUpdate(
+      roadmapMilestones ?? DEFAULT_WEALTH_MILESTONES,
+      milestoneId,
+      draft,
+    );
+    await persistRoadmapMilestones(nextMilestones);
+  }
+
+  async function handleRestoreRoadmapMilestone(milestoneId: string) {
+    const nextMilestones = restoreDefaultWealthMilestone(
+      roadmapMilestones ?? DEFAULT_WEALTH_MILESTONES,
+      milestoneId,
+    );
+    await persistRoadmapMilestones(nextMilestones);
   }
 
   function addWealthAsset() {
@@ -1677,8 +1744,11 @@ export function LibertadDashboard() {
                 freedomNumber: metrics.target,
                 freedomProgressPercent: metrics.completed,
               }}
+              roadmap={wealthRoadmap}
               transactions={allConfirmedTransactions}
               onNavigate={handleOverviewLink}
+              onRestoreMilestone={handleRestoreRoadmapMilestone}
+              onSaveMilestone={handleSaveRoadmapMilestone}
             />
           ) : null}
 
@@ -1953,6 +2023,14 @@ export function LibertadDashboard() {
                   <MonthlyReviewPanel
                     analysis={monthlyReview}
                     transactions={confirmedTransactions}
+                  />
+                </div>
+              ) : null}
+              {reviewSubsection === "movimientos" ? (
+                <div id="revision-movimientos-view">
+                  <ConfirmedMovementsPanel
+                    transactions={allConfirmedTransactions}
+                    onNavigate={handleOverviewLink}
                   />
                 </div>
               ) : null}

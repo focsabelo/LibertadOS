@@ -331,10 +331,10 @@ function buildSummaryDetailRows(
   const detail = analyzeMonthlyReview({
     transactions: movements,
     today: new Date(year, month - 1, 1),
-    confirmedMonthlyIncome: summary.baseMonthlyIncome,
+    confirmedMonthlyIncome: 0,
   });
   const matchesClosure = roundToTwo(detail.monthlyExpenses + fixedExpensesOutsideNotes) === summary.monthlyExpenses &&
-    detail.monthlyIncome === summary.monthlyIncome &&
+    roundToTwo(summary.baseMonthlyIncome + detail.monthlyIncome) === summary.monthlyIncome &&
     detail.debtAdded === summary.debtAdded &&
     detail.investmentAmount === summary.investmentAmount;
 

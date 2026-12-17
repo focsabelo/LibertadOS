@@ -1,8 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { existsSync, readFileSync } from "node:fs";
 import {
+  applyWealthMilestoneUpdate,
   DEFAULT_BOT_OPERA24HS_INVESTMENT,
   DEFAULT_TARGET_PORTFOLIO_SETTINGS,
+  DEFAULT_WEALTH_MILESTONES,
   type FreedomInputs,
   type WeeklyExecutionReview,
 } from "../src/lib/finance";
@@ -275,6 +277,61 @@ assertEqual(
 assert(
   normalized.roadmapSimulatedContribution === 0,
   "missing roadmap simulation starts empty",
+);
+assertEqual(
+  normalized.roadmapMilestones,
+  undefined,
+  "missing roadmap milestones stay undefined to use defaults",
+);
+
+const customMilestones = applyWealthMilestoneUpdate(
+  DEFAULT_WEALTH_MILESTONES,
+  "bot_10k",
+  {
+    label: "Bot 5K",
+    basis: "bot_operational_capital",
+    targetAmount: 5000,
+  },
+);
+const payloadWithMilestones = createDashboardSettingsPayload({
+  userId,
+  data: {
+    inputs,
+    wealthAssets: [],
+    ownedBusinesses: [],
+    roadmapMilestones: customMilestones,
+    roadmapSimulatedContribution: 0,
+    onboardingSeen: true,
+  },
+});
+assertEqual(
+  payloadWithMilestones.inputs.roadmapMilestones?.[0]?.label,
+  "Bot 5K",
+  "dashboard payload carries customized roadmap milestones",
+);
+assertEqual(
+  payloadWithMilestones.inputs.roadmapMilestones?.[0]?.targetAmount,
+  5000,
+  "dashboard payload carries customized roadmap milestone target",
+);
+const restoredDashboardWithMilestones = normalizeDashboardData({
+  settings: {
+    inputs: {
+      roadmapMilestones: payloadWithMilestones.inputs.roadmapMilestones,
+    },
+  },
+});
+assertEqual(
+  restoredDashboardWithMilestones.roadmapMilestones?.[0]?.label,
+  "Bot 5K",
+  "normalizeDashboardData restores customized roadmap milestones",
+);
+assertEqual(
+  normalizeDashboardData({
+    settings: { inputs: { roadmapMilestones: [] } },
+  }).roadmapMilestones,
+  undefined,
+  "empty persisted roadmap milestones fall back to defaults",
 );
 
 const migratedLegacyEtfTargets = normalizeDashboardData({

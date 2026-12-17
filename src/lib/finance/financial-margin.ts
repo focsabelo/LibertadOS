@@ -64,11 +64,7 @@ export function analyzeFinancialMargin({
   const fixedMonthlyExpenses = fixedAssumptions + confirmedRecurringExpenses;
   const variableMonthlyExpenses = currentMonthTransactions.reduce(
     (total, transaction) => {
-      if (
-        transaction.type !== "gasto" ||
-        transaction.recurring ||
-        transaction.debt?.monthlyMarginImpact
-      ) {
+      if (transaction.type !== "gasto" || transaction.recurring) {
         return total;
       }
 
@@ -126,7 +122,6 @@ export function analyzeFinancialMargin({
   const availableMonthlyMargin = marginMonthlyIncome - totalOutflow;
   const availableMonthlyMarginTone = financialMarginAvailableTone({
     availableMonthlyMargin,
-    marginMonthlyIncome,
   });
   const estimatedAvailableMonthlyMargin =
     normalizedEstimatedMonthlyIncome - totalOutflow;
@@ -221,23 +216,18 @@ function financialMarginState({
 
 function financialMarginAvailableTone({
   availableMonthlyMargin,
-  marginMonthlyIncome,
 }: {
   availableMonthlyMargin: number;
-  marginMonthlyIncome: number;
 }): FinancialMarginAnalysis["availableMonthlyMarginTone"] {
-  if (availableMonthlyMargin <= 0) {
+  if (availableMonthlyMargin > 0) {
+    return "green";
+  }
+
+  if (availableMonthlyMargin < 0) {
     return "red";
   }
 
-  if (
-    marginMonthlyIncome > 0 &&
-    availableMonthlyMargin / marginMonthlyIncome < 0.05
-  ) {
-    return "red";
-  }
-
-  return "green";
+  return "neutral";
 }
 
 function marginPaycheckDependency({

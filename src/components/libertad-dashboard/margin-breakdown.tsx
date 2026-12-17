@@ -1,3 +1,4 @@
+import type { MouseEventHandler } from "react";
 import type { FinancialMarginAnalysis } from "../../lib/finance/types";
 import { formatCurrencyAmount } from "./formatting";
 
@@ -12,9 +13,11 @@ const signedDollars = new Intl.NumberFormat("es-UY", {
 export function MarginBreakdown({
   analysis,
   explainExpenses = false,
+  onNavigate,
 }: {
   analysis: FinancialMarginAnalysis;
   explainExpenses?: boolean;
+  onNavigate?: MouseEventHandler<HTMLAnchorElement>;
 }) {
   const sources = {
     confirmed: { label: "Ingresos de Notas", amount: analysis.monthlyIncome },
@@ -22,12 +25,13 @@ export function MarginBreakdown({
     none: { label: "Sin ingresos registrados", amount: 0 },
   };
   const income = sources[analysis.marginIncomeSource];
-  const rows: { label: string; amount: number; explanation?: string }[] = [
+  const rows: { label: string; amount: number; explanation?: string; href?: string }[] = [
     income,
     {
       label: "Gastos fijos",
       amount: -analysis.fixedMonthlyExpenses,
       explanation: "Fijos activos y recurrentes confirmados que todavía no están incluidos.",
+      href: "#configuracion-gastos",
     },
     {
       label: "Gastos variables",
@@ -44,10 +48,20 @@ export function MarginBreakdown({
   return (
     <>
       <dl className="divide-y divide-stone-200 text-sm">
-        {rows.map(({ label, amount, explanation }) => (
+        {rows.map(({ label, amount, explanation, href }) => (
           <div key={label} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 py-2">
             <dt className="text-stone-700">
-              {label}
+              {href ? (
+                <a
+                  className="rounded-sm underline decoration-stone-400 underline-offset-4 transition-colors hover:text-emerald-800 hover:decoration-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                  href={href}
+                  onClick={onNavigate}
+                >
+                  {label}
+                </a>
+              ) : (
+                label
+              )}
               {explainExpenses && explanation ? (
                 <span className="mt-0.5 block text-xs leading-5 text-stone-600">{explanation}</span>
               ) : null}

@@ -37,8 +37,9 @@ export function analyzeMonthlyReview({
       isRealTransaction(transaction) && toMonthKey(transaction.date) === monthKey,
   );
   const baseMonthlyIncome = normalizePositiveNumber(confirmedMonthlyIncome);
+  const confirmedNotesIncome = sumMonthlyReviewTransactions(monthTransactions, "ingreso");
   const monthlyIncome = roundToTwo(
-    baseMonthlyIncome + sumMonthlyReviewTransactions(monthTransactions, "ingreso"),
+    confirmedNotesIncome > 0 ? confirmedNotesIncome : baseMonthlyIncome,
   );
   const coveredFixedExpenseIndexes = new Set<number>();
   for (const transaction of monthTransactions) {

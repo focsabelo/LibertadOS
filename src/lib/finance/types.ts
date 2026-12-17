@@ -313,7 +313,7 @@ export type FinancialMarginAnalysis = {
   monthlyIncome: number;
   estimatedMonthlyIncome: number;
   marginIncomeSource: "confirmed" | "estimated" | "none";
-  availableMonthlyMarginTone: "green" | "red";
+  availableMonthlyMarginTone: "green" | "red" | "neutral";
   fixedMonthlyExpenses: number;
   variableMonthlyExpenses: number;
   debtMonthlyPayments: number;
@@ -660,7 +660,13 @@ export type BotOpera24hsAnalysis = {
   history: BotOpera24hsHistoryMonth[];
 };
 
-export type WealthMilestoneBasis = "invested_capital" | "net_worth";
+export type WealthMilestoneBasis =
+  | "invested_capital"
+  | "net_worth"
+  | "bot_operational_capital"
+  | "section8_property_count"
+  | "positive_cash_flow_property_count"
+  | "manual";
 
 export type WealthRoadmapStatus =
   | "locked"
@@ -674,12 +680,9 @@ export type WealthMilestone = {
   id: string;
   label: string;
   targetAmount: number;
-  basis:
-    | WealthMilestoneBasis
-    | "bot_operational_capital"
-    | "section8_property_count"
-    | "positive_cash_flow_property_count";
+  basis: WealthMilestoneBasis;
   valueKind?: WealthRoadmapValueKind;
+  manualCurrentAmount?: number;
   description?: string;
   setupCostAmount?: number;
   operationalTargetAmount?: number;
