@@ -72,6 +72,7 @@ export type MonthlyFinancialClosure = {
   closedAt?: string;
   createdAt?: string;
   updatedAt?: string;
+  automaticCapturedAt?: string;
 };
 
 export type MonthlyFinancialClosureComparison = {
@@ -107,15 +108,15 @@ export function buildMonthlyFinancialClosureDraft({
   existingVersion?: number;
   note?: string;
 }): MonthlyFinancialClosure {
-  const generatedMonth = toMonthKey(generatedAt);
+  const generatedMonth = closureMonthKey(new Date(generatedAt));
   const monthlyReview = analyzeMonthlyReview({
     transactions,
     confirmedMonthlyIncome: financialInputs.estimatedMonthlyIncome,
     today: dateWithinMonth(monthKey),
     fixedExpenses: fixedExpenses.filter((expense) => {
       if (monthKey === generatedMonth) return true;
-      const createdMonth = toMonthKey(expense.createdAt);
-      const updatedMonth = toMonthKey(expense.updatedAt) || createdMonth;
+      const createdMonth = monthOfExpenseTimestamp(expense.createdAt);
+      const updatedMonth = monthOfExpenseTimestamp(expense.updatedAt) || createdMonth;
       return Boolean(createdMonth) && createdMonth <= monthKey && updatedMonth <= monthKey;
     }),
     uyuPerUsdRate,
@@ -205,15 +206,28 @@ export function isMonthClosable(monthKey: string, now = new Date()) {
     return false;
   }
 
-  const currentMonthKey = `${now.getFullYear()}-${String(
-    now.getMonth() + 1,
-  ).padStart(2, "0")}`;
+  return monthKey < closureMonthKey(now);
+}
 
-  return monthKey < currentMonthKey;
+const closureMonthFormatter = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "America/Montevideo",
+  year: "numeric",
+  month: "2-digit",
+});
+
+export function closureMonthKey(now = new Date()) {
+  return Number.isNaN(now.getTime()) ? "" : closureMonthFormatter.format(now);
+}
+
+function monthOfExpenseTimestamp(value: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? value.slice(0, 7)
+    : closureMonthKey(new Date(value));
 }
 
 export function previousMonthKey(now = new Date()) {
-  return new Date(now.getFullYear(), now.getMonth() - 1, 1)
+  const [year, month] = closureMonthKey(now).split("-").map(Number);
+  return new Date(Date.UTC(year, month - 2, 1))
     .toISOString()
     .slice(0, 7);
 }

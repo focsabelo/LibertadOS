@@ -20,6 +20,7 @@ import {
   inputShellClass,
 } from "@/components/libertad-dashboard/form-styles";
 import { MetricCard } from "@/components/libertad-dashboard/shared-components";
+import { monthlyReviewMonthLabel } from "@/components/libertad-dashboard/monthly-review-trend-model";
 import { SectionSubnavigation } from "@/components/libertad-dashboard/section-subnavigation";
 import {
   baseFinancialInputKeys,
@@ -84,16 +85,21 @@ import {
 } from "@/lib/supabase-client";
 import {
   buildMonthlyFinancialClosureDraft,
+  closureMonthKey,
   isMonthClosable,
   previousMonthKey,
   type MonthlyFinancialClosure,
 } from "@/lib/monthly-financial-closures";
 import {
   closeMonthlyFinancialClosure,
-  loadMonthlyFinancialClosures,
   reopenMonthlyFinancialClosure,
   saveMonthlyFinancialClosureDraft,
 } from "@/lib/monthly-financial-closure-persistence";
+import {
+  countLateClosureMovements,
+  syncAutomaticMonthlyClosures,
+  updateAutomaticMonthlyClosure,
+} from "@/lib/automatic-monthly-closures";
 import {
   createFixedMonthlyExpense,
   deleteFixedMonthlyExpense,
@@ -154,11 +160,10 @@ const FREEDOM_SUBSECTIONS = [
   { id: "palancas", label: "Palancas" },
 ] as const;
 
-const REVIEW_SUBSECTION_IDS = ["mes", "movimientos", "cierre"] as const;
+const REVIEW_DESTINATION_IDS = ["mes", "movimientos", "cierre"] as const;
 const REVIEW_SUBSECTIONS = [
   { id: "mes", label: "Mes" },
   { id: "movimientos", label: "Movimientos" },
-  { id: "cierre", label: "Cierre" },
 ] as const;
 
 const SETTINGS_SUBSECTION_IDS = [
@@ -255,9 +260,16 @@ export function LibertadDashboard() {
   const [monthlyClosures, setMonthlyClosures] = useState<
     MonthlyFinancialClosure[]
   >([]);
-  const [selectedClosureMonth, setSelectedClosureMonth] = useState(() =>
-    previousMonthKey(),
+  const [activeMonth, setActiveMonth] = useState(() => closureMonthKey());
+  const accountingMonthDate = useMemo(
+    () => new Date(`${activeMonth}-15T12:00:00`),
+    [activeMonth],
   );
+  const [inspectedClosureMonth, setSelectedClosureMonth] = useState<string>();
+  const selectedClosureMonth = inspectedClosureMonth ?? previousMonthKey(accountingMonthDate);
+  const [automaticClosureSources, setAutomaticClosureSources] = useState<
+    Awaited<ReturnType<typeof syncAutomaticMonthlyClosures>>["sources"]
+  >([]);
   const [monthlyClosureStatus, setMonthlyClosureStatus] =
     useState<SaveStatus>("idle");
   const [monthlyClosureError, setMonthlyClosureError] = useState("");
@@ -321,9 +333,31 @@ export function LibertadDashboard() {
   const { activeItem: reviewSubsection, selectItem: selectReviewSubsection } =
     useSectionSubnavigation({
       defaultItem: "mes",
-      items: REVIEW_SUBSECTION_IDS,
+      items: REVIEW_DESTINATION_IDS,
       sectionId: "revision",
     });
+  const viewingClosure = activeSection === "revision" && reviewSubsection === "cierre";
+  const closureHistoryRef = useRef<HTMLDivElement>(null);
+  const [hasOpenedClosureHistory, setHasOpenedClosureHistory] = useState(false);
+
+  useEffect(() => {
+    if (!viewingClosure || !userId || !hasLoaded) return;
+    const frame = window.requestAnimationFrame(() => {
+      setHasOpenedClosureHistory(true);
+      closureHistoryRef.current?.focus();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [hasLoaded, userId, viewingClosure]);
+
+  function openClosureForMonth(monthKey: string) {
+    setSelectedClosureMonth(monthKey);
+    if (viewingClosure) {
+      closureHistoryRef.current?.focus();
+      return;
+    }
+    selectReviewSubsection("cierre");
+  }
+
   const {
     activeItem: settingsSubsection,
     selectItem: selectSettingsSubsection,
@@ -463,6 +497,7 @@ export function LibertadDashboard() {
       setSaveError("");
       setFixedMonthlyExpenses([]);
       setMonthlyClosures([]);
+      setAutomaticClosureSources([]);
       setMonthlyClosureStatus("idle");
       setMonthlyClosureError("");
       setWealthAssets([]);
@@ -488,6 +523,7 @@ export function LibertadDashboard() {
         setConfirmedTransactions([]);
         setFixedMonthlyExpenses([]);
         setMonthlyClosures([]);
+        setAutomaticClosureSources([]);
         setMonthlyClosureStatus("idle");
         setMonthlyClosureError("");
         setWealthAssets([]);
@@ -543,42 +579,72 @@ export function LibertadDashboard() {
         }
       });
 
-    queueMicrotask(() => {
-      if (isMounted) {
-        setMonthlyClosureStatus("saving");
-        setMonthlyClosureError("");
-      }
-    });
-    loadMonthlyFinancialClosures(supabase, userId)
-      .then((closures) => {
-        if (isMounted) {
-          setMonthlyClosures(closures);
-          setMonthlyClosureStatus("saved");
-        }
-      })
-      .catch((error: Error) => {
-        if (isMounted) {
-          setMonthlyClosureStatus("error");
-          setMonthlyClosureError(error.message);
-        }
-      });
-
     return () => {
       isMounted = false;
     };
   }, [supabase, userId]);
+
+  useEffect(() => {
+    const checkMonth = () => setActiveMonth(closureMonthKey());
+    const timer = window.setInterval(checkMonth, 30_000);
+    window.addEventListener("focus", checkMonth);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", checkMonth);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || !userId) return;
+    let active = true;
+    let loading = false;
+
+    async function loadClosures() {
+      if (!active || loading || !supabase || !userId) return;
+      loading = true;
+      setMonthlyClosureStatus("saving");
+      setMonthlyClosureError("");
+      try {
+        const { closures, sources } = await syncAutomaticMonthlyClosures(supabase, userId);
+        if (!active) return;
+        setMonthlyClosures(closures);
+        setAutomaticClosureSources(sources);
+        setMonthlyClosureStatus("saved");
+      } catch (error) {
+        if (!active) return;
+        setMonthlyClosureStatus("error");
+        setMonthlyClosureError((error as Error).message);
+      } finally {
+        loading = false;
+      }
+    }
+
+    queueMicrotask(() => void loadClosures());
+    // The cron capture can become visible shortly after a tab crosses midnight.
+    const retry = window.setTimeout(() => {
+      if (!viewingClosure && new Date().getUTCDate() === 1 && new Date().getUTCHours() < 7) {
+        void loadClosures();
+      }
+    }, 45_000);
+    return () => {
+      active = false;
+      window.clearTimeout(retry);
+    };
+  }, [supabase, userId, activeMonth, viewingClosure]);
 
   const transactionSummary = useMemo(
     () =>
       confirmedTransactionsSummary(confirmedTransactions, {
         fixedMonthlyExpenses,
         uyuPerUsdRate: hasUyuFixedExpense ? uyuPerUsdRate : undefined,
+        today: accountingMonthDate,
       }),
     [
       confirmedTransactions,
       fixedMonthlyExpenses,
       hasUyuFixedExpense,
       uyuPerUsdRate,
+      accountingMonthDate,
     ],
   );
   const financialMargin = useMemo(
@@ -588,6 +654,7 @@ export function LibertadDashboard() {
         fixedExpenses: fixedMonthlyExpenses,
         estimatedMonthlyIncome: inputs.estimatedMonthlyIncome,
         uyuPerUsdRate: hasUyuFixedExpense ? uyuPerUsdRate : undefined,
+        today: accountingMonthDate,
       }),
     [
       confirmedTransactions,
@@ -595,6 +662,7 @@ export function LibertadDashboard() {
       hasUyuFixedExpense,
       inputs.estimatedMonthlyIncome,
       uyuPerUsdRate,
+      accountingMonthDate,
     ],
   );
   const monthlyReview = useMemo(
@@ -604,8 +672,9 @@ export function LibertadDashboard() {
         confirmedMonthlyIncome: inputs.estimatedMonthlyIncome,
         fixedExpenses: fixedMonthlyExpenses,
         uyuPerUsdRate,
+        today: accountingMonthDate,
       }),
-    [confirmedTransactions, fixedMonthlyExpenses, inputs.estimatedMonthlyIncome, uyuPerUsdRate],
+    [confirmedTransactions, fixedMonthlyExpenses, inputs.estimatedMonthlyIncome, uyuPerUsdRate, accountingMonthDate],
   );
   const targetPortfolio = useMemo(
     () =>
@@ -654,6 +723,16 @@ export function LibertadDashboard() {
         (closure) => closure.monthKey === selectedClosureMonth,
       ),
     [monthlyClosures, selectedClosureMonth],
+  );
+  const selectedAutomaticSource = automaticClosureSources.find(
+    (source) => source.month_key === selectedClosureMonth,
+  );
+  const closureUpdates = useMemo(
+    () => monthlyClosures.flatMap((closure) => {
+      const count = countLateClosureMovements(closure, confirmedTransactions);
+      return count > 0 ? [{ monthKey: closure.monthKey, count }] : [];
+    }),
+    [monthlyClosures, confirmedTransactions],
   );
   const previousMonthlyClosure = useMemo(
     () =>
@@ -1509,6 +1588,21 @@ export function LibertadDashboard() {
     }
   }
 
+  async function handleUpdateAutomaticClosure(closure: MonthlyFinancialClosure) {
+    if (!supabase || !userId) return;
+    setMonthlyClosureStatus("saving");
+    setMonthlyClosureError("");
+    try {
+      const updated = await updateAutomaticMonthlyClosure(supabase, userId, closure);
+      replaceMonthlyClosure(updated);
+      setMonthlyClosureStatus("saved");
+    } catch (error) {
+      setMonthlyClosureStatus("error");
+      setMonthlyClosureError((error as Error).message);
+      throw error;
+    }
+  }
+
   async function handleSignOut() {
     if (!supabase) {
       return;
@@ -1978,14 +2072,32 @@ export function LibertadDashboard() {
           {activeSection === "revision" ? (
             <section className="grid gap-5">
               <SectionSubnavigation
-                activeItem={reviewSubsection}
+                activeItem={reviewSubsection === "movimientos" ? "movimientos" : "mes"}
                 items={REVIEW_SUBSECTIONS}
                 label="Revisión"
                 sectionId="revision"
                 onSelect={selectReviewSubsection}
               />
-              {reviewSubsection === "mes" ? (
-                <div id="revision-mes-view">
+              {reviewSubsection !== "movimientos" ? (
+                <div className="grid gap-3" id="revision-mes-view">
+                  {closureUpdates.map(({ monthKey, count }) => (
+                    <div
+                      className="libertad-surface flex flex-wrap items-center justify-between gap-x-4 rounded-lg px-4 py-1.5 text-sm"
+                      key={monthKey}
+                    >
+                      <p className="first-letter:uppercase">
+                        {monthlyReviewMonthLabel(monthKey)} tiene {count} {count === 1 ? "movimiento nuevo" : "movimientos nuevos"}.
+                      </p>
+                      <button
+                        aria-label={`Revisar cierre de ${monthlyReviewMonthLabel(monthKey)}`}
+                        className="min-h-11 text-sm font-semibold text-emerald-800 underline"
+                        type="button"
+                        onClick={() => openClosureForMonth(monthKey)}
+                      >
+                        Revisar cierre
+                      </button>
+                    </div>
+                  ))}
                   <MonthlyReviewPanel
                     analysis={monthlyReview}
                     incomeDistribution={incomeDistribution}
@@ -1993,6 +2105,67 @@ export function LibertadDashboard() {
                     transactions={confirmedTransactions}
                     onNavigate={handleOverviewLink}
                   />
+                  <button
+                    aria-controls="revision-cierre-view"
+                    aria-expanded={viewingClosure}
+                    className="libertad-surface flex min-h-11 items-center justify-between gap-3 rounded-lg px-4 py-2.5 text-left text-sm font-semibold text-stone-950 hover:bg-stone-50"
+                    type="button"
+                    onClick={() => selectReviewSubsection(viewingClosure ? "mes" : "cierre")}
+                  >
+                    <span id="revision-cierre-label">Historial mensual</span>
+                    <svg
+                      aria-hidden="true"
+                      className={`shrink-0 text-stone-500 ${viewingClosure ? "rotate-180" : ""}`}
+                      fill="none"
+                      height="16"
+                      viewBox="0 0 16 16"
+                      width="16"
+                    >
+                      <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" />
+                    </svg>
+                  </button>
+                  <div
+                    aria-labelledby="revision-cierre-label"
+                    hidden={!viewingClosure}
+                    id="revision-cierre-view"
+                    ref={closureHistoryRef}
+                    role="region"
+                    tabIndex={-1}
+                  >
+                    {viewingClosure || hasOpenedClosureHistory ? (
+                      <MonthlyFinancialClosurePanel
+                        key={`${selectedClosureMonth}-${selectedMonthlyClosure?.updatedAt ?? "draft"}`}
+                        busy={monthlyClosureStatus === "saving"}
+                        error={monthlyClosureError}
+                        generatedDraft={generatedMonthlyClosure}
+                        hasMonthData={
+                          Boolean(selectedMonthlyClosure) ||
+                          selectedClosureHasConfirmedActivity ||
+                          (generatedMonthlyClosure.summary.priorDebtPayments ?? 0) > 0 ||
+                          (generatedMonthlyClosure.summary.fixedExpensesOutsideNotes ?? 0) > 0
+                        }
+                        previousClosure={previousMonthlyClosure}
+                        savedClosure={selectedMonthlyClosure}
+                        pendingAtCapture={selectedAutomaticSource?.pending_count}
+                        estimatedFixedConversion={selectedAutomaticSource?.estimated_fixed_conversion}
+                        hasLateMovements={closureUpdates.some(
+                          (update) => update.monthKey === selectedClosureMonth,
+                        )}
+                        selectedMonthKey={selectedClosureMonth}
+                        transactions={confirmedTransactions}
+                        onClose={handleCloseMonthlyClosure}
+                        onMonthChange={(monthKey) => {
+                          if (/^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey)) {
+                            setSelectedClosureMonth(monthKey);
+                            setMonthlyClosureError("");
+                          }
+                        }}
+                        onReopen={handleReopenMonthlyClosure}
+                        onRefresh={handleUpdateAutomaticClosure}
+                        onSaveDraft={handleSaveMonthlyClosureDraft}
+                      />
+                    ) : null}
+                  </div>
                 </div>
               ) : null}
               {reviewSubsection === "movimientos" ? (
@@ -2000,35 +2173,6 @@ export function LibertadDashboard() {
                   <ConfirmedMovementsPanel
                     transactions={allConfirmedTransactions}
                     onNavigate={handleOverviewLink}
-                  />
-                </div>
-              ) : null}
-              {reviewSubsection === "cierre" ? (
-                <div id="revision-cierre-view">
-                  <MonthlyFinancialClosurePanel
-                key={`${selectedClosureMonth}-${selectedMonthlyClosure?.updatedAt ?? "draft"}`}
-                busy={monthlyClosureStatus === "saving"}
-                error={monthlyClosureError}
-                generatedDraft={generatedMonthlyClosure}
-                hasMonthData={
-                  Boolean(selectedMonthlyClosure) ||
-                    selectedClosureHasConfirmedActivity ||
-                    (generatedMonthlyClosure.summary.priorDebtPayments ?? 0) > 0 ||
-                    (generatedMonthlyClosure.summary.fixedExpensesOutsideNotes ?? 0) > 0
-                }
-                previousClosure={previousMonthlyClosure}
-                savedClosure={selectedMonthlyClosure}
-                selectedMonthKey={selectedClosureMonth}
-                transactions={confirmedTransactions}
-                onClose={handleCloseMonthlyClosure}
-                onMonthChange={(monthKey) => {
-                  if (/^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey)) {
-                    setSelectedClosureMonth(monthKey);
-                    setMonthlyClosureError("");
-                  }
-                }}
-                onReopen={handleReopenMonthlyClosure}
-                    onSaveDraft={handleSaveMonthlyClosureDraft}
                   />
                 </div>
               ) : null}

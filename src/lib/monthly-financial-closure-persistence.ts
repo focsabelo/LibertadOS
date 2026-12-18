@@ -22,6 +22,7 @@ type MonthlyFinancialClosureRow = {
   closed_at?: unknown;
   created_at?: unknown;
   updated_at?: unknown;
+  automatic_captured_at?: unknown;
 };
 
 export type MonthlyFinancialClosurePayload = {
@@ -76,6 +77,7 @@ export function monthlyFinancialClosureFromRow(
     closedAt: optionalString(row.closed_at),
     createdAt: optionalString(row.created_at),
     updatedAt: optionalString(row.updated_at),
+    automaticCapturedAt: optionalString(row.automatic_captured_at),
   };
 }
 
@@ -148,7 +150,7 @@ export async function reopenMonthlyFinancialClosure(
   );
 }
 
-async function mutateMonthlyFinancialClosure(
+export async function mutateMonthlyFinancialClosure(
   supabase: SupabaseClient,
   functionName: string,
   args: Record<string, unknown>,

@@ -39,9 +39,16 @@ assert(
 assert(
   dashboardSource.includes('policySubsection === "reglas"') &&
     dashboardSource.includes('freedomSubsection === "objetivo"') &&
-    dashboardSource.includes('reviewSubsection === "cierre"') &&
+    dashboardSource.includes('reviewSubsection === "movimientos"') &&
     dashboardSource.includes('settingsSubsection === "gastos"'),
   "long sections should render one focused subsection at a time",
+);
+assert(
+  dashboardSource.includes('const REVIEW_DESTINATION_IDS = ["mes", "movimientos", "cierre"] as const;') &&
+    dashboardSource.includes('activeItem={reviewSubsection === "movimientos" ? "movimientos" : "mes"}') &&
+    dashboardSource.includes('reviewSubsection === "cierre"') &&
+    dashboardSource.includes("closureHistoryRef.current?.focus()"),
+  "old #revision-cierre links should open and focus the history inside the Mes tab",
 );
 assert(
   hookSource.includes("window.history.pushState") &&

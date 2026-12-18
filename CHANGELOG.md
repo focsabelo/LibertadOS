@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* **Revisión** muestra las pestañas **Mes** y **Movimientos**. En **Mes → Historial mensual** podés consultar y comparar cierres, guardar borradores, cerrar o reabrir un mes y exportar a Excel. Los enlaces a `#revision-cierre` abren el historial desde la vista mensual.
+
+* Al empezar un mes en Uruguay, Supabase guarda los datos del mes anterior y Libertad OS abre el mes actual. El cierre automático se calcula desde esa captura y muestra los pendientes detectados al final del mes. **Revisión → Mes** avisa si confirmás movimientos atrasados y abre el cierre correspondiente. **Actualizar cierre** recalcula el mes y archiva la versión anterior con sus saldos históricos.
+
 * El Dashboard muestra una barra proporcional al avance hacia la meta bajo el título «Camino a la libertad financiera».
 
 * La barra de navegación agrupa «Avanzado» y «Salir» a la derecha con botones del mismo tamaño. Muestra la fecha local y los avisos de carga, guardado y error. En modo oscuro, se distingue de las tarjetas con un gris más claro y un borde propio.

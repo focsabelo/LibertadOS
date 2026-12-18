@@ -250,13 +250,30 @@ assert(
 const revisionMesView =
   dashboardSource
     .split('id="revision-mes-view"')[1]
-    ?.split("</div>")[0] ?? "";
+    ?.split('id="revision-movimientos-view"')[0] ?? "";
+const revisionTabs =
+  dashboardSource.split("const REVIEW_SUBSECTIONS = [")[1]?.split("] as const")[0] ?? "";
 assert(
   revisionMesView.includes("<MonthlyReviewPanel") &&
     revisionMesView.includes("margin={financialMargin}") &&
     revisionMesView.includes("onNavigate={handleOverviewLink}") &&
-    dashboardSource.includes('const REVIEW_SUBSECTION_IDS = ["mes", "movimientos", "cierre"] as const;'),
-  "Revision -> Mes should integrate margin without adding new subsections",
+    revisionTabs.includes('id: "mes"') &&
+    revisionTabs.includes('id: "movimientos"') &&
+    !revisionTabs.includes('id: "cierre"'),
+  "Revision should preserve the monthly review and show only Mes and Movimientos in navigation",
+);
+assert(
+  revisionMesView.includes('aria-controls="revision-cierre-view"') &&
+    revisionMesView.includes('hidden={!viewingClosure}') &&
+    revisionMesView.indexOf("Historial mensual") > revisionMesView.indexOf("<MonthlyReviewPanel") &&
+    revisionMesView.includes("viewingClosure || hasOpenedClosureHistory") &&
+    revisionMesView.includes("onClick={() => openClosureForMonth(monthKey)}") &&
+    revisionMesView.includes("<MonthlyFinancialClosurePanel") &&
+    revisionMesView.includes("onClose={handleCloseMonthlyClosure}") &&
+    revisionMesView.includes("onSaveDraft={handleSaveMonthlyClosureDraft}") &&
+    revisionMesView.includes("onReopen={handleReopenMonthlyClosure}") &&
+    revisionMesView.includes("onRefresh={handleUpdateAutomaticClosure}"),
+  "Monthly history should retain the closure controls and expose late movements in the monthly review",
 );
 
 assert(

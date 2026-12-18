@@ -10,6 +10,7 @@ import {
   downloadMonthlyExcelReport,
 } from "@/lib/monthly-excel-export";
 import {
+  closureMonthKey,
   compareMonthlyFinancialClosures,
   isMonthClosable,
   type MonthlyFinancialClosure,
@@ -21,6 +22,9 @@ type Props = {
   generatedDraft: MonthlyFinancialClosure;
   hasMonthData: boolean;
   savedClosure?: MonthlyFinancialClosure;
+  pendingAtCapture?: number;
+  estimatedFixedConversion?: boolean;
+  hasLateMovements?: boolean;
   previousClosure?: MonthlyFinancialClosure;
   transactions: ConfirmedFinancialTransaction[];
   busy: boolean;
@@ -29,9 +33,10 @@ type Props = {
   onSaveDraft: (closure: MonthlyFinancialClosure) => Promise<void>;
   onClose: (closure: MonthlyFinancialClosure) => Promise<void>;
   onReopen: (monthKey: string) => Promise<void>;
+  onRefresh: (closure: MonthlyFinancialClosure) => Promise<void>;
 };
 
-type ConfirmationAction = "close" | "reopen" | null;
+type ConfirmationAction = "close" | "reopen" | "refresh" | null;
 
 const editableFields: {
   key: keyof Pick<
@@ -73,6 +78,9 @@ export function MonthlyFinancialClosurePanel({
   generatedDraft,
   hasMonthData,
   savedClosure,
+  pendingAtCapture = 0,
+  estimatedFixedConversion,
+  hasLateMovements,
   previousClosure,
   transactions,
   busy,
@@ -81,6 +89,7 @@ export function MonthlyFinancialClosurePanel({
   onSaveDraft,
   onClose,
   onReopen,
+  onRefresh,
 }: Props) {
   const sourceClosure = savedClosure ?? generatedDraft;
   const [editedClosure, setWorkingClosure] = useState<MonthlyFinancialClosure>();
@@ -161,6 +170,10 @@ export function MonthlyFinancialClosurePanel({
         await onReopen(selectedMonthKey);
       }
 
+      if (confirmationAction === "refresh") {
+        await onRefresh(workingClosure);
+      }
+
       setConfirmationAction(null);
     } catch {
       // The parent keeps the actionable persistence error visible inline.
@@ -215,7 +228,9 @@ export function MonthlyFinancialClosurePanel({
             </span>
           </div>
           <p className="mt-1 text-xs text-stone-500">
-            {workingClosure.closedAt
+            {workingClosure.automaticCapturedAt && isClosed
+              ? `Cierre automático · datos registrados el ${formatDate(workingClosure.automaticCapturedAt)}`
+              : workingClosure.closedAt
               ? `Confirmado ${formatDate(workingClosure.closedAt)}`
               : !showClosureContent
                 ? "Sin actividad registrada"
@@ -228,7 +243,7 @@ export function MonthlyFinancialClosurePanel({
             Mes a revisar
             <input
               className="min-h-11 rounded-md border border-stone-300 bg-white px-3 text-stone-950 outline-none transition-colors focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15"
-              max={currentMonthKey()}
+              max={closureMonthKey()}
               type="month"
               value={selectedMonthKey}
               onChange={(event) => {
@@ -247,6 +262,33 @@ export function MonthlyFinancialClosurePanel({
           </button>
         </div>
       </div>
+
+      {isClosed && workingClosure.automaticCapturedAt ? (
+        <div className="mt-3 grid gap-2 text-sm text-stone-600">
+          {pendingAtCapture > 0 ? (
+            <p>
+              Al cierre había {pendingAtCapture} {pendingAtCapture === 1 ? "captura pendiente" : "capturas pendientes"}.
+              {" "}<a className="font-semibold text-emerald-800 underline" href="#notas">Ir a Notas</a>
+            </p>
+          ) : null}
+          {estimatedFixedConversion ? (
+            <p>El cierre usó una cotización estimada para los gastos fijos en pesos.</p>
+          ) : null}
+          {hasLateMovements && confirmationAction !== "refresh" ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <p>Hay movimientos confirmados después de este cierre.</p>
+              <button
+                className="min-h-11 rounded-md bg-emerald-800 px-3 font-semibold text-white hover:bg-emerald-900 disabled:opacity-50"
+                type="button"
+                disabled={busy}
+                onClick={() => setConfirmationAction("refresh")}
+              >
+                Actualizar cierre
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {showClosureContent ? (
         <>
@@ -498,6 +540,8 @@ export function MonthlyFinancialClosurePanel({
           <p className="max-w-2xl text-sm leading-6 text-amber-950">
             {confirmationAction === "close"
               ? "Se guardará una foto histórica. No se crearán transacciones ni se cambiarán los datos actuales."
+              : confirmationAction === "refresh"
+                ? "Se actualizarán los movimientos del mes y se archivará la versión anterior."
               : "La versión confirmada quedará archivada y el mes volverá a borrador para corregirse."}
           </p>
           <div className="flex shrink-0 gap-2">
@@ -584,11 +628,6 @@ function SnapshotCount({
       </p>
     </div>
   );
-}
-
-function currentMonthKey() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
 function formatMonth(monthKey: string) {

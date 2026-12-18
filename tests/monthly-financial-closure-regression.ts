@@ -3,10 +3,18 @@ import { analyzeMonthlyReview } from "../src/lib/finance";
 import type { FixedMonthlyExpense } from "../src/lib/fixed-monthly-expenses";
 import {
   buildMonthlyFinancialClosureDraft,
+  closureMonthKey,
   compareMonthlyFinancialClosures,
   isMonthClosable,
+  previousMonthKey,
   type MonthlyFinancialClosure,
 } from "../src/lib/monthly-financial-closures";
+import {
+  buildAutomaticClosure,
+  countLateClosureMovements,
+  type AutomaticClosureSource,
+} from "../src/lib/automatic-monthly-closures";
+import { transactionFromRow } from "../src/lib/supabase-persistence";
 import type {
   FreedomInputs,
   MonthlyReviewTransaction,
@@ -88,6 +96,69 @@ const financialInputs: FreedomInputs = {
   monthlyContribution: 400,
   expectedAnnualReturn: 6,
 };
+
+const justBeforeRollover = new Date("2026-12-01T02:59:59.999Z");
+const rollover = new Date("2026-12-01T03:00:00.000Z");
+assertEqual(closureMonthKey(justBeforeRollover), "2026-11", "UTC midnight does not close Uruguay's month");
+assertEqual(closureMonthKey(rollover), "2026-12", "Uruguay's midnight opens the current month");
+assertEqual(isMonthClosable("2026-11", justBeforeRollover), false, "local month stays open until midnight");
+assertEqual(previousMonthKey(new Date("2027-01-01T03:00:00Z")), "2026-12", "January rollover retains the previous year");
+
+const originalTransaction = {
+  id: "original", date: "2026-11-29", confirmed_at: "2026-11-29T15:00:00Z",
+  type: "gasto", amount: 50, currency: "USD", intent: "real",
+};
+const lateTransaction = transactionFromRow({
+  ...originalTransaction,
+  id: "late", date: "2026-11-30", amount: 25, confirmed_at: "2026-12-08T14:00:00Z",
+});
+const currentMonthTransaction = transactionFromRow({
+  ...originalTransaction,
+  id: "current", date: "2026-12-01", amount: 600, confirmed_at: "2026-12-08T15:00:00Z",
+});
+const source: AutomaticClosureSource = {
+  month_key: "2026-11",
+  captured_at: rollover.toISOString(),
+  dashboard: {
+    settings: {
+      inputs: {
+        ...financialInputs,
+        wealthAssets: [{
+          id: "bank",
+          name: "Banco",
+          category: "efectivo",
+          estimatedValue: 50_000,
+          debtBalance: 0,
+          countsAsInvestmentCapital: false,
+        }],
+      },
+    },
+  },
+  transactions: [originalTransaction],
+  fixed_expenses: [{
+    id: "utility", name: "Luz", currency: "UYU", monthly_amount: 4_000, is_active: true,
+    created_at: "2026-11-10T00:00:00Z", updated_at: "2026-12-01T02:59:00Z",
+  }],
+  uyu_per_usd: 40,
+};
+const autoDraft = buildAutomaticClosure(source);
+assertEqual(autoDraft.summary.monthlyExpenses, 150, "close from frozen movements and fixed expenses, even after UTC midnight");
+assertEqual(autoDraft.sourceTransactionCutoff, rollover.toISOString(), "delayed calculation retains the actual capture cutoff");
+
+const closedAutomatically = {
+  ...autoDraft,
+  status: "closed" as const,
+  automaticCapturedAt: source.captured_at,
+};
+assertEqual(countLateClosureMovements(closedAutomatically, [currentMonthTransaction]), 0, "transactions from the new month leave the closed month alone");
+assertEqual(countLateClosureMovements(closedAutomatically, [lateTransaction, currentMonthTransaction]), 1, "only late movements from the closed month count towards its notice");
+const refreshed = buildAutomaticClosure(source, {
+  closure: closedAutomatically,
+  transactions: [transactionFromRow(originalTransaction), lateTransaction, currentMonthTransaction],
+});
+assertEqual(refreshed.summary.monthlyExpenses, 175, "revision adds movements from the closed month only");
+assertEqual(refreshed.summary.netWorth, autoDraft.summary.netWorth, "revision preserves the recorded balance");
+assertEqual(countLateClosureMovements(refreshed, [lateTransaction]), 0, "processed late confirmations do not prompt again");
 
 const rent: FixedMonthlyExpense = {
   id: "rent",

@@ -588,13 +588,21 @@ export async function loadFinancialNotes(
 export async function loadConfirmedTransactions(
   supabase: SupabaseClient,
   userId: string,
+  monthKey?: string,
 ) {
-  const { data, error } = await supabase
+  const query = supabase
     .from("confirmed_transactions")
     .select("*")
     .eq("user_id", userId)
     .order("confirmed_at", { ascending: false });
 
+  if (monthKey) {
+    const [year, month] = monthKey.split("-").map(Number);
+    const nextMonth = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
+    query.gte("date", `${monthKey}-01`).lt("date", nextMonth);
+  }
+
+  const { data, error } = await query;
   if (error) {
     throw normalizeSupabasePersistenceError(error);
   }
@@ -866,7 +874,7 @@ function transactionToRow(
   };
 }
 
-function transactionFromRow(row: JsonRecord): ConfirmedFinancialTransaction {
+export function transactionFromRow(row: JsonRecord): ConfirmedFinancialTransaction {
   const amount = Number(row.amount ?? 0);
   const currency = String(row.currency ?? "USD");
   const usdConversion =
