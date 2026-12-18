@@ -945,7 +945,7 @@ export function FinancialNotesModule({
       id="notas"
       className="overflow-hidden rounded-lg border border-stone-900 bg-white shadow-sm"
     >
-      <div className="border-b border-stone-900 bg-[#14231d] px-4 py-3 text-white sm:px-5">
+      <div className="border-b border-stone-900 bg-[var(--notes-navigation)] px-4 py-3 text-white sm:px-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold tracking-tight text-white">
             Notas
@@ -1113,7 +1113,7 @@ export function FinancialNotesModule({
                   key={note.id}
                   className={`block w-full border-b border-stone-200 px-4 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-emerald-700 ${
                     note.id === selectedNoteId
-                      ? "bg-white shadow-[inset_3px_0_0_#047857]"
+                      ? "bg-white shadow-[inset_3px_0_0_var(--positive)]"
                       : "hover:bg-white/70"
                   }`}
                   type="button"

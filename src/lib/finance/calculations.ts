@@ -1,3 +1,4 @@
+import { parseAmount } from "../financial-notes/parser-text";
 import type {
   FreedomInputs,
   WealthAsset,
@@ -33,6 +34,7 @@ import {
 import { analyzeBotOpera24hs } from "./bot-opera24hs";
 import {
   consumeMatchingFixedExpense,
+  recurringBillName,
   fixedExpenseAmountForUsdAnalysis,
 } from "./fixed-expenses";
 import {
@@ -41,6 +43,7 @@ import {
   monthlyEquivalentExpense,
 } from "./fire";
 import {
+  installmentActiveInMonth,
   isRealTransaction,
   toMonthKey,
   transactionAmountForUsdAnalysis,
@@ -100,7 +103,14 @@ function recurringProjectionIndexes(transactions: ConfirmedSummaryTransaction[])
       latest.set(String(index), index);
       return;
     }
-    const series = JSON.stringify([source, transaction.category, transaction.amount, transaction.currency]);
+    // Only merge price changes for identifiable bills. Preserve other amounts
+    // and separate parallel payments in the same month.
+    const bill = recurringBillName(source);
+    const description = bill
+      ? source.replace(/(?:\b(?:usd|uyu|ars|eur)\s*|\$\s*)?\d+(?:[.,]\d+)*(?:\s*(?:usd|uyu|ars|eur|pesos|dolares)\b)?/g,
+          (token) => parseAmount(token.replace(/[^\d.,]/g, "")) === transaction.amount ? "#" : token)
+      : source;
+    const series = JSON.stringify([description, transaction.category, bill && description !== source ? null : transaction.amount, transaction.currency]);
     const key = series + month;
     const occurrence = (monthlyCounts.get(key) ?? 0) + 1;
     monthlyCounts.set(key, occurrence);
@@ -120,6 +130,7 @@ export function confirmedTransactionsSummary(
   const fixedExpenses = options.fixedMonthlyExpenses ?? [];
   const coveredFixedExpenseIndexes = new Set<number>();
   const projected = recurringProjectionIndexes(transactions);
+  const monthKey = toMonthKey(options.today ?? new Date());
   const summary = transactions.reduce<ConfirmedTransactionsSummary>(
     (summary, transaction, index) => {
       if (!isRealTransaction(transaction)) return summary;
@@ -180,7 +191,7 @@ export function confirmedTransactionsSummary(
         }
       }
 
-      if (transaction.type === "deuda") {
+      if (transaction.type === "deuda" && installmentActiveInMonth(transaction, monthKey)) {
         const monthlyDebt = transactionValueForUsdAnalysis(
           transaction,
           transaction.debt?.monthlyMarginImpact ?? 0,

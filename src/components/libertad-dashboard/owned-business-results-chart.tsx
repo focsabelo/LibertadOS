@@ -61,17 +61,17 @@ export function OwnedBusinessResultsChart({
       <ul className="mt-5 grid gap-2 sm:grid-cols-3">
         <ResultLegend
           label="Ingresos totales"
-          tone="bg-emerald-700"
+          tone="bg-[var(--positive)]"
           value={model.totalRevenue}
         />
         <ResultLegend
           label="Costos totales"
-          tone="bg-amber-600"
+          tone="bg-[var(--warning)]"
           value={model.totalCosts}
         />
         <ResultLegend
           label="Resultado total"
-          tone={model.totalProfit >= 0 ? "bg-sky-700" : "bg-red-700"}
+          tone={model.totalProfit >= 0 ? "bg-[var(--info)]" : "bg-[var(--negative)]"}
           value={model.totalProfit}
           signed
         />
@@ -104,13 +104,13 @@ function BusinessResultPanel({
   scaleMax: number;
 }) {
   const metrics = [
-    { key: "revenue", label: "Ingresos", value: business.revenue, fill: "#047857" },
-    { key: "costs", label: "Costos", value: business.costs, fill: "#d97706" },
+    { key: "revenue", label: "Ingresos", value: business.revenue, fill: "var(--positive)" },
+    { key: "costs", label: "Costos", value: business.costs, fill: "var(--warning)" },
     {
       key: "profit",
       label: "Resultado",
       value: business.profit,
-      fill: business.profit >= 0 ? "#0369a1" : "#b91c1c",
+      fill: business.profit >= 0 ? "var(--info)" : "var(--negative)",
     },
   ];
 
@@ -144,11 +144,11 @@ function BusinessResultPanel({
         style={{ height: 170, width: "100%" }}
         title={`Resultado mensual de ${business.label}`}
       >
-        <CartesianGrid horizontal={false} stroke="#e7e5e4" strokeDasharray="3 3" />
+        <CartesianGrid horizontal={false} stroke="var(--grid)" strokeDasharray="3 3" />
         <XAxis
           axisLine={false}
           domain={[-scaleMax, scaleMax]}
-          tick={{ fill: "#78716c", fontSize: 10 }}
+          tick={{ fill: "var(--muted)", fontSize: 10 }}
           tickFormatter={(value) => compactCurrencyFormatter.format(Number(value))}
           tickLine={false}
           type="number"
@@ -156,24 +156,24 @@ function BusinessResultPanel({
         <YAxis
           axisLine={false}
           dataKey="label"
-          tick={{ fill: "#57534e", fontSize: 11, fontWeight: 600 }}
+          tick={{ fill: "var(--secondary)", fontSize: 11, fontWeight: 600 }}
           tickLine={false}
           type="category"
           width={76}
         />
         <Tooltip
           contentStyle={{
-            background: "#ffffff",
-            border: "1px solid #d6d3d1",
+            background: "var(--surface)",
+            border: "1px solid var(--line)",
             borderRadius: "0.375rem",
             boxShadow: "0 8px 24px rgb(27 23 15 / 0.08)",
-            color: "#1c1917",
+            color: "var(--foreground)",
             fontSize: "0.75rem",
           }}
-          cursor={{ fill: "#fafaf9" }}
+          cursor={{ fill: "var(--surface-quiet)" }}
           formatter={(value) => [formatSignedCurrency(Number(value), true), "Mensual"]}
         />
-        <ReferenceLine stroke="#78716c" x={0} />
+        <ReferenceLine stroke="var(--muted)" x={0} />
         <Bar dataKey="value" isAnimationActive={false} maxBarSize={18} radius={3}>
           {metrics.map((metric) => (
             <Cell fill={metric.fill} key={metric.key} />

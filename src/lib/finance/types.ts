@@ -331,6 +331,7 @@ export type FinancialMarginAnalysis = {
 };
 
 export type FireLeversSummaryOptions = {
+  today?: Date;
   fixedMonthlyExpenses?: FinancialMarginFixedExpense[];
   uyuPerUsdRate?: number;
 };
@@ -365,6 +366,7 @@ export type MonthlyReviewAnalysis = {
   investmentAmount: number;
   savingsAmount: number;
   debtAdded: number;
+  priorDebtPayments?: number;
   bigPurchaseCount: number;
   emotionalPurchaseCount: number;
   savingRate: number;

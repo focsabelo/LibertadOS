@@ -514,7 +514,7 @@ function AntiErrorPanel({
         />
       </div>
 
-      <div className="mt-3 grid gap-1 rounded-md border border-white/70 bg-white/80 p-3">
+      <div className="mt-3 grid gap-1 rounded-md border border-stone-200/90 bg-white/80 p-3">
         <SuggestionLine
           label="Costo mensual"
           value={formatOptionalMoney(review.monthlyCost)}
@@ -548,7 +548,7 @@ function AntiErrorPanel({
 
       {detailsOpen ? (
         <div id={detailsId}>
-          <div className="mt-3 grid gap-2 rounded-md border border-white/70 bg-white/80 p-3">
+          <div className="mt-3 grid gap-2 rounded-md border border-stone-200/90 bg-white/80 p-3">
             <SuggestionLine
               label="Costo anual"
               value={formatOptionalMoney(review.annualCost)}
@@ -660,7 +660,7 @@ function DebtCostPanel({
         <StatusPill label={debtRiskLabel(debt.risk)} tone={debtRiskTone(debt.risk)} />
       </div>
 
-      <div className="mt-3 grid gap-1 rounded-md border border-white/70 bg-white/80 p-3">
+      <div className="mt-3 grid gap-1 rounded-md border border-stone-200/90 bg-white/80 p-3">
         <SuggestionLine
           label="Cuota mensual"
           value={formatOptionalMoney(debt.monthlyMarginImpact)}
@@ -684,7 +684,7 @@ function DebtCostPanel({
       {detailsOpen ? (
         <div id={detailsId}>
 
-      <div className="mt-3 grid gap-2 rounded-md border border-white/70 bg-white/80 p-3">
+      <div className="mt-3 grid gap-2 rounded-md border border-stone-200/90 bg-white/80 p-3">
         <SuggestionLine label="Tipo" value={debtKindLabel(debt.kind)} />
         <SuggestionLine
           label="Cuota mensual"
@@ -767,7 +767,7 @@ function IncomeSuggestionPanel({ item }: { item: DetectedFinancialItem }) {
           No confirmado
         </span>
       </div>
-      <div className="mt-2 rounded-md border border-white/70 bg-white/70 p-3">
+      <div className="mt-2 rounded-md border border-stone-200/90 bg-white/70 p-3">
         <SuggestionLine
           label="Inversion sugerida"
           value={formatSuggestionAmount(suggestion.suggestedInvestment)}
@@ -784,7 +784,7 @@ function IncomeSuggestionPanel({ item }: { item: DetectedFinancialItem }) {
       </button>
       {detailsOpen ? (
         <div id={detailsId}>
-      <div className="mt-2 grid gap-1.5 rounded-md border border-white/70 bg-white/70 p-3">
+      <div className="mt-2 grid gap-1.5 rounded-md border border-stone-200/90 bg-white/70 p-3">
         <SuggestionLine
           label={
             suggestion.isIncreaseRule

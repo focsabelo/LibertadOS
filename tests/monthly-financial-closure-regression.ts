@@ -130,6 +130,17 @@ assertEqual(decemberClosure.summary.monthlyExpenses, month.monthlyExpenses, "rev
 assertEqual(decemberClosure.summary.monthlyResult, month.savingsAmount, "the close deducts the same expenses");
 assertEqual(decemberClosure.summary.fixedExpensesOutsideNotes, 92, "the draft only uses monthly settings that existed by month end");
 
+const withPriorDebt = buildMonthlyFinancialClosureDraft({
+  monthKey: "2026-12", generatedAt: "2027-01-05T12:00:00Z",
+  financialInputs, wealthAssets: [], portfolioAssets: [], ownedBusinesses: [],
+  transactions: ["2026-09-01", "2026-11-01", "2027-01-01"].map((date) => ({
+    date, type: "deuda", amount: 300, intent: "real",
+    debt: { termMonths: 3, monthlyMarginImpact: 100 },
+  })),
+});
+assertEqual(withPriorDebt.summary.priorDebtPayments, 100, "Only outstanding installments carry forward");
+assertEqual(withPriorDebt.summary.monthlyResult, 1900, "Prior installments reduce the result once");
+
 const paidMonth = analyzeMonthlyReview({
   today: new Date(2026, 11, 15),
   transactions: [

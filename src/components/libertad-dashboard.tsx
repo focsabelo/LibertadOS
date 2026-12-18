@@ -6,8 +6,7 @@ import { shouldResetPrivateDataForAuthChange } from "@/lib/auth-state";
 import {
   AccessState,
   AuthPanel,
-  saveStatusLabel,
-  SyncStatusPill,
+  NavigationStatus,
 } from "@/components/libertad-dashboard/auth-panel";
 import {
   currencyFormatter,
@@ -211,6 +210,11 @@ function createInvestmentPolicyRuleId() {
 
   return `regla-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
+
+const headerButtonClass =
+  "inline-flex h-11 w-[4.75rem] items-center justify-center rounded-md border text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:w-[5.25rem]";
+const headerButtonDefaultClass =
+  "border-white/15 bg-[white]/[0.06] text-stone-200 hover:border-white/30 hover:bg-[white]/10";
 
 const mainNavigationModules = primaryModules.filter(
   (module) => module.id !== "configuracion",
@@ -1556,32 +1560,13 @@ export function LibertadDashboard() {
       className="min-h-screen overflow-x-hidden bg-[var(--background)] text-stone-950"
     >
       <div className="mx-auto flex max-w-7xl flex-col gap-3.5 px-4 py-3 sm:px-8 sm:py-4 lg:px-10">
-        <header className="relative max-w-[calc(100vw-2rem)] rounded-lg border border-stone-900 bg-stone-950 px-4 py-2.5 text-white shadow-sm sm:max-w-none sm:px-5">
-          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-5">
-            <div className="flex min-w-0 items-center gap-3">
-              <h1 className="shrink-0 text-base font-semibold tracking-tight text-white">
-                Libertad OS
-              </h1>
-              <div className="ml-auto flex min-w-0 items-center gap-2 lg:hidden">
-                {dataLoading ? (
-                  <SyncStatusPill label="Cargando datos" tone="neutral" />
-                ) : (
-                  <SyncStatusPill
-                    label={saveStatusLabel(saveStatus)}
-                    tone={saveStatus === "error" ? "red" : "green"}
-                  />
-                )}
-                <button
-                  className="min-h-10 rounded-md border border-white/15 bg-white/[0.06] px-3 text-xs font-semibold text-stone-200 transition-colors hover:border-white/30 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
-                  type="button"
-                  onClick={handleSignOut}
-                >
-                  Salir
-                </button>
-              </div>
-            </div>
+        <header className="relative max-w-[calc(100vw-2rem)] rounded-lg border border-[var(--navigation-border)] bg-[var(--navigation)] px-4 py-2.5 text-white shadow-sm sm:max-w-none sm:px-5">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 lg:grid-cols-[auto_minmax(0,1fr)_auto_auto] lg:gap-x-5">
+            <h1 className="text-base font-semibold tracking-tight text-white">
+              Libertad OS
+            </h1>
 
-            <div className="flex min-w-0 items-center gap-3 lg:flex-1">
+            <div className="col-span-2 row-start-3 mt-1.5 flex min-w-0 items-center lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:mt-0">
               <nav
                 className="libertad-scroll flex min-w-0 flex-1 gap-3 overflow-x-auto"
                 aria-label="Secciones principales"
@@ -1602,17 +1587,23 @@ export function LibertadDashboard() {
                   </button>
                 ))}
               </nav>
+            </div>
 
-              <div className="relative shrink-0" ref={advancedMenuRef}>
+            <div className="col-start-1 row-start-2 lg:col-start-3 lg:row-start-1">
+              <NavigationStatus loading={dataLoading} status={saveStatus} />
+            </div>
+
+            <div className="col-start-2 row-start-1 row-span-2 flex items-center gap-2 lg:col-start-4 lg:row-span-1">
+              <div ref={advancedMenuRef}>
                 <button
                   ref={advancedMenuButtonRef}
                   aria-controls="advanced-navigation-menu"
                   aria-expanded={advancedMenuOpen}
                   aria-pressed={isAdvancedSection}
-                  className={`min-h-10 rounded-md border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 ${
+                  className={`${headerButtonClass} ${
                     isAdvancedSection
                       ? "border-emerald-300/60 bg-emerald-300/10 text-emerald-100"
-                      : "border-white/15 bg-white/[0.06] text-stone-200 hover:border-white/30 hover:bg-white/10"
+                      : headerButtonDefaultClass
                   }`}
                   type="button"
                   onClick={() => setAdvancedMenuOpen((open) => !open)}
@@ -1622,17 +1613,37 @@ export function LibertadDashboard() {
 
                 {advancedMenuOpen ? (
                   <div
-                    className="absolute right-0 top-full z-20 mt-2 w-56 rounded-md border border-stone-700 bg-stone-900 p-1.5 shadow-lg"
+                    className="absolute right-4 top-full z-20 mt-2 max-h-[65dvh] w-60 overflow-y-auto rounded-md border border-stone-700 bg-stone-900 p-1.5 shadow-lg sm:right-5"
                     id="advanced-navigation-menu"
                   >
+                    <label className="mb-1 flex items-center justify-between gap-2 border-b border-white/15 px-3 pb-2 pt-1 text-sm font-semibold">
+                      Apariencia
+                      <select
+                        className="min-h-10 rounded-md border border-white/20 bg-stone-900 px-1 text-sm text-white [color-scheme:dark] focus-visible:outline-2 focus-visible:outline-emerald-300"
+                        defaultValue={document.documentElement.dataset.theme ?? "dark"}
+                        onChange={(event) => {
+                          const theme = event.currentTarget.value;
+                          document.documentElement.dataset.theme = theme;
+                          try {
+                            localStorage.setItem("libertad.appearance", theme);
+                          } catch {
+                            // Keep the selection for this page if storage is blocked.
+                          }
+                        }}
+                      >
+                        <option value="dark">Oscuro</option>
+                        <option value="light">Claro</option>
+                        <option value="system">Automático</option>
+                      </select>
+                    </label>
                     {advancedNavigationModules.map((module) => (
                       <button
                         key={module.id}
                         aria-pressed={activeSection === module.id}
                         className={`grid min-h-11 w-full rounded-sm px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-emerald-300 ${
                           activeSection === module.id
-                            ? "bg-white/10 text-white"
-                            : "text-stone-200 hover:bg-white/[0.06]"
+                            ? "bg-[white]/10 text-white"
+                            : "text-stone-200 hover:bg-[white]/[0.06]"
                         }`}
                         type="button"
                         onClick={() => {
@@ -1651,18 +1662,8 @@ export function LibertadDashboard() {
                   </div>
                 ) : null}
               </div>
-            </div>
-
-            <div className="hidden shrink-0 items-center gap-2 lg:flex">
-              <SyncStatusPill
-                label={saveStatusLabel(saveStatus)}
-                tone={saveStatus === "error" ? "red" : "green"}
-              />
-              {dataLoading ? (
-                <SyncStatusPill label="Cargando datos" tone="neutral" />
-              ) : null}
               <button
-                className="min-h-10 rounded-md border border-white/15 bg-white/[0.06] px-3 text-xs font-semibold text-stone-200 transition-colors hover:border-white/30 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+                className={`${headerButtonClass} ${headerButtonDefaultClass}`}
                 type="button"
                 onClick={handleSignOut}
               >
@@ -1901,7 +1902,7 @@ export function LibertadDashboard() {
                     role="progressbar"
                   >
                     <div
-                      className="h-full rounded-full bg-emerald-700"
+                      className="h-full rounded-full bg-[var(--positive)]"
                       style={{
                         width: `${
                           hasProgressCalculation
@@ -2012,6 +2013,7 @@ export function LibertadDashboard() {
                 hasMonthData={
                   Boolean(selectedMonthlyClosure) ||
                     selectedClosureHasConfirmedActivity ||
+                    (generatedMonthlyClosure.summary.priorDebtPayments ?? 0) > 0 ||
                     (generatedMonthlyClosure.summary.fixedExpensesOutsideNotes ?? 0) > 0
                 }
                 previousClosure={previousMonthlyClosure}

@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Sistema personal para medir el camino a la libertad financiera.",
     start_url: "/",
     display: "standalone",
-    background_color: "#fafaf9",
+    background_color: "#0b0b0b",
     theme_color: "#14532d",
     orientation: "portrait-primary",
     icons: [

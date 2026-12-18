@@ -26,6 +26,7 @@ export type MonthlyFinancialClosureSummary = {
   savingRate: number;
   investmentAmount: number;
   debtAdded: number;
+  priorDebtPayments?: number;
   debtBalance: number;
   netWorth: number;
   investedCapital: number;
@@ -165,6 +166,7 @@ export function buildMonthlyFinancialClosureDraft({
       savingRate: monthlyReview.savingRate,
       investmentAmount: monthlyReview.investmentAmount,
       debtAdded: monthlyReview.debtAdded,
+      priorDebtPayments: monthlyReview.priorDebtPayments,
       debtBalance: roundToTwo(debtBalance),
       ...balances,
       freedomProgressPercent: calculateFreedomProgressPercent(

@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+* El Dashboard muestra una barra proporcional al avance hacia la meta bajo el título «Camino a la libertad financiera».
+
+* La barra de navegación agrupa «Avanzado» y «Salir» a la derecha con botones del mismo tamaño. Muestra la fecha local y los avisos de carga, guardado y error. En modo oscuro, se distingue de las tarjetas con un gris más claro y un borde propio.
+
+* En Inicio y Revisión, los importes de los movimientos confirmados se distinguen por color según el tipo de movimiento y conservan sus signos y etiquetas.
+
+* Notas distingue obligaciones futuras, saldos y reintegros de gastos confirmables. Luz, agua e internet se reconocen como servicios y los pagos recurrentes conservan la cotización confirmada al cubrir un fijo. Los cambios de importe de una misma factura identificable actualizan su proyección sin borrar pagos.
+* Inicio, Revisión y los nuevos cierres descuentan cuotas desde el mes registrado hasta el fin del plazo. Las cuotas sin plazo siguen vigentes. El Excel separa las cuotas anteriores y se conservan los cierres guardados.
+
+* Libertad OS abre en modo oscuro. En **Avanzado → Apariencia** podés elegir Oscuro, Claro o Automático para seguir el tema del sistema. La preferencia se guarda en el dispositivo y se aplica también a Notas, Vida y los gráficos.
+
 * En **Revisión → Mes**, **«Gastos variables»** en **Distribución del ingreso** y en **Ver detalle del cálculo** ahora enlaza directamente a **Notas** (`#notas`), igual que **«Gastos fijos»** enlaza a **Configuración → Gastos fijos**.
 
 * Se rediseña el resumen de **Revisión → Mes** en lenguaje directo para que la cuenta del mes cierre a simple vista: reemplaza la grilla 2×2 por un balance en 3 pasos (**Ingresos** con su origen en Notas o Configuración, **Gastos del mes** sumando gastos en Notas, fijos activos sin anotar y cuotas de deuda con su desglose visible, y **Disponible del mes** antes de invertir), seguido por una franja conectada que muestra **Inversión realizada** y el **Resto sin invertir** (o disponible libre). Se unifica el término **Disponible del mes** en Inicio, en la barra **Distribución del ingreso** y en **Ver detalle del cálculo**, eliminando las etiquetas «Gastos previstos y realizados» y «Margen proyectado».

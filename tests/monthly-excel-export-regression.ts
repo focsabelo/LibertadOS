@@ -77,6 +77,14 @@ function transaction(
   return { ...baseTransaction, ...overrides };
 }
 
+const installmentReport = buildMonthlyExcelReport({
+  monthKey: closure.monthKey,
+  closure: { ...closure, summary: { ...closure.summary, priorDebtPayments: 50, monthlyResult: 2650 } },
+  transactions: [],
+}).sheets[0];
+assertEqual(installmentReport.rows[0]["Egresos del mes"], 350, "Include previous installments once");
+assertEqual(installmentReport.detailRows?.find((row) => row.Métrica === "Cuotas de deudas anteriores")?.Valor, 50, "Distinguish previous installments");
+
 const fixedCostReport = buildMonthlyExcelReport({
   monthKey: closure.monthKey,
   closure: {

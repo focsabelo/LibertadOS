@@ -24,6 +24,15 @@ const movementTypeLabels: Record<ConfirmedFinancialTransaction["type"], string> 
   decision: "Decisión",
 };
 
+const amountTone: Record<ConfirmedFinancialTransaction["type"], string> = {
+  ingreso: "text-movement-income",
+  gasto: "text-red-800",
+  inversion: "text-movement-investment",
+  ahorro: "text-movement-investment",
+  deuda: "text-stone-950",
+  decision: "text-stone-950",
+};
+
 export type OrderedConfirmedMovement = {
   movement: ConfirmedFinancialTransaction;
   date: string;
@@ -92,7 +101,7 @@ export function ConfirmedMovementsList({
               <p className="truncate text-xs text-stone-500">{meta}</p>
             </div>
             <div className="shrink-0 text-right sm:flex sm:items-baseline sm:gap-3">
-              <p className="libertad-number text-sm font-semibold text-stone-950">
+              <p className={`libertad-number text-sm font-semibold ${amountTone[movement.type]}`}>
                 {formatMovementAmount(movement)}
               </p>
               <p className="text-xs text-stone-500">{formattedDate}</p>
@@ -110,7 +119,7 @@ export function ConfirmedMovementsList({
               <p className="mt-0.5 break-words text-sm text-stone-600">{meta}</p>
             </div>
             <div className="max-w-36 text-right sm:max-w-none">
-              <p className="libertad-number break-words text-sm font-semibold">
+              <p className={`libertad-number break-words text-sm font-semibold ${amountTone[movement.type]}`}>
                 {formatMovementAmount(movement)}
               </p>
               <p className="mt-0.5 text-xs text-stone-600">{formattedDate}</p>

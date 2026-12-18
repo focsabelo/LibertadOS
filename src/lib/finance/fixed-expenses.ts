@@ -29,6 +29,12 @@ export function fixedExpenseAmountForUsdAnalysis(
   );
 }
 
+export function recurringBillName(text?: string) {
+  return normalizeMarginCategory(text)
+    .match(/\b(alquiler|hipoteca|expensas|luz|agua|internet|electricidad|fibra)\b/)?.[1]
+    ?.replace("electricidad", "luz").replace("fibra", "internet");
+}
+
 export function consumeMatchingFixedExpense({
   transaction,
   fixedExpenses,
@@ -36,6 +42,7 @@ export function consumeMatchingFixedExpense({
   uyuPerUsdRate,
 }: {
   transaction: {
+    sourceText?: string;
     amount: number;
     currency?: string;
     money?: Money;
@@ -48,25 +55,37 @@ export function consumeMatchingFixedExpense({
 }) {
   const transactionCategory = normalizeMarginCategory(transaction.category);
   const transactionAmount = transactionAmountForUsdAnalysis(transaction);
+  const paidService = recurringBillName(transaction.sourceText);
+  const currency = normalizeCurrencyCode(transaction.currency ?? transaction.money?.currency);
+  const uniqueBill = paidService && fixedExpenses.filter((item) =>
+    item.active !== false && recurringBillName(item.name) === paidService &&
+    normalizeCurrencyCode(item.currency) === currency,
+  ).length === 1;
 
   for (const [index, expense] of fixedExpenses.entries()) {
     if (expense.active === false || coveredFixedExpenseIndexes.has(index)) {
       continue;
     }
 
-    if (normalizeMarginCategory(expense.category) !== transactionCategory) {
+    const fixedService = recurringBillName(expense.name);
+    if (paidService && fixedService && paidService !== fixedService) continue;
+    // Older notes classified electricity and water under vivienda.
+    const sameService = paidService && paidService === fixedService;
+    if (!sameService && normalizeMarginCategory(expense.category) !== transactionCategory) {
       continue;
     }
 
-    const matchesOriginalAmount =
-      normalizeCurrencyCode(transaction.currency ?? transaction.money?.currency) ===
-        normalizeCurrencyCode(expense.currency) &&
+    const sameCurrency = currency === normalizeCurrencyCode(expense.currency);
+    const matchesOriginalAmount = sameCurrency &&
       Math.abs(expense.monthlyAmount - transaction.amount) <= 0.01;
     const matchesUsdAmount = Math.abs(
       fixedExpenseAmountForUsdAnalysis(expense, uyuPerUsdRate) - transactionAmount,
     ) <= 0.01;
 
-    if (!matchesOriginalAmount && !matchesUsdAmount) {
+    // Only let a price change replace an unambiguous, explicitly named bill.
+    const revisedBill = uniqueBill && sameService && sameCurrency &&
+      normalizeMarginCategory(expense.name) === paidService;
+    if (!matchesOriginalAmount && !matchesUsdAmount && !revisedBill) {
       continue;
     }
 

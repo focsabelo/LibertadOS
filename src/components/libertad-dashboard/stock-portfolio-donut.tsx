@@ -9,13 +9,13 @@ import {
 } from "./stock-portfolio-donut-model";
 
 const sliceColors = [
-  "#064e3b",
-  "#047857",
-  "#059669",
-  "#34d399",
-  "#6ee7b7",
-  "#a8a29e",
-  "#d6d3d1",
+  "var(--slice-first)",
+  "var(--positive)",
+  "var(--slice-third)",
+  "var(--slice-fourth)",
+  "var(--slice-fifth)",
+  "var(--chart-neutral)",
+  "var(--line)",
 ] as const;
 
 export function StockPortfolioDonut({
@@ -68,7 +68,7 @@ export function StockPortfolioDonut({
             nameKey="label"
             outerRadius="84%"
             paddingAngle={2}
-            stroke="#ffffff"
+            stroke="var(--surface)"
             strokeWidth={2}
           >
             {model.points.map((point, index) => (
@@ -80,11 +80,11 @@ export function StockPortfolioDonut({
           </Pie>
           <Tooltip
             contentStyle={{
-              background: "#ffffff",
-              border: "1px solid #d6d3d1",
+              background: "var(--surface)",
+              border: "1px solid var(--line)",
               borderRadius: "0.375rem",
               boxShadow: "0 8px 24px rgb(27 23 15 / 0.08)",
-              color: "#1c1917",
+              color: "var(--foreground)",
               fontSize: "0.75rem",
             }}
             formatter={(value, name) => [

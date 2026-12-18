@@ -15,11 +15,11 @@ import { currencyFormatter } from "./formatting";
 import { buildMonthlyReviewWaterfallModel } from "./monthly-review-waterfall-model";
 
 const pointStyles = {
-  income: { fill: "#047857", dot: "bg-emerald-700" },
-  expense: { fill: "#d97706", dot: "bg-amber-600" },
-  debt: { fill: "#b91c1c", dot: "bg-red-700" },
-  result_positive: { fill: "#0369a1", dot: "bg-sky-700" },
-  result_negative: { fill: "#991b1b", dot: "bg-red-800" },
+  income: { fill: "var(--positive)", dot: "bg-[var(--positive)]" },
+  expense: { fill: "var(--warning)", dot: "bg-[var(--warning)]" },
+  debt: { fill: "var(--negative)", dot: "bg-[var(--negative)]" },
+  result_positive: { fill: "var(--info)", dot: "bg-[var(--info)]" },
+  result_negative: { fill: "var(--negative)", dot: "bg-[var(--negative)]" },
 } as const;
 
 const compactCurrencyFormatter = new Intl.NumberFormat("es-UY", {
@@ -68,36 +68,36 @@ export function MonthlyReviewWaterfall({
           style={{ height: 270, width: "100%" }}
           title="Puente del resultado mensual"
         >
-          <CartesianGrid stroke="#e7e5e4" strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid stroke="var(--grid)" strokeDasharray="3 3" vertical={false} />
           <XAxis
             axisLine={false}
             dataKey="label"
-            tick={{ fill: "#78716c", fontSize: 12 }}
+            tick={{ fill: "var(--muted)", fontSize: 12 }}
             tickLine={false}
           />
           <YAxis
             axisLine={false}
-            tick={{ fill: "#78716c", fontSize: 11 }}
+            tick={{ fill: "var(--muted)", fontSize: 11 }}
             tickFormatter={formatCompactCurrency}
             tickLine={false}
             width={68}
           />
           <Tooltip
             contentStyle={{
-              background: "#ffffff",
-              border: "1px solid #d6d3d1",
+              background: "var(--surface)",
+              border: "1px solid var(--line)",
               borderRadius: "0.375rem",
               boxShadow: "0 8px 24px rgb(27 23 15 / 0.08)",
-              color: "#1c1917",
+              color: "var(--foreground)",
               fontSize: "0.75rem",
             }}
-            cursor={{ fill: "#f5f5f4" }}
+            cursor={{ fill: "var(--surface-quiet)" }}
             formatter={(_value, _name, item) => [
               formatSignedCurrency(Number(item.payload.amount)),
               "Movimiento",
             ]}
           />
-          <ReferenceLine stroke="#78716c" y={0} />
+          <ReferenceLine stroke="var(--muted)" y={0} />
           <Bar dataKey="range" maxBarSize={58} name="Movimiento" radius={4}>
             {model.points.map((point) => (
               <Cell fill={pointStyles[point.kind].fill} key={point.key} />

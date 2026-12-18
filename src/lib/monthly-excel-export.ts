@@ -313,7 +313,7 @@ function buildSummaryRows(closure: MonthlyFinancialClosure) {
       Mes: closure.monthKey,
       "Lo que entró": summary.monthlyIncome,
       "Egresos del mes": roundToTwo(
-        summary.monthlyExpenses + summary.debtAdded,
+        summary.monthlyExpenses + summary.debtAdded + (summary.priorDebtPayments ?? 0),
       ),
       "Resultado del mes": summary.monthlyResult,
       "Tasa de ahorro": summary.savingRate,
@@ -358,6 +358,9 @@ function buildSummaryDetailRows(
       summaryDetailRow("Fijos incluidos sin pago en Notas", fixedExpensesOutsideNotes, "USD"),
     ] : []),
     summaryDetailRow("Nueva deuda", summary.debtAdded, "USD"),
+    ...(summary.priorDebtPayments
+      ? [summaryDetailRow("Cuotas de deudas anteriores", summary.priorDebtPayments, "USD")]
+      : []),
     summaryDetailRow("Inversión del mes", summary.investmentAmount, "USD"),
     summaryDetailRow("Deuda total", summary.debtBalance, "USD"),
     summaryDetailRow("Patrimonio al cierre", summary.netWorth, "USD"),

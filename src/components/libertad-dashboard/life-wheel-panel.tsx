@@ -47,8 +47,8 @@ const areaStatusOptions: {
     label: "Necesita atención",
     shortLabel: "Atención",
     symbol: "!",
-    fill: "#f6d9d9",
-    text: "#8f2f2f",
+    fill: "var(--life-low)",
+    text: "var(--negative-text)",
     button: "border-red-200 bg-red-50 text-red-800",
   },
   {
@@ -56,8 +56,8 @@ const areaStatusOptions: {
     label: "En mejora",
     shortLabel: "En mejora",
     symbol: "↗",
-    fill: "#f5e8b8",
-    text: "#815d12",
+    fill: "var(--life-mid)",
+    text: "var(--warning-text)",
     button: "border-amber-200 bg-amber-50 text-amber-800",
   },
   {
@@ -65,8 +65,8 @@ const areaStatusOptions: {
     label: "Está bien",
     shortLabel: "Está bien",
     symbol: "✓",
-    fill: "#dcebd9",
-    text: "#35633a",
+    fill: "var(--life-high)",
+    text: "var(--positive-text)",
     button: "border-green-200 bg-green-50 text-green-800",
   },
 ];
@@ -608,7 +608,7 @@ function LifeWheelSummary({
                 className="cursor-pointer transition-opacity hover:opacity-80"
                 d={donutSegmentPath(160, 160, 138, 72, start, end)}
                 fill={option.fill}
-                stroke={selectedAreaKey === areaKey(area) ? "#1c1917" : "#ffffff"}
+                stroke={selectedAreaKey === areaKey(area) ? "var(--foreground)" : "var(--surface)"}
                 strokeWidth={selectedAreaKey === areaKey(area) ? 2.5 : 1.5}
                 onClick={() => onSelect(areaKey(area))}
               />
@@ -626,9 +626,9 @@ function LifeWheelSummary({
             </g>
           );
         })}
-        <circle cx="160" cy="160" fill="#fafaf9" r="66" />
+        <circle cx="160" cy="160" fill="var(--surface-quiet)" r="66" />
         <text
-          fill="#1c1917"
+          fill="var(--foreground)"
           fontSize="15"
           fontWeight="700"
           textAnchor="middle"
@@ -638,7 +638,7 @@ function LifeWheelSummary({
           Tu vida
         </text>
         <text
-          fill="#78716c"
+          fill="var(--muted)"
           fontSize="10"
           textAnchor="middle"
           x="160"

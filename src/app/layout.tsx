@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#14532d",
-  colorScheme: "light",
+  colorScheme: "dark light",
 };
 
 export default function RootLayout({
@@ -38,8 +38,20 @@ export default function RootLayout({
   return (
     <html
       lang="es"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        {/* Apply the saved preference before the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: `
+          try {
+            const theme = localStorage.getItem("libertad.appearance");
+            if (theme === "light" || theme === "system") {
+              document.documentElement.dataset.theme = theme;
+            }
+          } catch {}
+        ` }} />
+      </head>
       <body
         className="min-h-full flex flex-col"
         suppressHydrationWarning

@@ -13,26 +13,38 @@ export function FreedomProgressSummary({
   compact?: boolean;
   formatAmount?: (amount: number) => string;
 }) {
+  const progressLabel = formatGoalProgress(freedomProgressPercent, freedomNumber);
+
   return (
     <div className="min-w-0">
-      <dl>
-        <dt
-          className={
-            compact
-              ? "text-xs font-medium text-stone-600"
-              : "text-sm font-medium text-stone-700"
-          }
-        >
-          Progreso hacia la libertad
-        </dt>
-        <dd
-          className={`libertad-number font-semibold text-emerald-800 ${
-            compact ? "mt-0.5 text-xl leading-tight sm:text-2xl" : "mt-1 text-2xl"
-          }`}
-        >
-          {formatGoalProgress(freedomProgressPercent, freedomNumber)}
-        </dd>
-      </dl>
+      {compact ? (
+        <>
+          <p className="libertad-number mt-0.5 text-xl font-semibold leading-tight text-emerald-800 sm:text-2xl">
+            {progressLabel}
+          </p>
+          {freedomNumber > 0 ? (
+            <div
+              aria-label="Avance hacia la meta de libertad financiera"
+              aria-valuenow={freedomProgressPercent}
+              aria-valuetext={progressLabel}
+              className="libertad-meter mb-2 mt-2 h-1.5"
+              role="progressbar"
+            >
+              <div
+                className="h-full rounded-full bg-[var(--positive)]"
+                style={{ width: `${freedomProgressPercent}%` }}
+              />
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <dl>
+          <dt className="text-sm font-medium text-stone-700">Progreso hacia la libertad</dt>
+          <dd className="libertad-number mt-1 text-2xl font-semibold text-emerald-800">
+            {progressLabel}
+          </dd>
+        </dl>
+      )}
       <p
         className={`libertad-number break-words text-stone-600 ${
           compact ? "mt-1 text-xs leading-4" : "mt-2 text-sm leading-5"
@@ -100,7 +112,7 @@ export function MetricCard({
 
 export function SignalRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-md bg-white/8 px-3 py-2">
+    <div className="flex items-center justify-between gap-4 rounded-md bg-[white]/8 px-3 py-2">
       <p className="min-w-0 text-sm text-stone-300">{label}</p>
       <p className="libertad-number shrink-0 text-right text-sm font-semibold text-white">
         {value}

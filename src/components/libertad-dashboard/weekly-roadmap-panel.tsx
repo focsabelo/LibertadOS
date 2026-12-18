@@ -57,7 +57,7 @@ export function WeeklyExecutionPanel({
             aria-valuemax={100}
             aria-valuemin={0}
             aria-valuenow={analysis.scorePercent}
-            className="libertad-meter mt-5 h-4 bg-white/15"
+            className="libertad-meter mt-5 h-4 bg-[white]/15"
             role="progressbar"
           >
             <div
@@ -282,7 +282,7 @@ export function WealthRoadmapPanel({
                   100,
                   Math.max(0, nextMilestone.progressPercentage),
                 )}
-                className="libertad-meter mt-5 h-4 bg-white/15"
+                className="libertad-meter mt-5 h-4 bg-[white]/15"
                 role="progressbar"
               >
                 <div
@@ -362,10 +362,10 @@ function MilestoneRow({ milestone }: { milestone: MilestoneProgress }) {
   const isDark = milestone.status === "in_progress";
   const mutedText = isDark ? "text-stone-300" : "text-stone-600";
   const rowClasses = isCurrent && !isDark
-    ? "border-emerald-700 bg-emerald-50 text-stone-950 shadow-[inset_5px_0_0_rgb(4_120_87)]"
+    ? "border-emerald-700 bg-emerald-50 text-stone-950 shadow-[inset_5px_0_0_var(--positive)]"
     : status.classes;
   const subPanelClasses = isDark
-    ? "border-white/10 bg-white/10 text-stone-200"
+    ? "border-white/10 bg-[white]/10 text-stone-200"
     : isCurrent
       ? "border-emerald-200 bg-white text-stone-800"
     : milestone.status === "locked"
@@ -405,7 +405,7 @@ function MilestoneRow({ milestone }: { milestone: MilestoneProgress }) {
               Math.max(0, milestone.progressPercentage),
             )}
             className={`libertad-meter mt-3 h-3 ${
-              isDark ? "bg-white/15" : "bg-stone-200"
+              isDark ? "bg-[white]/15" : "bg-stone-200"
             }`}
             role="progressbar"
           >
@@ -414,10 +414,10 @@ function MilestoneRow({ milestone }: { milestone: MilestoneProgress }) {
                 isDark
                   ? "bg-emerald-400"
                   : isCurrent
-                    ? "bg-emerald-700"
+                    ? "bg-[var(--positive)]"
                   : milestone.status === "locked"
                     ? "bg-stone-300"
-                    : "bg-emerald-700"
+                    : "bg-[var(--positive)]"
               }`}
               style={{
                 width: `${Math.min(
@@ -532,7 +532,7 @@ function roadmapStatusCopy(status: MilestoneProgress["status"]) {
       label: "En progreso",
       classes: "border-stone-900 bg-stone-950 text-white",
       badgeClasses:
-        "rounded-md border border-white/20 bg-white/10 px-2 py-1 text-xs font-semibold text-white",
+        "rounded-md border border-white/20 bg-[white]/10 px-2 py-1 text-xs font-semibold text-white",
     },
     enabled: {
       label: "Habilitada",

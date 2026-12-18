@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { toLocalDateKey } from "@/lib/local-date";
 import type { SaveStatus } from "./types";
 
 export function AccessState({ title, body }: { title: string; body: string }) {
@@ -157,41 +158,60 @@ export function AuthPanel({ supabase }: { supabase: SupabaseClient }) {
   );
 }
 
-export function saveStatusLabel(status: SaveStatus) {
-  if (status === "saving") {
-    return "Guardando";
-  }
+const fullDate = new Intl.DateTimeFormat("es-UY", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+const shortDate = new Intl.DateTimeFormat("es-UY", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
 
-  if (status === "saved") {
-    return "Guardado";
-  }
-
-  if (status === "error") {
-    return "Error al guardar";
-  }
-
-  return "Sesión activa";
-}
-
-export function SyncStatusPill({
-  label,
-  tone,
+export function NavigationStatus({
+  loading,
+  status,
 }: {
-  label: string;
-  tone: "neutral" | "green" | "red";
+  loading: boolean;
+  status: SaveStatus;
 }) {
-  const toneClasses = {
-    neutral: "border-white/15 bg-white/[0.06] text-stone-200",
-    green: "border-emerald-300/30 bg-emerald-300/10 text-emerald-100",
-    red: "border-red-300 bg-red-50 text-red-950",
-  };
+  const [today, setToday] = useState(() => new Date());
+
+  useEffect(() => {
+    let timer: number;
+    function refreshDate() {
+      window.clearTimeout(timer);
+      const now = new Date();
+      setToday(now);
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      timer = window.setTimeout(refreshDate, midnight.getTime() - now.getTime());
+    }
+
+    refreshDate();
+    document.addEventListener("visibilitychange", refreshDate);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refreshDate);
+    };
+  }, []);
+
+  const message = status === "error" ? "Error al guardar"
+    : loading ? "Cargando datos"
+    : status === "saving" ? "Guardando"
+    : status === "saved" ? "Guardado"
+    : null;
 
   return (
-    <span
-      aria-live="polite"
-      className={`inline-flex min-h-8 items-center rounded-md border px-3 text-xs font-semibold ${toneClasses[tone]}`}
-    >
-      {label}
-    </span>
+    <div className="min-w-0 text-xs leading-4 lg:text-right">
+      <time dateTime={toLocalDateKey(today)} className="block font-medium text-stone-200">
+        <span className="hidden first-letter:uppercase xl:block">{fullDate.format(today)}</span>
+        <span className="tabular-nums xl:hidden">{shortDate.format(today)}</span>
+      </time>
+      <span role="status" className={status === "error" ? "text-red-300" : "text-stone-300"}>
+        {message}
+      </span>
+    </div>
   );
 }

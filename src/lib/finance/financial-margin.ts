@@ -5,6 +5,7 @@ import {
   sumFixedExpensesByEssentialCategory,
 } from "./fixed-expenses";
 import {
+  installmentActiveInMonth,
   toMonthKey,
   transactionAmountForUsdAnalysis,
   transactionValueForUsdAnalysis,
@@ -35,33 +36,21 @@ export function analyzeFinancialMargin({
   const currentMonthTransactions = realTransactions.filter(
     (transaction) => toMonthKey(transaction.date) === monthKey,
   );
-  const fixedAssumptions = fixedExpenses.reduce((total, expense) => {
-    if (expense.active === false) {
-      return total;
-    }
-
-    return total + fixedExpenseAmountForUsdAnalysis(expense, uyuPerUsdRate);
-  }, 0);
   const coveredFixedExpenseIndexes = new Set<number>();
-  const uncoveredRecurringTransactions = currentMonthTransactions.filter(
-    (transaction) =>
-      transaction.type === "gasto" &&
-      transaction.recurring &&
-      !consumeMatchingFixedExpense({
-        transaction,
-        fixedExpenses,
-        coveredFixedExpenseIndexes,
-        uyuPerUsdRate,
-      }),
+  let paidRecurring = 0;
+  for (const transaction of currentMonthTransactions) {
+    if (transaction.type !== "gasto" || !transaction.recurring) continue;
+    paidRecurring += transactionAmountForUsdAnalysis(transaction);
+    consumeMatchingFixedExpense({
+      transaction, fixedExpenses, coveredFixedExpenseIndexes, uyuPerUsdRate,
+    });
+  }
+  const pending = fixedExpenses.filter(
+    (expense, index) => expense.active !== false && !coveredFixedExpenseIndexes.has(index),
   );
-  const uncoveredRecurringTransactionSet = new Set(uncoveredRecurringTransactions);
-  const confirmedRecurringExpenses = uncoveredRecurringTransactions.reduce(
-    (total, transaction) => {
-      return total + transactionAmountForUsdAnalysis(transaction);
-    },
-    0,
-  );
-  const fixedMonthlyExpenses = fixedAssumptions + confirmedRecurringExpenses;
+  const fixedMonthlyExpenses = roundToTwo(paidRecurring + pending.reduce(
+    (total, expense) => total + fixedExpenseAmountForUsdAnalysis(expense, uyuPerUsdRate), 0,
+  ));
   const variableMonthlyExpenses = currentMonthTransactions.reduce(
     (total, transaction) => {
       if (transaction.type !== "gasto" || transaction.recurring) {
@@ -73,7 +62,7 @@ export function analyzeFinancialMargin({
     0,
   );
   const debtMonthlyPayments = realTransactions.reduce((total, transaction) => {
-    if (transaction.type !== "deuda") {
+    if (transaction.type !== "deuda" || !installmentActiveInMonth(transaction, monthKey)) {
       return total;
     }
 
@@ -94,12 +83,11 @@ export function analyzeFinancialMargin({
   }, 0);
   const essentialExpenses =
     debtMonthlyPayments +
-    sumFixedExpensesByEssentialCategory(fixedExpenses, uyuPerUsdRate) +
+    sumFixedExpensesByEssentialCategory(pending, uyuPerUsdRate) +
     currentMonthTransactions.reduce((total, transaction) => {
       if (
         transaction.type !== "gasto" ||
-        !isEssentialMarginCategory(transaction.category) ||
-        (transaction.recurring && !uncoveredRecurringTransactionSet.has(transaction))
+        !isEssentialMarginCategory(transaction.category)
       ) {
         return total;
       }
@@ -119,7 +107,7 @@ export function analyzeFinancialMargin({
       : normalizedEstimatedMonthlyIncome > 0
         ? "estimated"
         : "none";
-  const availableMonthlyMargin = marginMonthlyIncome - totalOutflow;
+  const availableMonthlyMargin = roundToTwo(marginMonthlyIncome - totalOutflow);
   const availableMonthlyMarginTone = financialMarginAvailableTone({
     availableMonthlyMargin,
   });

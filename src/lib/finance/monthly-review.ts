@@ -1,6 +1,7 @@
 import { LIFESTYLE_BIG_PURCHASE_THRESHOLD } from "./constants";
 import { consumeMatchingFixedExpense, fixedExpenseAmountForUsdAnalysis } from "./fixed-expenses";
 import {
+  installmentActiveInMonth,
   isRealTransaction,
   toMonthKey,
   transactionAmountForUsdAnalysis,
@@ -78,7 +79,14 @@ export function analyzeMonthlyReview({
       );
     }, 0),
   );
-  const savingsAmount = roundToTwo(monthlyIncome - monthlyExpenses - debtAdded);
+  const priorDebtPayments = roundToTwo(transactions.reduce((total, transaction) => {
+    if (transaction.type !== "deuda" || !isRealTransaction(transaction) ||
+        toMonthKey(transaction.date) >= monthKey || !installmentActiveInMonth(transaction, monthKey)) {
+      return total;
+    }
+    return total + transactionValueForUsdAnalysis(transaction, transaction.debt?.monthlyMarginImpact ?? 0);
+  }, 0));
+  const savingsAmount = roundToTwo(monthlyIncome - monthlyExpenses - debtAdded - priorDebtPayments);
   const savingRate =
     monthlyIncome > 0 ? roundToTwo((savingsAmount / monthlyIncome) * 100) : 0;
   const bigPurchaseCount = monthTransactions.filter(
@@ -93,7 +101,7 @@ export function analyzeMonthlyReview({
       transaction.antiErrorReview?.applies === true,
   ).length;
   const hasConfirmedData =
-    monthTransactions.length > 0 || baseMonthlyIncome > 0 || fixedExpensesOutsideNotes > 0;
+    monthTransactions.length > 0 || baseMonthlyIncome > 0 || fixedExpensesOutsideNotes > 0 || priorDebtPayments > 0;
   const status = monthlyReviewStatus({
     hasConfirmedData,
     monthlyIncome,
@@ -123,6 +131,7 @@ export function analyzeMonthlyReview({
     investmentAmount,
     savingsAmount,
     debtAdded,
+    priorDebtPayments,
     bigPurchaseCount,
     emotionalPurchaseCount,
     savingRate,

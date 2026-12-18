@@ -86,3 +86,17 @@ export function previousMonth(monthKey: string) {
 export function toMonthKey(value: Date | string) {
   return toLocalMonthKey(value);
 }
+
+// First installment falls in the recorded month. A missing term is open-ended.
+export function installmentActiveInMonth(
+  transaction: { date?: string; debt?: { termMonths?: number } },
+  monthKey: string,
+) {
+  const start = transaction.date && toMonthKey(transaction.date);
+  if (!start) return true;
+  const [year, month] = monthKey.split("-").map(Number);
+  const [startYear, startMonth] = start.split("-").map(Number);
+  const elapsed = (year - startYear) * 12 + month - startMonth;
+  const term = transaction.debt?.termMonths;
+  return elapsed >= 0 && (!term || term <= 0 || elapsed < term);
+}

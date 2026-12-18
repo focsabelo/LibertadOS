@@ -3,9 +3,9 @@ import { percentFormatter } from "./formatting";
 import { buildPortfolioAllocationModel } from "./portfolio-allocation-model";
 
 const segmentTones = [
-  { bar: "bg-emerald-700", dot: "bg-emerald-700" },
-  { bar: "bg-sky-700", dot: "bg-sky-700" },
-  { bar: "bg-amber-600", dot: "bg-amber-600" },
+  { bar: "bg-[var(--positive)]", dot: "bg-[var(--positive)]" },
+  { bar: "bg-[var(--info)]", dot: "bg-[var(--info)]" },
+  { bar: "bg-[var(--warning)]", dot: "bg-[var(--warning)]" },
   { bar: "bg-stone-700", dot: "bg-stone-700" },
   { bar: "bg-rose-700", dot: "bg-rose-700" },
   { bar: "bg-cyan-700", dot: "bg-cyan-700" },
@@ -164,7 +164,7 @@ function AllocationBar({
               segment.width > 0 ? (
                 <span
                   key={segment.key}
-                  className={`${segment.tone} border-r border-white/70 last:border-r-0`}
+                  className={`${segment.tone} border-r border-stone-200/90 last:border-r-0`}
                   style={{ width: `${segment.width}%` }}
                 />
               ) : null,

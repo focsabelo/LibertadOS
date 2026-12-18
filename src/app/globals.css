@@ -1,33 +1,144 @@
 @import "tailwindcss";
 
 :root {
-  --background: #eef0eb;
-  --foreground: #171717;
-  --surface: #ffffff;
-  --surface-muted: #ffffff;
-  --surface-quiet: #f5f6f2;
-  --border-subtle: #ded8cc;
-  --focus-ring: #047857;
+  color-scheme: dark;
+  --notes-navigation: light-dark(#14231d, #1e1e1e);
+  --navigation: light-dark(#0c0a09, #303030);
+  --navigation-border: light-dark(#1c1917, #505050);
+  --background: light-dark(#eef0eb, #0b0b0b);
+  --foreground: light-dark(#171717, #f2f3f0);
+  --surface: light-dark(#fff, #1e1e1e);
+  --surface-muted: light-dark(#fff, #202020);
+  --surface-quiet: light-dark(#f5f6f2, #262626);
+  --secondary: light-dark(#44403c, #c6cdc8);
+  --muted: light-dark(#65605b, #acb5ae);
+  --border-subtle: light-dark(#ded8cc, #404040);
+  --line: light-dark(#d6d3d1, #606060);
+  --grid: light-dark(#e7e5e4, #494949);
+  --focus-ring: light-dark(#047857, #6ee7b7);
+
+  /* Shared by SVGs, chart legends and progress indicators. */
+  --positive: light-dark(#047857, #52c794);
+  --negative: light-dark(#b91c1c, #f08080);
+  --info: light-dark(#0369a1, #79c0ea);
+  --warning: light-dark(#d97706, #e5b567);
+  --chart-neutral: light-dark(#a8a29e, #97a39b);
+  --slice-first: light-dark(#064e3b, #31967d);
+  --slice-third: light-dark(#059669, #a7e5bb);
+  --slice-fourth: light-dark(#34d399, #63afc1);
+  --slice-fifth: light-dark(#6ee7b7, #b0d9e8);
+  --life-low: light-dark(#f6d9d9, #50292c);
+  --life-mid: light-dark(#f5e8b8, #49381e);
+  --life-high: light-dark(#dcebd9, #1b4335);
+  --positive-text: light-dark(#166344, #87e2b9);
+  --warning-text: light-dark(#815d12, #f2cc88);
+  --negative-text: light-dark(#991b1b, #ffaaaa);
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="system"] {
+  color-scheme: light dark;
+}
+
+/* Resolve existing Tailwind utilities by role. Inverse text stays light. */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  --text-color-movement-income: light-dark(var(--color-emerald-800), #8cdbb9);
+  --text-color-movement-investment: light-dark(var(--color-sky-800), #99c8f6);
+
+  --background-color-white: var(--surface);
+  --background-color-stone-50: light-dark(var(--color-stone-50), var(--surface-quiet));
+  --background-color-stone-100: light-dark(var(--color-stone-100), #393939);
+  --background-color-stone-200: light-dark(var(--color-stone-200), var(--grid));
+  --background-color-stone-300: light-dark(var(--color-stone-300), var(--line));
+  --background-color-stone-400: light-dark(var(--color-stone-400), #6b6b6b);
+  --background-color-stone-700: light-dark(var(--color-stone-700), #9c9c9c);
+  --background-color-stone-800: light-dark(var(--color-stone-800), #4d4d4d);
+  --background-color-stone-900: light-dark(var(--color-stone-900), #272727);
+  --background-color-stone-950: light-dark(var(--color-stone-950), #393939);
+  --border-color-stone-100: light-dark(var(--color-stone-100), #3b3b3b);
+  --border-color-stone-200: light-dark(var(--color-stone-200), var(--border-subtle));
+  --border-color-stone-300: light-dark(var(--color-stone-300), var(--line));
+  --border-color-stone-400: light-dark(var(--color-stone-400), #878787);
+  --border-color-stone-700: light-dark(var(--color-stone-700), #727272);
+  --border-color-stone-800: light-dark(var(--color-stone-800), #898989);
+  --border-color-stone-900: light-dark(var(--color-stone-900), #414141);
+  --text-color-stone-400: light-dark(var(--color-stone-400), #a5afa7);
+  --text-color-stone-500: light-dark(var(--color-stone-500), var(--muted));
+  --text-color-stone-600: light-dark(var(--color-stone-600), var(--secondary));
+  --text-color-stone-700: light-dark(var(--color-stone-700), #d4dad5);
+  --text-color-stone-800: light-dark(var(--color-stone-800), #e1e6e2);
+  --text-color-stone-900: light-dark(var(--color-stone-900), var(--foreground));
+  --text-color-stone-950: light-dark(var(--color-stone-950), var(--foreground));
+
+  --background-color-emerald-50: light-dark(var(--color-emerald-50), #162f26);
+  --background-color-emerald-100: light-dark(var(--color-emerald-100), color-mix(in srgb, #162f26 72%, #34664f));
+  --border-color-emerald-100: light-dark(var(--color-emerald-100), #34664f);
+  --border-color-emerald-200: light-dark(var(--color-emerald-200), #34664f);
+  --text-color-emerald-700: light-dark(var(--color-emerald-700), var(--positive-text));
+  --text-color-emerald-800: light-dark(var(--color-emerald-800), var(--positive-text));
+  --text-color-emerald-900: light-dark(var(--color-emerald-900), var(--positive-text));
+  --text-color-emerald-950: light-dark(var(--color-emerald-950), var(--positive-text));
+
+  --background-color-green-50: light-dark(var(--color-green-50), #1b3124);
+  --background-color-green-100: light-dark(var(--color-green-100), color-mix(in srgb, #1b3124 72%, #40694b));
+  --border-color-green-100: light-dark(var(--color-green-100), #40694b);
+  --border-color-green-200: light-dark(var(--color-green-200), #40694b);
+  --text-color-green-700: light-dark(var(--color-green-700), var(--positive-text));
+  --text-color-green-800: light-dark(var(--color-green-800), var(--positive-text));
+  --text-color-green-900: light-dark(var(--color-green-900), var(--positive-text));
+  --text-color-green-950: light-dark(var(--color-green-950), var(--positive-text));
+
+  --background-color-red-50: light-dark(var(--color-red-50), #371e21);
+  --background-color-red-100: light-dark(var(--color-red-100), color-mix(in srgb, #371e21 72%, #784244));
+  --border-color-red-100: light-dark(var(--color-red-100), #784244);
+  --border-color-red-200: light-dark(var(--color-red-200), #784244);
+  --text-color-red-700: light-dark(var(--color-red-700), var(--negative-text));
+  --text-color-red-800: light-dark(var(--color-red-800), var(--negative-text));
+  --text-color-red-900: light-dark(var(--color-red-900), var(--negative-text));
+  --text-color-red-950: light-dark(var(--color-red-950), var(--negative-text));
+
+  --background-color-sky-50: light-dark(var(--color-sky-50), #182d3b);
+  --background-color-sky-100: light-dark(var(--color-sky-100), color-mix(in srgb, #182d3b 72%, #365b72));
+  --border-color-sky-100: light-dark(var(--color-sky-100), #365b72);
+  --border-color-sky-200: light-dark(var(--color-sky-200), #365b72);
+  --text-color-sky-700: light-dark(var(--color-sky-700), var(--info));
+  --text-color-sky-800: light-dark(var(--color-sky-800), var(--info));
+  --text-color-sky-900: light-dark(var(--color-sky-900), var(--info));
+  --text-color-sky-950: light-dark(var(--color-sky-950), var(--info));
+
+  --background-color-amber-50: light-dark(var(--color-amber-50), #352b1c);
+  --background-color-amber-100: light-dark(var(--color-amber-100), color-mix(in srgb, #352b1c 72%, #725832));
+  --border-color-amber-100: light-dark(var(--color-amber-100), #725832);
+  --border-color-amber-200: light-dark(var(--color-amber-200), #725832);
+  --text-color-amber-700: light-dark(var(--color-amber-700), var(--warning-text));
+  --text-color-amber-800: light-dark(var(--color-amber-800), var(--warning-text));
+  --text-color-amber-900: light-dark(var(--color-amber-900), var(--warning-text));
+  --text-color-amber-950: light-dark(var(--color-amber-950), var(--warning-text));
 }
 
+html,
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+body {
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
   text-rendering: optimizeLegibility;
   -webkit-tap-highlight-color: transparent;
 }
 
 ::selection {
-  background: #d9f2e6;
-  color: #0c2f24;
+  background: light-dark(#d9f2e6, #285e49);
+  color: light-dark(#0c2f24, #fff);
 }
 
 button,
@@ -52,7 +163,7 @@ button:disabled {
 .libertad-surface {
   min-width: 0;
   border: 1px solid var(--border-subtle);
-  background: #ffffff;
+  background: var(--surface);
   box-shadow:
     0 1px 2px rgb(27 23 15 / 0.06),
     0 8px 24px rgb(27 23 15 / 0.04);
@@ -61,12 +172,12 @@ button:disabled {
 .libertad-soft-panel {
   min-width: 0;
   border: 1px solid var(--border-subtle);
-  background: #ffffff;
+  background: var(--surface);
 }
 
 .libertad-field {
-  border: 1px solid #d6d3d1;
-  background: #ffffff;
+  border: 1px solid var(--line);
+  background: var(--surface-muted);
   transition:
     border-color 180ms ease,
     box-shadow 180ms ease,
@@ -76,7 +187,7 @@ button:disabled {
 .libertad-field:focus-visible,
 .libertad-field:focus-within {
   border-color: var(--focus-ring);
-  box-shadow: 0 0 0 3px rgb(4 120 87 / 0.14);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 18%, transparent);
   outline: none;
 }
 
@@ -86,7 +197,7 @@ button:disabled {
 }
 
 .libertad-scroll {
-  scrollbar-color: #c9c2b7 transparent;
+  scrollbar-color: var(--line) transparent;
   scrollbar-width: thin;
 }
 
@@ -94,7 +205,7 @@ button:disabled {
   position: relative;
   overflow: hidden;
   border-radius: 999px;
-  background: #e7e5e4;
+  background: var(--grid);
 }
 
 .libertad-meter::after {
@@ -111,7 +222,7 @@ button:disabled {
 }
 
 .libertad-ledger {
-  background-image: linear-gradient(#e9e5dc 1px, transparent 1px);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px);
   background-size: 100% 32px;
 }
 
@@ -134,4 +245,27 @@ input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button {
   margin: 0;
   appearance: none;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+:root :focus-visible:is(button, a, summary, [tabindex]) {
+  outline-color: var(--focus-ring);
+}
+
+button.bg-stone-950:not(:disabled) {
+  background-color: light-dark(var(--color-stone-950), #236749);
+}
+
+button.bg-stone-950:hover:not(:disabled) {
+  background-color: light-dark(var(--color-stone-800), #297553);
+}
+
+.recharts-default-tooltip .recharts-tooltip-item {
+  color: var(--foreground) !important;
 }

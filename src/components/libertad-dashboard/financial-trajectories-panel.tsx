@@ -93,7 +93,7 @@ export function FinancialTrajectoriesPanel({
           role="progressbar"
         >
           <div
-            className="h-full rounded-full bg-emerald-700"
+            className="h-full rounded-full bg-[var(--positive)]"
             style={{ width: `${trajectory.progressPercent}%` }}
           />
         </div>
@@ -240,7 +240,7 @@ function AllocationRow({
         <p className="text-sm font-medium text-stone-800">{label}</p>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-100">
           <div
-            className="h-full rounded-full bg-emerald-700"
+            className="h-full rounded-full bg-[var(--positive)]"
             style={{ width: `${percent}%` }}
           />
         </div>

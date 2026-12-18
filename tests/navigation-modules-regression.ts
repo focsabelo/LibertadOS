@@ -289,8 +289,11 @@ assert(
     normalizedOverviewMarkup.includes("USD 180.000,00 de USD 900.000,00") &&
     normalizedOverviewMarkup.includes("20%") &&
     !normalizedOverviewMarkup.includes("Progreso patrimonial") &&
-    normalizedOverviewMarkup.includes("Progreso hacia la libertad"),
-  "overview should show exact two-decimal USD amounts, monthly margin, and one freedom percentage without a daily cash balance row",
+    normalizedOverviewMarkup.includes("Camino a la libertad financiera") &&
+    !normalizedOverviewMarkup.includes("Progreso hacia la libertad") &&
+    normalizedOverviewMarkup.includes('aria-label="Avance hacia la meta de libertad financiera" aria-valuenow="20" aria-valuetext="20%"') &&
+    normalizedOverviewMarkup.includes('style="width:20%"'),
+  "overview should show exact USD amounts, monthly margin, and a proportional freedom progress bar under one heading",
 );
 
 const upcomingMilestonesSource = readFileSync(

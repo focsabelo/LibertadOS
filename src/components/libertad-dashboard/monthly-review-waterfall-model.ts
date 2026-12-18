@@ -31,7 +31,7 @@ export function buildMonthlyReviewWaterfallModel(
 ): MonthlyReviewWaterfallModel {
   const income = normalizedPositive(analysis.monthlyIncome);
   const expenses = normalizedPositive(analysis.monthlyExpenses);
-  const debt = normalizedPositive(analysis.debtAdded);
+  const debt = normalizedPositive(analysis.debtAdded) + normalizedPositive(analysis.priorDebtPayments ?? 0);
   const result = normalizedSigned(analysis.savingsAmount);
   const investmentAmount = normalizedPositive(analysis.investmentAmount);
   const hasData =

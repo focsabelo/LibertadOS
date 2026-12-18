@@ -53,11 +53,11 @@ export function FixedExpenseCategoryChart({
         style={{ height: chartHeight, width: "100%" }}
         title="Gastos activos por categoria"
       >
-        <CartesianGrid horizontal={false} stroke="#e7e5e4" />
+        <CartesianGrid horizontal={false} stroke="var(--grid)" />
         <XAxis
           axisLine={false}
           dataKey="amountUsd"
-          tick={{ fill: "#78716c", fontSize: 11 }}
+          tick={{ fill: "var(--muted)", fontSize: 11 }}
           tickFormatter={(value) => currencyFormatter.format(Number(value))}
           tickLine={false}
           type="number"
@@ -65,25 +65,25 @@ export function FixedExpenseCategoryChart({
         <YAxis
           axisLine={false}
           dataKey="label"
-          tick={{ fill: "#44403c", fontSize: 12, fontWeight: 600 }}
+          tick={{ fill: "var(--secondary)", fontSize: 12, fontWeight: 600 }}
           tickLine={false}
           type="category"
           width={96}
         />
         <Tooltip
           contentStyle={{
-            background: "#ffffff",
-            border: "1px solid #d6d3d1",
+            background: "var(--surface)",
+            border: "1px solid var(--line)",
             borderRadius: "0.375rem",
             boxShadow: "0 8px 24px rgb(27 23 15 / 0.08)",
-            color: "#1c1917",
+            color: "var(--foreground)",
             fontSize: "0.75rem",
           }}
           formatter={(value) => [currencyFormatter.format(Number(value)), "Mensual"]}
         />
         <Bar
           dataKey="amountUsd"
-          fill="#047857"
+          fill="var(--positive)"
           isAnimationActive={false}
           maxBarSize={22}
           name="Mensual"

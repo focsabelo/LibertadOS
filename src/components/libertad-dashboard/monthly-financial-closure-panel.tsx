@@ -85,6 +85,12 @@ export function MonthlyFinancialClosurePanel({
   const sourceClosure = savedClosure ?? generatedDraft;
   const [editedClosure, setWorkingClosure] = useState<MonthlyFinancialClosure>();
   const workingClosure = editedClosure ?? sourceClosure;
+  const installments = workingClosure.summary.debtAdded + (workingClosure.summary.priorDebtPayments ?? 0);
+  const pendingFixed = workingClosure.summary.fixedExpensesOutsideNotes ?? 0;
+  const expenseDetails = [
+    pendingFixed > 0 && `${formatCurrencyAmount("USD", pendingFixed, 2)} de fijos sin pago en Notas`,
+    installments > 0 && `${formatCurrencyAmount("USD", installments, 2)} de cuotas`,
+  ].filter(Boolean).join(" y ");
   const [confirmationAction, setConfirmationAction] =
     useState<ConfirmationAction>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -122,7 +128,7 @@ export function MonthlyFinancialClosurePanel({
       }
       if (key === "baseMonthlyIncome" || key === "fixedExpensesOutsideNotes") {
         summary.monthlyResult = roundToTwo(
-          summary.monthlyIncome - summary.monthlyExpenses - summary.debtAdded,
+          summary.monthlyIncome - summary.monthlyExpenses - summary.debtAdded - (summary.priorDebtPayments ?? 0),
         );
         summary.savingRate =
           summary.monthlyIncome > 0
@@ -259,10 +265,8 @@ export function MonthlyFinancialClosurePanel({
         />
         <MetricCard
           label="Gastos del mes"
-          value={formatCurrencyAmount("USD", workingClosure.summary.monthlyExpenses, 2)}
-          detail={(workingClosure.summary.fixedExpensesOutsideNotes ?? 0) > 0
-            ? `Incluye ${formatCurrencyAmount("USD", workingClosure.summary.fixedExpensesOutsideNotes ?? 0, 2)} de fijos sin pago en Notas.`
-            : undefined}
+          value={formatCurrencyAmount("USD", workingClosure.summary.monthlyExpenses + installments, 2)}
+          detail={expenseDetails ? `Incluye ${expenseDetails}.` : undefined}
         />
         <MetricCard
           label="Resultado del mes"

@@ -56,9 +56,9 @@ export function BotPerformanceChart({
           </p>
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-stone-600">
-          <LegendItem color="bg-emerald-700" label="Resultado positivo" />
-          <LegendItem color="bg-red-700" label="Resultado negativo" />
-          <LegendItem color="bg-sky-700" label="Capital operativo" line />
+          <LegendItem color="bg-[var(--positive)]" label="Resultado positivo" />
+          <LegendItem color="bg-[var(--negative)]" label="Resultado negativo" />
+          <LegendItem color="bg-[var(--info)]" label="Capital operativo" line />
         </div>
       </figcaption>
 
@@ -73,17 +73,17 @@ export function BotPerformanceChart({
           style={{ height: 280, width: "100%" }}
           title="Evolucion mensual del bot"
         >
-          <CartesianGrid stroke="#e7e5e4" strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid stroke="var(--grid)" strokeDasharray="3 3" vertical={false} />
           <XAxis
             axisLine={false}
             dataKey="label"
             minTickGap={18}
-            tick={{ fill: "#78716c", fontSize: 12 }}
+            tick={{ fill: "var(--muted)", fontSize: 12 }}
             tickLine={false}
           />
           <YAxis
             axisLine={false}
-            tick={{ fill: "#78716c", fontSize: 11 }}
+            tick={{ fill: "var(--muted)", fontSize: 11 }}
             tickFormatter={formatCompactCurrency}
             tickLine={false}
             width={62}
@@ -92,7 +92,7 @@ export function BotPerformanceChart({
           <YAxis
             axisLine={false}
             orientation="right"
-            tick={{ fill: "#0369a1", fontSize: 11 }}
+            tick={{ fill: "var(--info)", fontSize: 11 }}
             tickFormatter={formatCompactCurrency}
             tickLine={false}
             width={62}
@@ -100,21 +100,21 @@ export function BotPerformanceChart({
           />
           <Tooltip
             contentStyle={{
-              background: "#ffffff",
-              border: "1px solid #d6d3d1",
+              background: "var(--surface)",
+              border: "1px solid var(--line)",
               borderRadius: "0.375rem",
               boxShadow: "0 8px 24px rgb(27 23 15 / 0.08)",
-              color: "#1c1917",
+              color: "var(--foreground)",
               fontSize: "0.75rem",
             }}
-            cursor={{ fill: "#f5f5f4" }}
+            cursor={{ fill: "var(--surface-quiet)" }}
             formatter={(value, name) => [
               currencyFormatter.format(Number(value)),
               name,
             ]}
             labelFormatter={(label) => `Mes ${label}`}
           />
-          <ReferenceLine stroke="#a8a29e" y={0} yAxisId="result" />
+          <ReferenceLine stroke="var(--chart-neutral)" y={0} yAxisId="result" />
           <Bar
             dataKey="result"
             maxBarSize={38}
@@ -124,17 +124,17 @@ export function BotPerformanceChart({
           >
             {model.points.map((point) => (
               <Cell
-                fill={point.result >= 0 ? "#047857" : "#b91c1c"}
+                fill={point.result >= 0 ? "var(--positive)" : "var(--negative)"}
                 key={point.month}
               />
             ))}
           </Bar>
           <Line
-            activeDot={{ fill: "#ffffff", r: 5, stroke: "#0369a1", strokeWidth: 2 }}
+            activeDot={{ fill: "var(--surface)", r: 5, stroke: "var(--info)", strokeWidth: 2 }}
             dataKey="operationalCapital"
-            dot={{ fill: "#ffffff", r: 3, stroke: "#0369a1", strokeWidth: 2 }}
+            dot={{ fill: "var(--surface)", r: 3, stroke: "var(--info)", strokeWidth: 2 }}
             name="Capital operativo"
-            stroke="#0369a1"
+            stroke="var(--info)"
             strokeWidth={2.5}
             type="monotone"
             yAxisId="capital"

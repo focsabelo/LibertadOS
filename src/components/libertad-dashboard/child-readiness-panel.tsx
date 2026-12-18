@@ -311,7 +311,7 @@ export function ChildReadinessPanel({
             role="progressbar"
           >
             <div
-              className="h-full bg-emerald-700 transition-[width] duration-300"
+              className="h-full bg-[var(--positive)] transition-[width] duration-300"
               style={{ width: `${progress.percent}%` }}
             />
           </div>

@@ -468,10 +468,9 @@ assert(
       "debt_payments",
       "debt_added",
       "debt_pressure",
-      "review_result",
       "salary_reference_margin",
     ]),
-  "operational facts should surface current-month debt, debt pressure, prior-debt result difference, and salary reference only when distinct",
+  "operational facts should surface current-month debt, debt pressure, and salary reference without a spurious prior-debt result difference",
 );
 
 assert(

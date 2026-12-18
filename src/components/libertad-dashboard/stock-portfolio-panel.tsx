@@ -611,7 +611,7 @@ export function StockPortfolioPanel({
                   </div>
                   <div className="libertad-meter mt-2 h-2">
                     <div
-                      className="h-full rounded-full bg-emerald-700"
+                      className="h-full rounded-full bg-[var(--positive)]"
                       style={{
                         width: `${Math.min(
                           100,

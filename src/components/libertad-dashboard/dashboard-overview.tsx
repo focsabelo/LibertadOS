@@ -167,7 +167,7 @@ export function DashboardOverview({
 
         <section aria-labelledby="dashboard-progress" className="libertad-surface flex flex-col rounded-lg px-4 py-3.5 sm:px-5 sm:py-4">
           <h2 id="dashboard-progress" className="mb-1 text-sm font-semibold text-stone-950">
-            Libertad financiera
+            Camino a la libertad financiera
           </h2>
           <FreedomProgressSummary
             {...progress}

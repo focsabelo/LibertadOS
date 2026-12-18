@@ -188,6 +188,7 @@ function normalizeSummary(value: unknown): MonthlyFinancialClosureSummary {
     savingRate: numberValue(record.savingRate),
     investmentAmount: numberValue(record.investmentAmount),
     debtAdded: numberValue(record.debtAdded),
+    ...(record.priorDebtPayments != null ? { priorDebtPayments: numberValue(record.priorDebtPayments) } : {}),
     debtBalance: numberValue(record.debtBalance),
     ...balances,
     freedomProgressPercent: calculateFreedomProgressPercent(

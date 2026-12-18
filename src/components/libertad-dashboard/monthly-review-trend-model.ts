@@ -157,7 +157,7 @@ export function buildMonthlyReviewTrendModel({
 }: {
   transactions: MonthlyReviewTransaction[];
   currentMonthKey: string;
-  currentReview?: Pick<MonthlyReviewAnalysis, "monthlyIncome" | "monthlyExpenses" | "debtAdded">;
+  currentReview?: Pick<MonthlyReviewAnalysis, "monthlyIncome" | "monthlyExpenses" | "debtAdded" | "priorDebtPayments">;
 }): MonthlyReviewTrendModel {
   const totalsByMonth = new Map<string, MonthlyTotals>();
 
@@ -221,7 +221,7 @@ export function buildMonthlyReviewTrendModel({
   if (currentReview && /^\d{4}-(0[1-9]|1[0-2])$/.test(currentMonthKey)) {
     totalsByMonth.set(currentMonthKey, {
       income: currentReview.monthlyIncome,
-      outflows: currentReview.monthlyExpenses + currentReview.debtAdded,
+      outflows: currentReview.monthlyExpenses + currentReview.debtAdded + (currentReview.priorDebtPayments ?? 0),
     });
   }
 

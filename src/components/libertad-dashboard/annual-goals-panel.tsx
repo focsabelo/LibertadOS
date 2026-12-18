@@ -350,7 +350,7 @@ export function AnnualGoalsPanel({
                         role="progressbar"
                       >
                         <div
-                          className="h-full bg-emerald-700 transition-[width]"
+                          className="h-full bg-[var(--positive)] transition-[width]"
                           style={{ width: `${progressPercent ?? 0}%` }}
                         />
                       </div>

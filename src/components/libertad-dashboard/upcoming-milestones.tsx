@@ -225,7 +225,7 @@ export function UpcomingMilestones({
             className="libertad-meter mt-1.5 h-2"
             role="progressbar"
           >
-            <div className="h-full w-full rounded-full bg-emerald-700" />
+            <div className="h-full w-full rounded-full bg-[var(--positive)]" />
           </div>
         </div>
       ) : (
@@ -282,7 +282,7 @@ function UpcomingMilestoneProgress({
         role="progressbar"
       >
         <div
-          className="h-full rounded-full bg-emerald-700 transition-[width] duration-300"
+          className="h-full rounded-full bg-[var(--positive)] transition-[width] duration-300"
           style={{
             width: `${clampedPercent}%`,
             minWidth: clampedPercent > 0 && clampedPercent < 1.5 ? "0.375rem" : undefined,

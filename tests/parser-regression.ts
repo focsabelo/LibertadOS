@@ -92,6 +92,56 @@ const rentSummary = confirmedTransactionsSummary(rent);
 assert(rentSummary.recurringMonthlyExpenses === 500 && rentSummary.confirmedExpenses === 1500, "Un alquiler, tres pagos");
 assert(confirmedTransactionsSummary([...rent, rent[2]]).recurringMonthlyExpenses === 1000, "Dos pagos en el mismo mes siguen separados");
 
+for (const phrase of [
+  "Tengo que pagar 5000 de alquiler",
+  "Me quedan 2000 pesos",
+  "Me devolvieron 500 pesos del súper",
+  "No compré nada, solo miré una campera de 3000 pesos",
+]) {
+  assert(!analyzeFinancialNote(phrase).some(isConfirmable), phrase);
+}
+const revisedRent = confirmedTransactionsSummary([
+  { ...analyzeFinancialNote("Pagué 525 USD de alquiler mensual")[0], date: "2026-12-01" },
+  rent[1],
+]);
+assert(revisedRent.recurringMonthlyExpenses === 525 && revisedRent.confirmedExpenses === 1025,
+  "Un aumento sustituye el importe proyectado, no los pagos históricos");
+
+for (const bill of ["luz", "agua", "internet", "alquiler"]) {
+  const today = new Date(2026, 11, 18);
+  const transactions = analyzeFinancialNote("Pagué 4000 UYU de " + bill + " este mes", today, {
+    dailyUsdQuote: { uyuPerUsd: 40, date: "2026-12-18", source: "prueba" },
+  });
+  const fixedExpenses = [createFixedMonthlyExpenseDraft(bill + " 4000 UYU")];
+  const args = { transactions, fixedExpenses, today, uyuPerUsdRate: 42 };
+  const margin = analyzeFinancialMargin({ ...args, estimatedMonthlyIncome: 1000 });
+  const review = analyzeMonthlyReview({ ...args, confirmedMonthlyIncome: 1000 });
+  assert(margin.availableMonthlyMargin === 900 && margin.essentialExpenses === 100 &&
+    review.savingsAmount === 900 && review.fixedExpensesOutsideNotes === 0, bill);
+}
+
+const paidRent = analyzeFinancialNote("Pagué 525 USD de alquiler mensual", new Date(2026, 11, 18));
+assert(analyzeMonthlyReview({
+  transactions: paidRent, today: new Date(2026, 11, 18),
+  fixedExpenses: [createFixedMonthlyExpenseDraft("Alquiler 500 USD")],
+}).monthlyExpenses === 525, "Un alquiler actualizado cubre el fijo anterior");
+assert(analyzeMonthlyReview({
+  transactions: analyzeFinancialNote("Pagué 100 USD de luz", new Date(2026, 11, 18)),
+  today: new Date(2026, 11, 18),
+  fixedExpenses: [createFixedMonthlyExpenseDraft("Agua 100 USD")],
+}).monthlyExpenses === 200, "Luz y agua con igual importe son obligaciones distintas");
+
+for (const [date, expected] of [["2026-09-01", 0], ["2026-10-01", 100],
+  ["2026-12-01", 100], ["2027-01-01", 0]] as const) {
+  const today = new Date(2026, 11, 18);
+  const transactions = [{ date, type: "deuda", amount: 300, intent: "real",
+    debt: { termMonths: 3, monthlyMarginImpact: 100 } }];
+  assert(analyzeFinancialMargin({ transactions, today }).debtMonthlyPayments === expected &&
+    analyzeMonthlyReview({ transactions, today }).savingsAmount === -expected &&
+    confirmedTransactionsSummary(transactions, { today }).recurringMonthlyExpenses === expected,
+    "Cuotas vigentes para deuda de " + date);
+}
+
 type ExpectedCase = {
   text: string;
   type: FinancialType;

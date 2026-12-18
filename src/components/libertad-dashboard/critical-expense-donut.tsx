@@ -6,10 +6,10 @@ import { currencyFormatter, percentFormatter } from "./formatting";
 import { buildCriticalExpenseDonutModel } from "./critical-expense-donut-model";
 
 const pointStyles = {
-  vivienda: { fill: "#065f46", dot: "bg-emerald-800" },
-  transporte: { fill: "#0369a1", dot: "bg-sky-700" },
-  comida: { fill: "#d97706", dot: "bg-amber-600" },
-  resto: { fill: "#d6d3d1", dot: "bg-stone-300" },
+  vivienda: { fill: "var(--positive)", dot: "bg-[var(--positive)]" },
+  transporte: { fill: "var(--info)", dot: "bg-[var(--info)]" },
+  comida: { fill: "var(--warning)", dot: "bg-[var(--warning)]" },
+  resto: { fill: "var(--line)", dot: "bg-[var(--line)]" },
 } as const;
 
 export function CriticalExpenseDonut({
@@ -63,7 +63,7 @@ export function CriticalExpenseDonut({
             nameKey="label"
             outerRadius="82%"
             paddingAngle={2}
-            stroke="#ffffff"
+            stroke="var(--surface)"
             strokeWidth={2}
           >
             {visiblePoints.map((point) => (
@@ -72,11 +72,11 @@ export function CriticalExpenseDonut({
           </Pie>
           <Tooltip
             contentStyle={{
-              background: "#ffffff",
-              border: "1px solid #d6d3d1",
+              background: "var(--surface)",
+              border: "1px solid var(--line)",
               borderRadius: "0.375rem",
               boxShadow: "0 8px 24px rgb(27 23 15 / 0.08)",
-              color: "#1c1917",
+              color: "var(--foreground)",
               fontSize: "0.75rem",
             }}
             formatter={(value, name) => [

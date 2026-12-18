@@ -12,8 +12,8 @@ import {
 const segmentStyles = {
   fixed: { bar: "bg-stone-700", dot: "bg-stone-700" },
   variable: { bar: "bg-amber-500", dot: "bg-amber-500" },
-  debt: { bar: "bg-red-700", dot: "bg-red-700" },
-  margin: { bar: "bg-emerald-700", dot: "bg-emerald-700" },
+  debt: { bar: "bg-[var(--negative)]", dot: "bg-[var(--negative)]" },
+  margin: { bar: "bg-[var(--positive)]", dot: "bg-[var(--positive)]" },
 } as const;
 
 export function FinancialMarginAllocationChart({
@@ -71,14 +71,14 @@ export function FinancialMarginAllocationChart({
               style={{
                 width: `${model.deficitWidthPercent}%`,
                 backgroundImage:
-                  "repeating-linear-gradient(135deg, rgb(127 29 29 / 0.1) 0, rgb(127 29 29 / 0.1) 5px, rgb(254 226 226 / 0.72) 5px, rgb(254 226 226 / 0.72) 10px)",
+                  "repeating-linear-gradient(135deg, var(--surface) 0, var(--surface) 5px, var(--life-low) 5px, var(--life-low) 10px)",
               }}
             />
           ) : null}
 
           {model.state === "deficit" && hasIncome ? (
             <span
-              className="absolute -bottom-1 -top-1 w-0.5 -translate-x-px bg-stone-950"
+              className="absolute -bottom-1 -top-1 w-0.5 -translate-x-px bg-foreground"
               style={{ left: `${model.incomeMarkerPercent}%` }}
             />
           ) : null}

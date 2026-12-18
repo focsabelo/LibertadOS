@@ -170,13 +170,13 @@ function MonthlyFlowRow({
       <div className="grid gap-3">
         <FlowBar
           label="Entró"
-          tone="bg-emerald-700"
+          tone="bg-[var(--positive)]"
           value={point.income}
           widthPercent={(point.income / largestFlow) * 100}
         />
         <FlowBar
           label={current ? "Egresos del mes" : "Salió"}
-          tone="bg-amber-600"
+          tone="bg-[var(--warning)]"
           value={point.outflows}
           widthPercent={(point.outflows / largestFlow) * 100}
         />

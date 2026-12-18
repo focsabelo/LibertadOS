@@ -536,7 +536,11 @@ function detectCategory(text: string, type: FinancialType, indexHint: number) {
     }
   }
 
-  if (hasAny(text, ["alquiler", "hipoteca", "expensas", "luz", "agua", "vivienda"])) {
+  if (type === "gasto" && /\b(?:luz|agua|internet|electricidad|fibra)\b/.test(text)) {
+    return "servicios";
+  }
+
+  if (hasAny(text, ["alquiler", "hipoteca", "expensas", "vivienda"])) {
     return "vivienda";
   }
 
@@ -655,6 +659,13 @@ function detectIntent(text: string): TransactionIntent {
     return "intencion";
   }
 
+  if (/\b(?:tengo que|hay que|me falta|me toca|debo) (?:pagar|comprar|gastar|invertir)\b/.test(normalized)) {
+    return "intencion";
+  }
+  // A balance, refund or quoted price isn't evidence of a purchase.
+  if (/\b(?:me quedan?|me (?:devolvieron|reintegraron|reembolsaron)|solo (?:mire|vi)|saldo disponible)\b/.test(normalized)) {
+    return "pensado";
+  }
   if (/\bsi (?:gasto|gastara|compro|pago|invierto|cobro|ahorro)\b/.test(normalized)) {
     return "pensado";
   }
@@ -705,7 +716,8 @@ function detectRecurring(text: string, category: string) {
       "suscripcion",
       "suscripción",
     ]) ||
-    ["vivienda"].includes(category)
+    category === "vivienda" ||
+    (category === "servicios" && /\b(?:pague|pagamos|pago|factura|cuenta)\b/.test(text))
   );
 }
 
